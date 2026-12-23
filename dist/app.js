@@ -79,7 +79,7 @@ const cards=Array.from({length:52},(_,c)=>{
  return '<span class="corner">'+corner+'</span>'+middle+'<span class="corner bottom">'+corner+'</span>';
 });
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let cw,ch,gap,tabY,cardMap=new Map(), slots={};
+let cw,ch,gap,tabY,cardMap=new Map(), cardPositions=new Map(), slots={};
 function resize(){
  const style=getComputedStyle(main);
  const width=main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
@@ -120,6 +120,7 @@ function showCard(key,index,x,y,z,hidden=false,extra=''){
  e.dataset.i=index;e.dataset.id=c;
  if(key==='s')e.innerHTML='<span class="count">'+state.stock.length+'</span>';
  cardMap.set(c,e);
+ cardPositions.set(c,{x,y,hidden});
 }
 function updateButtons(){
  $('moves').textContent=state.moves;
@@ -134,9 +135,15 @@ function updateButtons(){
  document.body.classList.toggle('plain',prefs.plain);
 }
 function paint(anim=false,fresh=false){
- const old=cardMap;cardMap=new Map();
+ // Keep board coordinates, including fractional pixels. Detached cards no
+ // longer have layout boxes, so their DOM offsets would all read as zero.
+ const previous=cardPositions;
+ cardPositions=new Map();cardMap=new Map();
  table.replaceChildren();slots={};
  const x=prefs.left?6:0, w=prefs.left?5:1;
+ const deck={x:xpos(x),y:0,hidden:true};
+ // Draw-three cards can come from below the visible top of the deck.
+ for(const c of state.stock)cardPositions.set(c,deck);
  slot('s','stock',xpos(x),0,state.waste.length?'Recycle waste':'',state.stock.length||!state.waste.length?'':icon('recycle'));
  slot('w','waste',xpos(w),0,'');
  if(state.stock.length)showCard('s',state.stock.length-1,xpos(x),0,3,true,state.stock.length>1?' stack':'');
@@ -162,16 +169,16 @@ function paint(anim=false,fresh=false){
  });
  if((anim||fresh)&&!reduced.matches){
   for(const [id,e] of cardMap){
-   const b=old.get(id), k=e.dataset.pile;
-   const start=fresh&&k[0]==='t'?slots.s:b||(k==='w'?slots.s:null);
+   const k=e.dataset.pile, end=cardPositions.get(id);
+   const start=fresh?deck:previous.get(id);
    if(!start)continue;
-   const dx=start.offsetLeft-e.offsetLeft,dy=start.offsetTop-e.offsetTop;
+   const dx=start.x-end.x,dy=start.y-end.y;
    if(dx||dy){
     const delay=fresh?(+k[1]+Number(e.dataset.i))*23:0;
     const transform='translate('+px(dx)+','+px(dy)+')';
     e.animate([{transform,zIndex:60+(+e.style.zIndex)},{transform:'translate(0,0)',zIndex:60+(+e.style.zIndex)}],
      {duration:automatic?90:fresh?290:175,easing:'cubic-bezier(.22,.74,.34,1)',delay,fill:'backwards'});
-   }else if(b?.classList.contains('back')&&!e.classList.contains('back')){
+   }else if(start.hidden&&!end.hidden){
     e.animate([{transform:'scaleX(.15)'},{transform:'scaleX(1)'}],{duration:180,easing:'ease-out'});
    }
   }
