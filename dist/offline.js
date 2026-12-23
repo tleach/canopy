@@ -5,12 +5,12 @@ function limit(promise){
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Timed out')),20000)});
  return Promise.race([promise,deadline]).finally(()=>clearTimeout(timer));
 }
-function statusOf(worker){
+function statusOf(worker,command='canopy-status'){
  return new Promise((resolve,reject)=>{
   const {port1,port2}=new MessageChannel();
   port1.onmessage=e=>{port1.close();resolve(e.data)};
   port1.onmessageerror=()=>{port1.close();reject(new Error('Status unavailable'))};
-  worker.postMessage('canopy-status',[port2]);
+  worker.postMessage(command,[port2]);
  });
 }
 function when(target,name,condition){
@@ -41,27 +41,37 @@ async function watchUpdate(){
 export function checkForUpdate(){
  return limit(watchUpdate());
 }
-export async function checkOffline(report){
+
+async function controller(){
+ if(!isSecureContext||!('serviceWorker' in navigator))throw Error('Offline storage unavailable');
+ const sw=navigator.serviceWorker;
+ if(!sw.controller){
+  await sw.register('./sw.js',{updateViaCache:'none'});
+  await sw.ready;
+  await when(sw,'controllerchange',()=>!!sw.controller);
+ }else{
+  sw.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
+ }
+ return sw.controller;
+}
+
+export function libraryStatus(){
+ return limit(controller().then(worker=>statusOf(worker)));
+}
+export function changeOffline(id,remove){
+ const type=remove?'canopy-remove':'canopy-save';
+ if(!remove)navigator.storage?.persist?.().catch(()=>{});
+ return limit(controller().then(worker=>statusOf(worker,{type,id})));
+}
+
+export async function checkOffline(report,game){
  const id=++run;
  const send=(msg,ok=false)=>{if(run===id)report(msg,ok)};
- if(!isSecureContext||!('serviceWorker' in navigator)){
-  send('Offline storage unavailable. Open the full HTTPS site in Safari.');return;
- }
  send('Checking offline access…');
- const sw=navigator.serviceWorker;
- async function verify(){
-  if(!sw.controller){
-   await sw.register('./sw.js',{updateViaCache:'none'});
-   await sw.ready;
-   await when(sw,'controllerchange',()=>!!sw.controller);
-  }else{
-   sw.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
-  }
-  return statusOf(sw.controller);
- }
  try{
-  const verified=await limit(verify());
-  if(verified?.ready)send('Ready offline',true);
+  const verified=await libraryStatus();
+  if(verified?.ready&&verified.games?.includes(game))send('Ready offline',true);
+  else if(verified?.ready)send('To play offline, save Solitaire in the Canopy library.');
   else send('Offline copy incomplete. Reconnect and reload the game.');
  }catch{send('Offline access unavailable. Open the full site in Safari while online and check again.')}
 }

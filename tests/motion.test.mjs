@@ -6,7 +6,7 @@ import * as engine from '../dist/engine.js';
 
 const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8')
   .replace(/^import .*?;$/gm, '');
-const markup = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+const markup = readFileSync(new URL('../dist/solitaire.html', import.meta.url), 'utf8');
 
 function screen(draw = 1, navigator = {}, update = async()=>4, switches=false) {
   const ids = {}, animations = [];

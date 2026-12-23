@@ -138,3 +138,6 @@ label[role=button]:not(.card,.slot){touch-action:manipulation}
 .row input[switch]{margin:0;accent-color:var(--gold)}
 #testPulse{color:var(--gold);display:flex;align-items:center;width:fit-content;min-height:44px;font-size:.94rem;font-weight:600;position:relative;margin:-12px 0 6px}
 #testPulse:active,#nativeUndo:active{opacity:.7}
+
+h1 a{display:flex;align-items:center;color:inherit;text-decoration:none;min-height:44px}
+h1 a svg{width:.9em;height:1.05em;margin-left:-.14em}

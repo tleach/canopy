@@ -1,15 +1,25 @@
-// Match the build in app.js whenever a file in the offline game changes.
-const build=4;
+// Increase all build numbers together when shipping changes.
+const build=5;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
 const index = 'index.html';
-const files = [
-  index, 'style.css', 'app.js', 'engine.js', 'offline.js', 'manifest.webmanifest',
-  'forest.webp', 'pines.svg', 'back.svg', 'king.svg', 'queen.svg', 'jack.svg',
-  'tile.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'
+const shell = [
+  index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
+  'tile.svg','icon-180.png','icon-192.png','icon-512.png',
+  'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp'
 ];
+const packs = {
+  solitaire:['solitaire.html','style.css','app.js','engine.js','forest.webp',
+    'pines.svg','back.svg','king.svg','queen.svg','jack.svg'],
+  bloom:['bloom.html','bloom.css','bloom.js','bloom-engine.js','words.js','garden.webp'],
+  tide:['tide.html','tide.css','tide.js','tide-engine.js','ocean.webp'],
+  wind:['wind.html','wind.css','wind.js','wind-engine.js','peaks.webp']
+};
+const games=Object.keys(packs);
 const url = file => new URL(file, scope).href;
+const key = id => id ? version+':'+id : version;
+const files = id => id ? packs[id] : shell;
 
 // Only cache our static game. A private host may serve a sign-in page
 // with a 200 status. Never store it in place of HTML, scripts or images.
@@ -22,9 +32,10 @@ async function download(file, path = file) {
   const bytes = await response.arrayBuffer();
   const head = new TextDecoder().decode(bytes.slice(0, 256)).trimStart();
   let valid = bytes.byteLength > 0;
-  if (file === index) {
+  if (file.endsWith('.html')) {
     const html = new TextDecoder().decode(bytes);
-    valid = type.includes('text/html') && html.includes('Canopy Solitaire') && html.includes('id="board"');
+    const marker=file===index ? 'id="featured"' : 'data-game="'+file.split('.')[0]+'"';
+    valid = type.includes('text/html') && html.includes(marker) && html.includes('Canopy');
   } else if (type.includes('text/html')) {
     valid = false;
   } else if (file.endsWith('.js')) {
@@ -32,7 +43,9 @@ async function download(file, path = file) {
   } else if (file.endsWith('.css')) {
     valid = valid && type.includes('text/css') && !head.startsWith('<');
   } else if (file.endsWith('.webmanifest')) {
-    valid = JSON.parse(new TextDecoder().decode(bytes)).name === 'Canopy Solitaire';
+    valid = JSON.parse(new TextDecoder().decode(bytes)).name === 'Canopy Games';
+  } else if (file.endsWith('.woff2')) {
+    valid = head.startsWith('wOF2');
   } else if (file.endsWith('.svg')) {
     valid = /^<svg\b/i.test(head);
   } else if (file.endsWith('.png')) {
@@ -50,30 +63,54 @@ async function download(file, path = file) {
 }
 
 async function retrieve(file) {
-  if (file !== index) return download(file);
-  // Static hosts may redirect index.html to ./ or vice versa. Try each
-  // directly so the stored navigation response is never a redirect.
-  try { return await download(index, './'); }
-  catch { return download(index); }
+  if (!file.endsWith('.html')) return download(file);
+  // Some static hosts canonicalise a page URL to its extensionless form.
+  const alias = file===index ? './' : file.slice(0,-5);
+  try { return await download(file,file===index?alias:file); }
+  catch { return download(file,file===index?file:alias); }
 }
 
+async function complete(id,keys) {
+  if(!keys.includes(key(id)))return false;
+  const cache=await caches.open(key(id));
+  const saved=new Set((await cache.keys()).map(request=>request.url));
+  return files(id).every(file=>saved.has(url(file)));
+}
+
+async function store(id){
+  const list=files(id);
+  const responses=await Promise.all(list.map(retrieve));
+  const cache=await caches.open(key(id));
+  const writes=await Promise.allSettled(list.map((file,i)=>cache.put(url(file),responses[i])));
+  if(writes.some(result=>result.status==='rejected')){
+    await caches.delete(key(id));
+    throw Error('Could not save all files');
+  }
+}
+
+// An upgrade keeps exactly the previously downloaded games. Existing
+// single-game installations had a complete Solitaire copy by default.
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const responses = await Promise.all(files.map(retrieve));
-    const cache = await caches.open(version);
-    const writes = await Promise.allSettled(files.map((file, i) => cache.put(url(file), responses[i])));
-    if (writes.some(result => result.status === 'rejected')) {
-      await caches.delete(version);
-      throw Error('Could not save the entire game');
+    const keys=await caches.keys();
+    const previous=keys.filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length));
+    const prior=Math.max(0,...previous.filter(k=>/^\d+$/.test(k)).map(Number).filter(n=>n<build));
+    const chosen=games.filter(id=>prior && (prior<=4 ? id==='solitaire' : previous.includes(prior+':'+id)));
+    try {
+      await store('');
+      for(const id of chosen)await store(id);
+      await self.skipWaiting();
+    }catch(error){
+      await Promise.all(['',...chosen].filter(id=>!keys.includes(key(id))).map(id=>caches.delete(key(id))));
+      throw error;
     }
-    await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const stale = (await caches.keys()).filter(key => key.startsWith(prefix) && key !== version);
-    await Promise.all(stale.map(key => caches.delete(key)));
+    const stale = (await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==version&&!k.startsWith(version+':'));
+    await Promise.all(stale.map(k=>caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -84,33 +121,68 @@ self.addEventListener('fetch', event => {
   const target = new URL(request.url);
   if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
   const path = target.pathname.slice(scope.pathname.length);
-  const file = path || index;
-  if (!files.includes(file)) return;
-  if (file === index && request.mode !== 'navigate' && request.destination !== 'document') return;
+  const file = !path ? index : games.includes(path) ? path+'.html' : path;
+  const id = games.find(game=>packs[game].includes(file));
+  if (!id&&!shell.includes(file)) return;
+  const page=file.endsWith('.html');
+  if (page && request.mode !== 'navigate' && request.destination !== 'document') return;
   event.respondWith((async () => {
     let cache;
     try {
-      cache = await caches.open(version);
-      const hit = await cache.match(url(file));
-      if (hit) return hit;
-    } catch { /* The game can still load online if access to storage changed. */ }
-    const fresh = await retrieve(file);
-    try { await cache?.put(url(file), fresh.clone()); } catch { /* Storage may be full. */ }
-    return fresh;
+      const keys=id?await caches.keys():[];
+      // Never open a partially evicted pack offline. Its scripts might be gone.
+      if(!id||(page?await complete(id,keys):keys.includes(key(id)))){
+        cache=await caches.open(key(id));
+        const hit=await cache.match(url(file));
+        if(hit)return hit;
+      }
+    } catch { /* Online play can continue when storage is disabled. */ }
+    try {
+      const fresh=await retrieve(file);
+      if(cache)try{await cache.put(url(file),fresh.clone());}catch{}
+      return fresh;
+    } catch(error) {
+      // Allow the host to request authentication when the online session expires.
+      if(page&&id){
+        try{return await fetch(request);}
+        catch{return Response.redirect(url('./?unavailable='+id));}
+      }
+      throw error;
+    }
   })());
 });
 
-self.addEventListener('message', event => {
-  if (event.data !== 'canopy-status' && event.data?.type !== 'canopy-status') return;
-  const port = event.ports[0];
-  if (!port) return;
-  event.waitUntil((async () => {
-    let ready = false;
-    try {
-      const cache = await caches.open(version);
-      const saved = new Set((await cache.keys()).map(request => request.url));
-      ready = files.every(file => saved.has(url(file)));
-    } catch { /* Leave ready false when storage isn't available. */ }
-    port.postMessage({ready,build});
-  })());
+async function status(){
+  const keys=await caches.keys();
+  const ready=await complete('',keys);
+  const checks=await Promise.all(games.map(id=>complete(id,keys)));
+  return {ready,build,games:games.filter((_,i)=>checks[i])};
+}
+
+// Serialise writes so that a late response from one tab cannot undo a removal.
+let writes=Promise.resolve();
+self.addEventListener('message', event=>{
+  const {type,id}=typeof event.data==='string'?{type:event.data}:event.data||{};
+  const port=event.ports[0];
+  if(!port||!['canopy-status','canopy-save','canopy-remove'].includes(type))return;
+  const task=writes.then(async()=>{
+    try{
+      if(type!=='canopy-status'){
+        if(!games.includes(id))throw Error('Unknown game');
+        if(type==='canopy-remove')await caches.delete(key(id));
+        else {
+          const keys=await caches.keys();
+          if(!await complete('',keys))await store('');
+          if(!await complete(id,keys))await store(id);
+        }
+      }
+      port.postMessage(await status());
+    }catch{
+      let current={ready:false,build,games:[]};
+      try{current=await status();}catch{}
+      port.postMessage({...current,error:true});
+    }
+  });
+  if(type!=='canopy-status')writes=task.catch(()=>{});
+  event.waitUntil(task);
 });

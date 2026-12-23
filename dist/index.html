@@ -3,47 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#043c32">
+  <meta name="theme-color" content="#12151c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Canopy">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Play classic Klondike Solitaire in a quiet forest. Draw one or three, take a hint, undo freely and play offline.">
-  <title>Canopy Solitaire</title>
+  <meta name="description" content="Discover ad-free games and save your favourites to play offline with Canopy.">
+  <title>Canopy Games</title>
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./library.css">
+  <link rel="preload" href="./Canopy.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./bloom-cover.webp" as="image">
+  <script type="module" src="./library.js"></script>
 </head>
 <body>
-  <div id="fireflies" aria-hidden="true"></div>
-  <main>
-    <header>
-      <h1><img src="./pines.svg" alt=""><span>Canopy<small>Solitaire</small></span></h1>
-      <div id="metrics" aria-label="This deal">
-        <div><span>Time</span><strong id="time">00:00</strong></div>
-        <div><span>Moves</span><strong id="moves">0</strong></div>
-      </div>
-      <div class="tools">
-        <button id="sound" class="round" type="button" aria-label="Sound" title="Sound"></button>
-        <button id="settings" class="round" type="button" aria-label="Settings" title="Settings"></button>
-      </div>
-    </header>
-    <section id="board" aria-label="Klondike card table"></section>
-    <div id="message" role="status" aria-live="polite"></div>
-    <button id="finish" class="pill primary" hidden>Finish game</button>
-    <nav aria-label="Game controls">
-      <label id="nativeUndo" hidden>Undo</label>
-      <button id="undo">Undo</button>
-      <button id="hint">Hint</button>
-      <button id="new">New game</button>
+  <header>
+    <a class="brand" href="./" aria-label="Canopy home"><img src="./tile.svg" alt="">Canopy</a>
+    <nav aria-label="Library">
+      <button id="discover" aria-pressed="true"><i data-icon="compass"></i>Discover</button>
+      <button id="offline" aria-pressed="false"><i data-icon="download"></i>Offline<span id="count" hidden></span></button>
     </nav>
+    <div class="tools">
+      <button id="openSearch" class="circle" aria-label="Search games"><i data-icon="search"></i></button>
+      <label id="searchBox"><i data-icon="search"></i><input id="query" type="search" aria-label="Search games" placeholder="Search games" spellcheck="false" autocomplete="off"><kbd>/</kbd><button class="circle" id="cancel" aria-label="Close search"><i data-icon="close"></i></button></label>
+      <button id="settings" class="circle" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+    </div>
+  </header>
+  <main>
+    <div id="notice" hidden><i data-icon="wifiOff"></i>You’re offline. Open a saved game to play.</div>
+    <section id="featured" aria-label="Featured games" aria-roledescription="carousel">
+      <div id="slide" aria-live="polite"></div>
+      <div class="sliderControls">
+        <div id="pages"></div>
+        <button id="prev" class="circle" aria-label="Previous featured game"><i data-icon="left"></i></button>
+        <button id="next" class="circle" aria-label="Next featured game"><i data-icon="right"></i></button>
+      </div>
+    </section>
+    <section id="library" aria-labelledby="heading">
+      <div class="sectionBar">
+        <h2 id="heading">All games</h2>
+        <div id="filters" role="group" aria-label="Category"></div>
+      </div>
+      <div id="cards"></div>
+      <div id="empty" hidden>
+        <div id="emptySign"></div><h3 id="reason"></h3><p id="advice"></p>
+        <button id="reset" class="action"></button>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to play Canopy games.</noscript>
   </main>
-  <dialog id="modal" aria-labelledby="modalName">
-    <button class="round" aria-label="Close" id="close"></button>
-    <section id="sheet"></section>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="modal" aria-labelledby="dialogName">
+    <button id="close" class="circle" aria-label="Close"><i data-icon="close"></i></button>
+    <div id="sheet"></div>
   </dialog>
-  <noscript>Enable JavaScript to play Canopy Solitaire.</noscript>
 </body>
 </html>

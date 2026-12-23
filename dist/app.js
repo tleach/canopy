@@ -1,7 +1,7 @@
 import {deal,apply,legal,finish,hints,won} from './engine.js';
 import {checkOffline,checkForUpdate} from './offline.js';
 
-const build=4;
+const build=5;
 const $ = id=>document.getElementById(id);
 const table=$('board'), panel=$('modal'), sheet=$('sheet'), main=document.querySelector('main');
 const symbols={
@@ -458,9 +458,9 @@ function openSheet(type){
    sheet.innerHTML='<h2 id="modalName">Statistics</h2>'+row('Games started',record.played)+row('Games won',record.wins)+row('Fastest win',record.best?fmt(record.best):'—')+row('Fewest moves',record.fewest||'—')+row('Current deal','Draw '+state.draw)+
     '<p class="muted">Saved on this device. A game starts on the first move.</p>';
   }else if(type==='install'){
-   sheet.innerHTML='<h2 id="modalName">Play offline</h2><p><strong id="ready"></strong></p><ol><li>Open this game in Safari on your iPhone.</li><li>Tap Share, then Add to Home Screen. Leave Open as Web App on if shown, then tap Add.</li><li>Open Canopy from the new icon while connected. Sign in to the private site if prompted.</li><li>Check Settings for “Ready offline”, then test by closing and reopening in Airplane Mode.</li></ol><p class="muted">The Home Screen app may have its own saved deal. Clearing site data removes local saves and offline files.</p><button id="verify" class="pill">Check again</button>';
+   sheet.innerHTML='<h2 id="modalName">Play offline</h2><p><strong id="ready"></strong></p><ol><li>Tap Canopy above the table to open the game library.</li><li>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown.</li><li>Open Canopy from that icon while online and tap the download button beside Solitaire.</li></ol><p class="muted">Games in the Offline tab are ready to play without a connection. Safari and the Home Screen app can have separate saves.</p><button id="verify" class="pill">Check again</button>';
    $('ready').textContent=offline;
-   $('verify').onclick=()=>checkOffline(reportOffline);
+   $('verify').onclick=()=>checkOffline(reportOffline,'solitaire');
   }else{
    sheet.innerHTML='<h2 id="modalName">How to play</h2><p>Move all 52 cards to the four suit piles, starting with aces and building up to kings.</p><ul><li>Build columns down in alternating colours, such as a red nine on a black ten. A king can start an empty column.</li><li>Tap a card to move it automatically, or drag it to choose the destination. Drag a card higher in a column to carry its run.</li><li>Tap the deck to draw '+state.draw+'. When it runs out, tap the empty deck to turn it over.</li><li>Tap Hint again for another option. If all the hidden cards are exposed and a win is found, tap Finish game.</li></ul><p class="muted">Deal again or switch draw modes in New game. Random deals may be unwinnable.</p>';
   }
@@ -514,6 +514,6 @@ async function refreshGame(){
 }
 resize();paint(false,!saved);tick();
 if(won(state))openSheet('win');
-checkOffline(reportOffline);
-window.addEventListener('online',()=>{if(!canPlayOffline)checkOffline(reportOffline)});
+checkOffline(reportOffline,'solitaire');
+window.addEventListener('online',()=>{if(!canPlayOffline)checkOffline(reportOffline,'solitaire')});
 
