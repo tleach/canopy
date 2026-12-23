@@ -4,7 +4,7 @@ An ad-free, single-install game library. This private deployment lives at https:
 
 ## Update your Canopy installation
 
-Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v6 in Settings. It uses the original URL, manifest ID and Solitaire save key. On an upgrade from v4, a previous offline installation carries Solitaire into the Offline tab. Updating v5 refreshes your previously selected games, including Endless mode for downloaded copies of Tideways and Crosswind.
+Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v7 in Settings. Updating from v6 keeps your offline selections. To play Orchard Rush without a connection, tap Save offline on its feature card. It uses the original URL, manifest ID and Solitaire save key. On an upgrade from v4, a previous offline installation carries Solitaire into the Offline tab. Updating v5 refreshes your previously selected games, including Endless mode for downloaded copies of Tideways and Crosswind.
 
 ## Install on iPhone
 
@@ -22,10 +22,10 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 - **Wordbloom** offers a fresh daily five-letter word at local midnight and unlimited free play. Use six guesses and an optional letter reveal. The offline dictionary includes 11,847 guesses and 1,123 curated answers.
 - **Tideways** has 32 reefs. Connect the matching sea creatures without crossing another route, collect any pearls on the way and fill the board. Draw with a finger or use taps.
 - **Crosswind** has 36 interlocking crosswords across six summits. Trace letters and release, or tap letters and press the centre checkmark. A word of four letters or more reveals a bonus letter if space remains.
-
 - **Glowtrail** rewards chains of two or more matching neighbours. Close a loop to collect every light of its colour. Catch the gold ring for five bonus points and collect five rings for another 15. Choose 30 moves, 60 seconds or untimed Zen. The timer starts on your first touch and pauses when you leave.
 - **Sudoku** generates classic 9×9 puzzles with a unique solution at three difficulty levels. Use notes, hints, erase and undo. Your in-progress board is saved locally.
 - **Snooker** offers six or fifteen reds. Press the circular arrow to switch from practice to two players sharing a device. Tap the cloth to aim. The gold line shows the object ball’s initial direction. Adjust Fine aim and Power, then tap Strike. Use the camera button to cycle between Table, Above and Cue. In Cue view drag sideways to aim. Toggle Orbit and drag to rotate, pinch to zoom, or use Reset view. When Place is available, tap in the D to move the white.
+- **Orchard Rush** is a match-three game. Swipe or tap two neighbours to fill fruit orders. Harvest limits moves, while Relaxed lets you play at your own pace. The modes save separately. New boards are generated on the device. Match four to make a row or column clearer, a T or L for a burst, or five for a wild fruit. Swap two special fruits to activate both. Each move with a cascade earns a sun. Three suns give two extra moves in Harvest or 100 bonus points in Relaxed.
 
 ## Endless puzzles
 

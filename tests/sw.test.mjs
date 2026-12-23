@@ -8,7 +8,10 @@ const dist = new URL('../dist/', import.meta.url);
 const read = file => readFileSync(new URL(file,dist));
 const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
-const additions = {glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js']};
+const additions = {
+  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js'],
+  orchard:['orchard-fruit.js','orchard.webp']
+};
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const shell = [
   'index.html','library.css','library.js','offline.js','entry.js','Canopy.woff2',
@@ -366,6 +369,29 @@ test('a v5 user upgrades both saved games to endless mode without installing any
   sw.navigator.onLine=false;
   await checkOfflineFiles(sw,['tide-generator.js','wind-generator.js','wind-lexicon.js','endless.css','endless.js']);
   assert.ok(!(await sw.caches.keys()).includes(old));
+});
+
+test('the v6 upgrade refreshes only the selected games and adds the orchard cover to the library',async()=>{
+  const sw=setup('/library/');
+  const previous=sw.prefix+'6';
+  const selected=['glow','sudoku'];
+  await sw.caches.open(previous);
+  for(const id of selected){
+    const old=await sw.caches.open(previous+':'+id);
+    await old.put(sw.url(id+'.html'),new Response('v6'));
+  }
+  await sw.start();
+  const status=await sw.message();
+  assert.equal(status.build,build);
+  assert.deepEqual(status.games.sort(),selected);
+  const updated=selected.flatMap(id=>[id+'.html',id+'.css',id+'.js',id+'-engine.js',...additions[id]]);
+  const requested=sw.requests.map(url=>url.slice(sw.scope.length)||'index.html');
+  assert.deepEqual(requested.sort(),[...shell,...updated].sort());
+  assert.deepEqual((await sw.caches.keys()).sort(),[sw.version,...selected.map(id=>sw.version+':'+id)].sort());
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,[...shell,...updated]);
+  const fallback=await sw.get('orchard.html');
+  assert.equal(fallback.headers.get('location'),sw.url('./?unavailable=orchard'));
 });
 
 for(const [id,extras] of Object.entries(additions)){

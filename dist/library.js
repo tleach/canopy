@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=6;
+const build=7;
 const games = [
   {id:'solitaire', name:'Solitaire', category:'Cards', type:'Klondike', tags:'patience draw', copy:'Stack the suits and clear the table in a quiet forest.'},
   {id:'bloom', name:'Wordbloom', category:'Word', type:'Daily puzzle', tags:'letters guessing free play', copy:'Find the hidden five-letter word in six guesses.'},
@@ -7,9 +7,10 @@ const games = [
   {id:'sudoku', name:'Sudoku', category:'Logic', type:'Number grid', tags:'9x9 digits notes', copy:'Solve endless number puzzles at your own pace.'},
   {id:'tide', name:'Tideways', category:'Logic', type:'Path puzzle', tags:'matching pearls ocean', copy:'Link sea creatures in 32 reefs or play endless puzzles.'},
   {id:'snooker', name:'Snooker', category:'Sports', type:'3D', tags:'cue billiards pool balls solo two players', copy:'Line up your shot and build a break in 3D.'},
-  {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'}
+  {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
+  {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades apples oranges lemons pears grapes blueberries', copy:'Match fruit, fill harvest orders and earn sunlight.'}
 ];
-const slides = ['snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-2.8 6.2-6.2 2.8 2.8-6.2z"/>',
@@ -84,7 +85,8 @@ function show(){
  $('heading').textContent=q?'Search results':offlineTab?'Saved offline':'All games';
  $('filters').hidden=offlineTab||!!q;
  document.querySelectorAll('[data-category]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.category===filter));
- const terms=q.split(/\s+/);
+ // Keep "match 3" together so "matching" and "30 moves" don't hit separately.
+ const terms=q.replace(/\bmatch[\s-]*(?:3|three)\b/g,'match-3').split(/\s+/);
  const active=games.filter(g=>{
   if(offlineTab&&!saved.has(g.id))return false;
   if(!q)return filter==='All'||g.category===filter;

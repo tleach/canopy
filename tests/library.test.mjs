@@ -7,8 +7,8 @@ const read = file => readFileSync(new URL('../dist/' + file, import.meta.url), '
 const code = read('library.js').replace(/^import .*?;$/gm, '');
 const markup = read('index.html');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const all = ['solitaire','bloom','glow','sudoku','tide','snooker','wind'];
-const featured = ['snooker','glow','sudoku','bloom','tide','wind','solitaire'];
+const all = ['solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
+const featured = ['orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
 
 // Run the actual library against a minimal DOM and an asynchronous offline store.
 async function library({ path = './', online = true, failSave = false } = {}) {
@@ -50,7 +50,7 @@ async function library({ path = './', online = true, failSave = false } = {}) {
     }
   }
   new Element().innerHTML = markup;
-  const libraryStatus = async () => ({ready:true,games:[...saved],build:6});
+  const libraryStatus = async () => ({ready:true,games:[...saved],build:7});
   async function changeOffline(id, remove) {
     calls.push([id,remove]);
     if (failSave) throw Error('Storage full');
@@ -60,7 +60,7 @@ async function library({ path = './', online = true, failSave = false } = {}) {
   vm.runInNewContext(code, {
     document, navigator, location, window:document, URLSearchParams,
     history:{pushState:navigate,replaceState:navigate}, localStorage:{getItem: () => 'tide'},
-    setTimeout() {}, clearTimeout() {}, libraryStatus, changeOffline, checkForUpdate:async () => 6
+    setTimeout() {}, clearTimeout() {}, libraryStatus, changeOffline, checkForUpdate:async () => 7
   });
   await settle();
   function click(key, id, container = ids.cards) {
@@ -95,10 +95,10 @@ test('category buttons, search by game type, empty results and reset', async () 
   assert.ok(!classes.has('searching'));
 });
 
-test('all seven covers and launch links are available from the cards and carousel',async()=>{
+test('all eight covers and launch links are available from the cards and carousel',async()=>{
   const {ids} = await library();
   const css = read('library.css');
-  assert.ok(markup.includes('rel="preload" href="./snooker-cover.webp"'));
+  assert.ok(markup.includes('rel="preload" href="./orchard-cover.webp"'));
   assert.equal(ids.pages.controls.length,featured.length);
   for (const id of featured) {
     const url='href="./'+id+'.html"';
@@ -114,18 +114,20 @@ test('all seven covers and launch links are available from the cards and carouse
     assert.ok(read(id+'.html').includes('data-game="'+id+'"'));
     ids.next.onclick();
   }
-  assert.equal(ids.slide.dataset.game,'snooker');
+  assert.equal(ids.slide.dataset.game,'orchard');
 });
 
 test('categories and theme search include the new games and procedural modes',async()=>{
   const {ids,visible}=await library();
   for (const [category,expected] of [
-    ['Arcade',['glow']],['Sports',['snooker']],['Logic',['sudoku','tide']],['All',all]
+    ['Arcade',['glow','orchard']],['Sports',['snooker']],['Logic',['sudoku','tide']],['All',all]
   ]) {
     ids.filters.onclick({target:ids.filters.control('category',category)});
     assert.deepEqual(visible(),expected);
   }
   for (const [query,expected] of [
+    ['match-3',['orchard']],['match 3',['orchard']],['match three',['orchard']],['match-three',['orchard']],
+    ['HARVEST',['orchard']],['fruit',['orchard']],['relaxed',['orchard']],['Orchard rush',['orchard']],
     ['  FIREflies ',['glow']],['Zen',['glow']],['3D',['snooker']],['cue  sports',['snooker']],
     ['endless',['sudoku','tide','wind']],['endless grid',['sudoku']],['endless word',['wind']]
   ]) {
@@ -141,10 +143,10 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
     assert.ok(ids.slide.control('play',id).tag.includes('href="./'+id+'.html"'));
     assert.equal(ids.pages.controls.filter(node=>node.tag.includes('aria-pressed="true"')).length,1);
   }
-  check('snooker');
+  check('orchard');
   ids.prev.onclick(); check('solitaire');
-  ids.next.onclick(); check('snooker');
-  ids.pages.onclick({target:ids.pages.control('slide','4')}); check('tide');
+  ids.next.onclick(); check('orchard');
+  ids.pages.onclick({target:ids.pages.control('slide',String(featured.indexOf('tide')))}); check('tide');
   assert.match(ids.slide.innerHTML,/Continue/);
   ids.featured.touchstart({touches:[{clientX:240,clientY:100}]});
   ids.featured.touchend({changedTouches:[{clientX:120,clientY:104}]});
@@ -154,21 +156,21 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
 test('saved state, single in-flight save, confirmation before removal and tab history', async () => {
   const {ids,click,visible,location,events,calls} = await library();
   assert.equal(String(ids.count.textContent),'1');
-  click('save','snooker',ids.slide);
-  assert.match(ids.cards.control('save','snooker').tag,/disabled/);
-  click('save','snooker');
+  click('save','orchard',ids.slide);
+  assert.match(ids.cards.control('save','orchard').tag,/disabled/);
+  click('save','orchard');
   await settle();
-  assert.deepEqual(calls,[['snooker',false]]);
+  assert.deepEqual(calls,[['orchard',false]]);
   assert.equal(String(ids.count.textContent),'2');
   ids.offline.onclick(); await settle();
   assert.equal(location.hash,'#offline');
-  assert.deepEqual(visible(),['tide','snooker']);
-  click('save','snooker');
+  assert.deepEqual(visible(),['tide','orchard']);
+  click('save','orchard');
   assert.ok(ids.modal.open);
   ids.keep.onclick();
   assert.equal(calls.length,1);
-  click('save','snooker'); ids.remove.onclick(); await settle();
-  assert.deepEqual(calls.at(-1),['snooker',true]);
+  click('save','orchard'); ids.remove.onclick(); await settle();
+  assert.deepEqual(calls.at(-1),['orchard',true]);
   assert.deepEqual(visible(),['tide']);
   location.hash = '';
   events.popstate();
@@ -180,7 +182,7 @@ test('offline users can launch saved games but never navigate to unsaved games',
   const {ids,click,navigator,events} = await library({online:false});
   assert.equal(ids.notice.hidden,false);
   assert.equal(click('play','tide'),false);
-  assert.equal(click('play','snooker',ids.slide),true);
+  assert.equal(click('play','orchard',ids.slide),true);
   assert.equal(click('play','solitaire'),true);
   assert.match(ids.toast.textContent,/Connect/);
   navigator.onLine = true;
@@ -191,15 +193,15 @@ test('offline users can launch saved games but never navigate to unsaved games',
 
 test('selective downloads launch all new games offline and searches respect the Offline tab',async()=>{
   const {ids,click,visible,navigator,events}=await library();
-  const newGames=['glow','sudoku','snooker'];
+  const newGames=['glow','sudoku','snooker','orchard'];
   for(const id of newGames)click('save',id);
   await settle();
   navigator.onLine=false;
   events.offline();
   ids.offline.onclick();
   await settle();
-  assert.deepEqual(visible(),['glow','sudoku','tide','snooker']);
-  assert.equal(Number(ids.count.textContent),4);
+  assert.deepEqual(visible(),['glow','sudoku','tide','snooker','orchard']);
+  assert.equal(Number(ids.count.textContent),5);
   for(const id of newGames)assert.equal(click('play',id),false);
   ids.query.value='endless';
   ids.query.oninput();

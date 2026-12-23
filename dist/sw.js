@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=6;
+const build=7;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -8,7 +8,7 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
-  'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp'
+  'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp'
 ];
 // Keep common mode controls in either pack so each download is self-contained.
 const endless = ['endless.js','endless.css'];
@@ -20,7 +20,8 @@ const packs = {
   wind:['wind.html','wind.css','wind.js','wind-engine.js','wind-generator.js','wind-lexicon.js','peaks.webp',...endless],
   glow:['glow.html','glow.css','glow.js','glow-engine.js','grove.webp'],
   sudoku:['sudoku.html','sudoku.css','sudoku.js','sudoku-engine.js','mist.webp'],
-  snooker:['snooker.html','snooker.css','snooker.js','snooker-engine.js','snooker-view.js','three.module.min.js']
+  snooker:['snooker.html','snooker.css','snooker.js','snooker-engine.js','snooker-view.js','three.module.min.js'],
+  orchard:['orchard.html','orchard.css','orchard.js','orchard-fruit.js','orchard-engine.js','orchard.webp']
 };
 const games=Object.keys(packs);
 const url = file => new URL(file, scope).href;
