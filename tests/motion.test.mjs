@@ -8,8 +8,9 @@ const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8')
   .replace(/^import .*?;$/gm, '');
 const markup = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 
-function screen(draw = 1) {
+function screen(draw = 1, navigator = {}, update = async()=>3) {
   const ids = {}, animations = [];
+  let saved, reloads=0;
   class Element {
     children = []; dataset = {}; handlers = {}; className = '';
     classList = {
@@ -54,6 +55,8 @@ function screen(draw = 1) {
     querySelectorAll() { return []; }
     getAnimations() { return []; }
     closest() { return this; }
+    showModal() { this.open=true; }
+    close() { this.open=false; }
   }
 
   const main = new Element();
@@ -64,23 +67,29 @@ function screen(draw = 1) {
   board.clientHeight = 547;
   vm.runInNewContext(app, {
     ...engine, deal:seed=>engine.deal(seed,draw), checkOffline() {}, performance, innerWidth:390,
+    navigator, location:{reload(){reloads++}}, checkForUpdate:update,
     document:{
       getElementById: id => ids[id], createElement: () => new Element(),
       body:new Element(), querySelector: () => main, addEventListener() {}
     },
-    window:{addEventListener() {}}, localStorage:{getItem() { return null; }, setItem() {}},
+    window:{addEventListener() {}}, localStorage:{getItem() { return null; }, setItem(k,v) {saved=JSON.parse(v)}},
     setInterval() {}, setTimeout() {}, clearTimeout() {},
     getComputedStyle: () => ({ paddingLeft:'7px', paddingRight:'7px' }),
     matchMedia: query => ({ matches:query.includes('max-width') })
   });
   const top = pile => board.children.findLast(e => e.dataset.pile === pile);
-  function tap(card) {
+  function tap(card, destination) {
     const rect = card.getBoundingClientRect();
     const ev = {
       clientX:rect.left + rect.width/2, clientY:rect.top + rect.height/2,
       pointerId:1, button:0, isPrimary:true, target:card, preventDefault() {}
     };
     board.handlers.pointerdown(ev);
+    if(destination){
+      const end=destination.getBoundingClientRect();
+      ev.clientX=end.left+end.width/2;ev.clientY=end.top+end.height/2;
+      board.handlers.pointermove(ev);
+    }
     board.handlers.pointerup(ev);
   }
   function checkMotion(from, to, undo = false) {
@@ -100,7 +109,7 @@ function screen(draw = 1) {
     const unrelated = animations.filter(a => a.pile !== from && a.pile !== to);
     assert.deepEqual(unrelated.map(a => a.pile), [], 'Unrelated piles must stay still');
   }
-  return {top, tap, checkMotion, animations};
+  return {top, tap, checkMotion, animations,ids,get saved(){return saved},get reloads(){return reloads}};
 }
 
 test('tap queen of hearts onto king of clubs without disturbing other columns', () => {
@@ -141,4 +150,47 @@ test('all three newly drawn cards travel from the deck', () => {
   assert.deepEqual(animations.map(a => a.pile), ['w','w','w']);
   const dx = animations.map(a => parseFloat(a.frames[0].transform.split('(')[1]));
   assert.ok(dx[2] < dx[1] && dx[1] < dx[0] && dx[0] < 0);
+});
+
+test('one haptic request per move including a drag, undo and draw, none for invalid taps', () => {
+  const pulses=[];
+  const game=screen(1,{vibrate:n=>pulses.push(n)});
+  const {ids,tap,top}=game;
+  tap(top('t0')); // 10 of clubs has no legal destination
+  assert.deepEqual(pulses,[]);
+  tap(top('t5'),top('t2'));
+  ids.undo.onclick();
+  tap(top('t3'));
+  tap(top('s'));
+  assert.deepEqual(pulses,[12,12,12,12]);
+  ids.settings.onclick();
+  ids.haptics.onchange({target:{checked:false}});
+  ids.close.onclick();
+  tap(top('s'));
+  assert.equal(pulses.length,4);
+  assert.equal(game.saved.prefs.haptics,false);
+});
+
+test('touch devices without a vibration API request switch feedback even when muted', () => {
+  let clicks=0;
+  const {ids,tap,top}=screen(1,{maxTouchPoints:5});
+  ids.cardPulse.click=()=>clicks++;
+  ids.sound.onclick();
+  tap(top('s'));
+  assert.equal(clicks,1);
+  assert.match(markup,/id="pulseSwitch"[^>]+ switch/);
+});
+
+test('an available update waits for confirmation and saves the deal before reloading',async()=>{
+  const game=screen(1,{},async()=>999);
+  const {ids,tap,top}=game;
+  tap(top('s'));
+  const state=game.saved.state;
+  ids.settings.onclick();
+  await ids.update.onclick();
+  assert.equal(game.reloads,0);
+  assert.equal(ids.update.textContent,'Reload to update');
+  ids.update.onclick();
+  assert.deepEqual(game.saved.state,state);
+  assert.equal(game.reloads,1);
 });

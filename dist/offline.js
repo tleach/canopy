@@ -1,5 +1,46 @@
-// Require the page's actual controller to confirm a complete copy.
+// Confirm a complete copy with the service worker that controls this page.
 let run=0;
+function limit(promise){
+ let timer;
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Timed out')),20000)});
+ return Promise.race([promise,deadline]).finally(()=>clearTimeout(timer));
+}
+function statusOf(worker){
+ return new Promise((resolve,reject)=>{
+  const {port1,port2}=new MessageChannel();
+  port1.onmessage=e=>{port1.close();resolve(e.data)};
+  port1.onmessageerror=()=>{port1.close();reject(new Error('Status unavailable'))};
+  worker.postMessage('canopy-status',[port2]);
+ });
+}
+function when(target,name,condition){
+ return new Promise(resolve=>{
+  function check(){
+   if(!condition())return;
+   target.removeEventListener(name,check);
+   resolve();
+  }
+  target.addEventListener(name,check);
+  check();
+ });
+}
+async function watchUpdate(){
+ const sw=navigator.serviceWorker;
+ const registration=await sw.register('./sw.js',{updateViaCache:'none'});
+ // update() can resolve before installation and activation have finished.
+ if(!registration.installing&&!registration.waiting)await registration.update();
+ const next=registration.installing||registration.waiting||registration.active;
+ if(!next)throw new Error('No worker');
+ await when(next,'statechange',()=>['activated','redundant'].includes(next.state));
+ if(next.state!=='activated')throw new Error('Incomplete update');
+ await when(sw,'controllerchange',()=>sw.controller===next);
+ const info=await statusOf(next);
+ if(!info?.ready||!Number.isInteger(info.build))throw new Error('Incomplete cache');
+ return info.build;
+}
+export function checkForUpdate(){
+ return limit(watchUpdate());
+}
 export async function checkOffline(report){
  const id=++run;
  const send=(msg,ok=false)=>{if(run===id)report(msg,ok)};
@@ -8,26 +49,19 @@ export async function checkOffline(report){
  }
  send('Checking offline access…');
  const sw=navigator.serviceWorker;
- let timeout;
  async function verify(){
   if(!sw.controller){
    await sw.register('./sw.js',{updateViaCache:'none'});
    await sw.ready;
-   if(!sw.controller)await new Promise(r=>sw.addEventListener('controllerchange',r,{once:true}));
+   await when(sw,'controllerchange',()=>!!sw.controller);
   }else{
    sw.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
   }
-  return new Promise((resolve,reject)=>{
-   const {port1,port2}=new MessageChannel();
-   port1.onmessage=e=>{port1.close();resolve(e.data?.ready===true)};
-   port1.onmessageerror=reject;
-   sw.controller.postMessage('canopy-status',[port2]);
-  });
+  return statusOf(sw.controller);
  }
  try{
-  const verified=await Promise.race([verify(),new Promise((_,reject)=>{timeout=setTimeout(reject,20000)})]);
-  if(verified)send('Ready offline',true);
+  const verified=await limit(verify());
+  if(verified?.ready)send('Ready offline',true);
   else send('Offline copy incomplete. Reconnect and reload the game.');
  }catch{send('Offline access unavailable. Open the full site in Safari while online and check again.')}
- finally{clearTimeout(timeout)}
 }

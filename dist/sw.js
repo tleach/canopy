@@ -1,7 +1,8 @@
-// Bump this version whenever a file in the offline game changes.
+// Match the build in app.js whenever a file in the offline game changes.
+const build=3;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
-const version = prefix + '3';
+const version = prefix + build;
 const index = 'index.html';
 const files = [
   index, 'style.css', 'app.js', 'engine.js', 'offline.js', 'manifest.webmanifest',
@@ -110,6 +111,6 @@ self.addEventListener('message', event => {
       const saved = new Set((await cache.keys()).map(request => request.url));
       ready = files.every(file => saved.has(url(file)));
     } catch { /* Leave ready false when storage isn't available. */ }
-    port.postMessage({ready});
+    port.postMessage({ready,build});
   })());
 });

@@ -74,6 +74,8 @@ dialog .muted{color:#c6dfd0;font-size:.9rem}
 .row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 0;border-top:1px solid var(--edge);text-align:left}
 .row span:last-child{font-variant-numeric:tabular-nums;font-weight:600;color:var(--gold)}
 .row svg{color:var(--gold);width:21px;height:21px}
+#update{font-size:.92rem;color:var(--gold);font-weight:600;min-height:44px;margin:-10px 0}
+#update:disabled{opacity:.7}
 .row input{appearance:none;-webkit-appearance:none;background:#01281f;border:1px solid #abcbb875;width:48px;height:28px;border-radius:30px;margin:0;position:relative;cursor:pointer}
 .row input:before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9e6d5}
 .row input:checked{background:var(--gold)}

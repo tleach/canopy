@@ -165,3 +165,40 @@ test('new worker removes only previous versions in scope and ignores unrelated r
   assert.equal(sw.get('',{mode:'cors',destination:''}),undefined);
   assert.equal(sw.requests.length,count);
 });
+
+test('checking for updates waits for a complete active copy controlling the page', async()=>{
+  const worker = Object.assign(new EventTarget(), {
+    state:'installing',
+    postMessage(data, [port]){
+      assert.equal(data,'canopy-status');
+      port.postMessage({ready:true,build:4});
+      port.close();
+    }
+  });
+  const sw = Object.assign(new EventTarget(),{
+    controller:{},
+    async register(){return {async update(){this.installing=worker}}}
+  });
+  const code=readFileSync(new URL('offline.js',dist),'utf8').replace(/^export /gm,'');
+  const pending=vm.runInNewContext(code+'\ncheckForUpdate()', {
+    navigator:{serviceWorker:sw},MessageChannel,setTimeout,clearTimeout
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  worker.state='activated';
+  worker.dispatchEvent(new Event('statechange'));
+  await new Promise(resolve=>setImmediate(resolve));
+  sw.controller=worker;
+  sw.dispatchEvent(new Event('controllerchange'));
+  assert.equal(await pending,4);
+});
+
+test('the offline cache reports the same release as the game', async()=>{
+  const sw=setup();
+  await sw.fire('install');
+  const app=readFileSync(new URL('app.js',dist),'utf8');
+  const build=Number(app.match(/const build=(\d+);/)[1]);
+  let info;
+  await sw.fire('message',{data:'canopy-status',ports:[{postMessage(m){info=m;}}]});
+  assert.equal(info.build,build);
+  assert.equal(info.ready,true);
+});

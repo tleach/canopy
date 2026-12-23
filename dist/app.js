@@ -1,6 +1,7 @@
 import {deal,apply,legal,finish,hints,won} from './engine.js';
-import {checkOffline} from './offline.js';
+import {checkOffline,checkForUpdate} from './offline.js';
 
+const build=3;
 const $ = id=>document.getElementById(id);
 const table=$('board'), panel=$('modal'), sheet=$('sheet'), main=document.querySelector('main');
 const symbols={
@@ -39,7 +40,7 @@ const storageKey='canopy.game.v1';
 const read=()=>{try{return JSON.parse(localStorage.getItem(storageKey))}catch{return null}};
 const saved=read();
 let state=saved?.state||deal(15793,1), history=saved?.history||[], elapsed=saved?.elapsed||0;
-let prefs={sound:true,left:false,plain:false,...saved?.prefs}, record=saved?.record||{wins:0,played:0,best:0,fewest:0};
+let prefs={sound:true,haptics:true,left:false,plain:false,...saved?.prefs}, record=saved?.record||{wins:0,played:0,best:0,fewest:0};
 let started=saved?.started||false, lastTick=0, automatic=false, plan=null, drag=null, hintCount=0, timer, activeHint=null, nocache=false;
 let offline='Checking offline access…', canPlayOffline=false;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -58,6 +59,15 @@ setInterval(()=>{if(lastTick)save()},15000);
 document.addEventListener('visibilitychange',()=>{cancelDrag();tick();save()});
 window.addEventListener('pagehide',()=>{tick();save()});
 window.addEventListener('pageshow',tick);
+// Stay inside the original user gesture. WebKit on iPhone can provide a
+// native switch tick even when the Vibration API isn't available.
+function pulse(){
+ if(!prefs.haptics||automatic)return;
+ try{
+  if(typeof navigator.vibrate==='function')navigator.vibrate(12);
+  else if(navigator.maxTouchPoints>0)$('cardPulse')?.click();
+ }catch{ /* Unsupported or disabled haptics must never interrupt a move. */ }
+}
 let audio;
 function chime(type){
  if(!prefs.sound)return;
@@ -222,6 +232,7 @@ function hint(){
 function step(m,animate=true){
  const next=apply(state,m);
  if(!next)return false;
+ pulse();
  clear();hintCount=0;
  history.push(state);
  if(!started){started=true;record.played++}
@@ -237,6 +248,7 @@ function step(m,animate=true){
 }
 function undo(){
  if(automatic||won(state)||!history.length||panel.open)return;
+ pulse();
  cancelDrag();clear();hintCount=0;
  state=history.pop();tick();paint(true);save();chime('undo');
 }
@@ -341,12 +353,15 @@ function openSheet(type){
  cancelDrag();clear();tick();
  $('close').hidden=type==='win';
  if(type==='settings'){
-  sheet.innerHTML='<h2 id="modalName">Settings</h2>'+toggle('left','Deck on the right')+toggle('plain','Plain background')+toggle('soundcheck','Sound effects')+
+  sheet.innerHTML='<h2 id="modalName">Settings</h2>'+toggle('left','Deck on the right')+toggle('plain','Plain background')+toggle('soundcheck','Sound effects')+toggle('haptics','Card haptics')+
    link('help','How to play','help')+link('stats','Statistics','stats')+
-   '<button class="row link" id="install"><span>Install &amp; play offline</span>'+icon('info')+'</button><p class="muted" id="ready"></p>';
+   '<button class="row link" id="install"><span>Install &amp; play offline</span>'+icon('info')+'</button>'+
+   '<div class="row"><span>Canopy v'+build+'</span><button id="update">Check for updates</button></div>'+
+   '<p class="muted" id="updateNote" role="status" hidden></p><p class="muted" id="ready"></p>';
   $('ready').textContent=offline;
+  $('update').onclick=refreshGame;
   $('soundcheck').checked=prefs.sound;
-  for(const id of ['left','plain','soundcheck'])$(id).onchange=e=>{
+  for(const id of ['left','plain','soundcheck','haptics'])$(id).onchange=e=>{
    prefs[id==='soundcheck'?'sound':id]=e.target.checked;
    paint();save();if(id==='soundcheck')chime('hint');
   };
@@ -397,6 +412,30 @@ panel.addEventListener('click',e=>{
 function reportOffline(message,ready){
  offline=message;canPlayOffline=ready;
  if($('ready'))$('ready').textContent=message;
+}
+async function refreshGame(){
+ const button=$('update'),note=$('updateNote');
+ button.disabled=true;button.textContent='Checking…';note.hidden=true;
+ try{
+  const latest=await checkForUpdate();
+  if(latest>build){
+   button.textContent='Reload to update';
+   note.textContent='Version '+latest+' is ready. Your deal will be saved.';
+   button.onclick=()=>{
+    tick();save();
+    if(nocache){note.textContent='Could not save your deal. Finish it before reloading.';return}
+    location.reload();
+   };
+  }else{
+   button.textContent='Check for updates';
+   note.textContent='You’re up to date.';
+  }
+ }catch{
+  button.textContent='Try again';
+  note.textContent='Couldn’t check for updates. Check your connection and try again.';
+ }finally{
+  note.hidden=false;button.disabled=false;
+ }
 }
 resize();paint(false,!saved);tick();
 if(won(state))openSheet('win');
