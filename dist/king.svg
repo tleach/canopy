@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="#123835" stroke="#123835" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6">
+  <title>King</title>
+  <!-- The ermine mantle -->
+  <path fill="#15645b" d="M12 164q9-36 49-46l65 3q33 7 42 43c-43 13-113 13-156 0Z"/>
+  <path fill="#ce4229" d="M55 171q10-32 19-44l45-1 16 44q-36 6-80 1Z"/>
+  <path fill="#e9b64a" d="M112 172q13-28 43-34l6 9q-24 6-36 24Z"/>
+  <path fill="#e9b64a" d="m19 147 6-8q26 3 43 33l-14-1q-9-18-35-24Z"/>
+  <path fill="#fff5d8" d="M26 136q19-19 43-20l40-8 22-4q16 6 22 21l-52 38-42-9Z"/>
+  <path stroke="none" d="m36 134 8-7-2 12Zm103-15 6 4-11 5Zm-58 52 9-16 9 16Z"/>
+  <path fill="none" stroke="#e9b64a" stroke-width="2.8" d="m27 158 7 3m105 2 7-5m6-4 4-2"/>
+  <!-- Hair curled behind the crown -->
+  <path d="M53 62Q72 23 127 43q21 13 14 35 14 9 2 21 9 8 1 17-11 12-36 1l-14-34Z"/>
+  <path stroke="#72a78c" fill="none" stroke-width="2.6" d="M127 57q17 8 6 23m5 4c9 12-12 15-14 3m13 16c8 2 2 13-7 9q-4-1-8-7"/>
+  <!-- Profile -->
+  <path fill="#f3c68a" d="m52 47 62-2-2 23c13-13 25 6 14 18q-6 7-13 6l-9 22-45 5-7-21-1-9-13-3 15-20q-4-9-1-19Z"/>
+  <path fill="#d6814f" stroke="none" d="m53 50 51-6v10l-52 4Zm6 40 14-14 14 15Zm55-11q2-9 9-5-7 1-7 10Z"/>
+  <path fill="none" d="M50 89q4-5 10-2m-6-21q10-8 23-2"/>
+  <path stroke-width="2.5" d="m57 73 15-3q-8 8-15 3Z"/>
+  <ellipse cx="60" cy="73" rx="3.1" ry="3.8" stroke="none"/>
+  <path fill="none" stroke-width="2" d="m68 77 5-2m1-5 4 2"/>
+  <!-- Forked beard and swept moustache -->
+  <path d="M87 49q10 10 5 31-4 17-16 18l-15-1q-4 9-15 6c-7 8-4 25 6 33q13 13 12 23 20-6 27-16l3 6q28-16 33-46-17-1-19-19l5-40Z"/>
+  <path fill="#f3c68a" stroke-width="2" d="m47 97 20 3-9 8-12-3Z"/>
+  <path d="M57 92c9-5 18-3 25 3q9 6 15-2c-2 17-23 17-38 6q-11-3-24 5 6-11 22-12Z"/>
+  <path fill="none" stroke="#76a890" stroke-width="2.8" d="M58 115c-5 10 17 17 13 33m-8-41c18 9 26 18 15 34m2-30c22 9 9 25 1 33m18-38c12 6 12 18-2 30m12-40 7 12m-16-53q6 8 0 22"/>
+  <path fill="none" stroke="#e9b64a" stroke-width="2" d="M65 94q12 2 20 8"/>
+  <!-- Gold, enamel and cabochons -->
+  <path fill="#efb842" d="M45 51 35 14l26 14L74 7l19 17 23-17 1 22 27-11-10 34q-51-7-89-1Z"/>
+  <path fill="#ce4229" stroke-width="2.8" d="M43 40q47-6 95 1l-3 12q-51-7-90 0Z"/>
+  <path fill="#fff1ba" stroke-width="2.4" d="m56 41 5 5-5 5-5-5Zm61-1 5 6-6 5-5-6Z"/>
+  <path fill="#177364" stroke-width="3" d="m84 32 10 12-9 11-11-11Z"/>
+  <path stroke="none" d="m74 15 6 10-7 6-5-5Zm34 4-5 8 6 6 3-6ZM43 24l5 8 4-2Zm92 3-8 5 5 3Z"/>
+  <g fill="#e9b64a" stroke-width="2.8">
+    <circle cx="35" cy="14" r="4.3"/><circle cx="74" cy="7" r="4.3"/>
+    <circle cx="116" cy="7" r="4.3"/><circle cx="144" cy="18" r="4.3"/>
+  </g>
+  <circle cx="83" cy="41" r="2" fill="#fffdf5" stroke="none"/>
+  <path fill="#efb842" d="m109 130 14 13-13 17-14-15Z"/>
+  <path fill="#16766a" stroke-width="2.6" d="m109 138 6 6-5 8-6-7Z"/>
+</svg>

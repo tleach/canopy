@@ -1,0 +1,26 @@
+{
+  "name": "Canopy Solitaire",
+  "short_name": "Canopy",
+  "description": "A quiet, offline game of Klondike.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#043c32",
+  "theme_color": "#043c32",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
