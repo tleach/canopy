@@ -1,7 +1,7 @@
 // Bump this version whenever a file in the offline game changes.
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
-const version = prefix + '1';
+const version = prefix + '2';
 const index = 'index.html';
 const files = [
   index, 'style.css', 'app.js', 'engine.js', 'offline.js', 'manifest.webmanifest',

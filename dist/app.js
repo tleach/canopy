@@ -40,7 +40,7 @@ const read=()=>{try{return JSON.parse(localStorage.getItem(storageKey))}catch{re
 const saved=read();
 let state=saved?.state||deal(15793,1), history=saved?.history||[], elapsed=saved?.elapsed||0;
 let prefs={sound:true,left:false,plain:false,...saved?.prefs}, record=saved?.record||{wins:0,played:0,best:0,fewest:0};
-let started=saved?.started||false, lastTick=0, automatic=false, plan=null, drag=null, hintCount=0, timer, feedback, nocache=false;
+let started=saved?.started||false, lastTick=0, automatic=false, plan=null, drag=null, hintCount=0, timer, activeHint=null, nocache=false;
 let offline='Checking offline access…', canPlayOffline=false;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 function tick(){
@@ -79,7 +79,7 @@ const cards=Array.from({length:52},(_,c)=>{
  return '<span class="corner">'+corner+'</span>'+middle+'<span class="corner bottom">'+corner+'</span>';
 });
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let cw,ch,gap,tabY,cardMap=new Map(), slots={}, stacked=false;
+let cw,ch,gap,tabY,cardMap=new Map(), slots={};
 function resize(){
  const style=getComputedStyle(main);
  const width=main.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
@@ -185,6 +185,7 @@ function layout(){
 let raf;
 window.addEventListener('resize',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(layout)});
 function clear(){
+ activeHint=null;
  clearTimeout(timer);
  $('message').textContent='';
  table.querySelectorAll('.lit,.target').forEach(e=>e.classList.remove('lit','target'));
@@ -200,6 +201,7 @@ function hint(){
  const list=hints(state);
  if(!list.length){status('No hint found. Try undoing a move.',3400);return}
  const m=list[hintCount++%list.length], {from,to}=m;
+ activeHint=m;
  if(from==='s'){
   topEl(from).classList.add('lit');
   status(state.stock.length?'Draw from the deck':'Turn the waste pile over');return;
@@ -231,11 +233,12 @@ function undo(){
  cancelDrag();clear();hintCount=0;
  state=history.pop();tick();paint(true);save();chime('undo');
 }
-function tap(key,i){
+function tap(key,i,suggested=activeHint){
  if(automatic||panel.open||won(state))return;
  if(key==='s'){step({from:key});return}
  const c=pile(key)[i];
  if(c===undefined)return;
+ if(suggested?.from===key&&i===(suggested.index??pile(key).length-1)&&step(suggested))return;
  const toHome='f'+suit(c);
  let targets=key[0]==='f'?columns:[toHome,...columns];
  let move=targets.map(to=>({from:key,to,index:i})).find(m=>legal(state,m));
@@ -278,11 +281,12 @@ function targetAt(ev){
 table.addEventListener('pointerdown',ev=>{
  const e=ev.target.closest('button');
  if(!e||!ev.isPrimary||ev.button!==0||automatic||panel.open||won(state))return;
+ const suggested=activeHint;
  ev.preventDefault();cancelDrag();clear();
  const from=e.dataset.pile,index=Number(e.dataset.i),els=from==='s'?[]:pile(from).slice(index).map(c=>cardMap.get(c));
  for(const el of els){el.dataset.z=el.style.zIndex;el.getAnimations().forEach(x=>x.cancel())}
  const targets=from==='s'?[]:[...columns,'f0','f1','f2','f3'].filter(to=>legal(state,{from,to,index}));
- drag={from,index,x:ev.clientX,y:ev.clientY,els,rect:e.getBoundingClientRect(),pointerId:ev.pointerId,targets};
+ drag={from,index,x:ev.clientX,y:ev.clientY,els,rect:e.getBoundingClientRect(),pointerId:ev.pointerId,targets,suggested};
  table.setPointerCapture(ev.pointerId);
 });
 table.addEventListener('pointermove',ev=>{
@@ -299,9 +303,9 @@ table.addEventListener('pointermove',ev=>{
 });
 table.addEventListener('pointerup',ev=>{
  if(!drag||ev.pointerId!==drag.pointerId)return;
- const {from,index,active}=drag, to=active?targetAt(ev):null;
+ const {from,index,active,suggested}=drag, to=active?targetAt(ev):null;
  cancelDrag();
- if(!active)tap(from,index);
+ if(!active)tap(from,index,suggested);
  else if(to)step({from,index,to},false);
 });
 for(const k of ['pointercancel','lostpointercapture'])table.addEventListener(k,cancelDrag);
