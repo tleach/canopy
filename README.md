@@ -4,7 +4,7 @@ An ad-free, single-install game library. This private deployment lives at https:
 
 ## Update your Canopy installation
 
-Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v7 in Settings. Updating from v6 keeps your offline selections. To play Orchard Rush without a connection, tap Save offline on its feature card. It uses the original URL, manifest ID and Solitaire save key. On an upgrade from v4, a previous offline installation carries Solitaire into the Offline tab. Updating v5 refreshes your previously selected games, including Endless mode for downloaded copies of Tideways and Crosswind.
+Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v8 in Settings. Updating from v7 keeps your offline selections. The four new games can each be saved separately. The app keeps the original URL, manifest ID and local save keys.
 
 ## Install on iPhone
 
@@ -18,6 +18,10 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Games
 
+- **Flower Room** lets you arrange five flowers in a vase at your own pace. Tap a poppy, sunflower or daisy, or tap anywhere on the picture to add a flower. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://canopy-solitaire.dewyturtle8.chatgpt.site/flowers.html) opens the activity on the private site. To use the offline copy, launch Canopy from the Home Screen, then select Flower Room in Offline.
+- **Summit** combines equal numbers on a four-by-four board. Swipe or press an arrow key to slide. Reach eight camps on the way to 2048 and keep playing beyond it. Lift swaps two squares without adding a tile. Reaching a new high tile from 16 onward restores a spent Lift. Undo remembers up to 20 turns.
+- **Jade Mahjong** is single-player Mahjong Solitaire. Match two identical bright tiles with no tile above and room to the left or right. Use New deal for layouts of 32, 56 or 80 tiles. Every deal starts with a solution. If a move leaves you stuck, Undo or Shuffle restores a way forward.
+- **Loose Ends** has a sequence of knot puzzles generated on your device. Drag a brass peg to a socket, or tap the peg and its destination. Two occupied sockets swap their pegs. Remove every rope crossing. Hint picks up a peg and marks a destination. Reset restores the same knot.
 - **Solitaire** supports draw one or three, undo, hints and optional sound. Tap a card for an automatic move or drag to choose its destination. Press D to draw, H for a hint and U for undo. The initial deal has a known win. Later shuffles are random. Card haptics rely on device support and may only work for taps.
 - **Wordbloom** offers a fresh daily five-letter word at local midnight and unlimited free play. Use six guesses and an optional letter reveal. The offline dictionary includes 11,847 guesses and 1,123 curated answers.
 - **Tideways** has 32 reefs. Connect the matching sea creatures without crossing another route, collect any pearls on the way and fill the board. Draw with a finger or use taps.

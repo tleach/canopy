@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12294b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Swipe to join equal numbers, recharge your lift and climb to 2048.">
+  <title>Summit · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./summit.css">
+  <script type="module" src="./summit.js"></script>
+</head>
+<body data-game="summit">
+  <script type="module" src="./entry.js"></script>
+  <svg id="range" aria-hidden="true" viewBox="0 0 760 940" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1">
+        <stop stop-color="#1b345b"/><stop offset=".18" stop-color="#7b73a1"/><stop offset=".34" stop-color="#f2a599"/><stop offset=".46" stop-color="#ffe3a2"/><stop offset=".82" stop-color="#407698"/>
+      </linearGradient>
+      <radialGradient id="glow"><stop stop-color="#ffebae"/><stop offset="1" stop-color="#ff936d" stop-opacity="0"/></radialGradient>
+      <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#685e89"/><stop offset="1" stop-color="#e59489"/></linearGradient>
+      <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#9d91ae"/><stop offset=".28" stop-color="#5a7299"/><stop offset="1" stop-color="#122846"/></linearGradient>
+      <path id="pine" d="M0 0-5 21-2 19-9 37-5 35-13 57-9 54-18 77 17 77 10 54 14 57 5 35 9 37 2 19 5 21Z"/>
+      <pattern id="trees" patternUnits="userSpaceOnUse" width="72" height="112">
+        <use href="#pine" transform="translate(6 35)"/><use href="#pine" transform="translate(33 6) scale(1.38)"/><use href="#pine" transform="translate(61 53) scale(.8)"/>
+      </pattern>
+    </defs>
+    <path fill="url(#sky)" d="M0 0H760V940H0Z"/>
+    <g fill="#fffae7"><circle cx="189" cy="62" r="1.7"/><circle cx="294" cy="170" r="1.4"/><circle cx="346" cy="45" r="1"/><circle cx="470" cy="119" r="1.1"/><circle cx="202" cy="175" r=".9"/><circle cx="600" cy="49" r="1.5"/><circle cx="545" cy="89" r="1"/></g>
+    <circle cx="533" cy="277" r="220" fill="url(#glow)"/>
+    <circle cx="533" cy="277" r="49" fill="#fff2b6"/>
+    <path fill="#ffe5c4" opacity=".58" d="M0 282 148 273 311 277 151 281ZM405 290 561 284 726 287 591 291ZM502 215 584 209 760 211V217ZM27 223 125 219 265 224Z"/>
+    <path fill="url(#dusk)" d="M0 397 90 320 144 357 201 293 249 336 363 225 394 273 410 268 480 346 543 318 612 257 686 332 760 303V651H0Z"/>
+    <path fill="#ffe4c5" d="M280 306 363 225 394 273 410 268 442 308 393 282 384 297 362 242 340 297 336 276ZM542 318 612 257 660 305 611 273 589 307 594 285Z"/>
+    <path fill="#535985" d="M0 295 91 318 170 244 206 290 224 279 339 424 396 396 462 439 542 390 618 312 709 380 760 337V706H0Z"/>
+    <path fill="#354a75" d="M85 433 170 244 161 339 189 319 162 457 105 534 0 481ZM543 390 618 312 594 408 615 387 550 533 418 513Z"/>
+    <path fill="#ffb99c" d="M170 244 206 290 224 279 286 359 225 300 210 323 190 288 194 312ZM618 312 709 380 652 355 672 387 634 352 615 370Z"/>
+    <path fill="#293e62" d="M0 414 50 384 122 447 148 433 243 517 355 573 524 518 621 432 643 448 760 380V718H0Z"/>
+    <path fill="url(#lake)" d="M0 632H760V940H0Z"/>
+    <path fill="#d8a59e" opacity=".47" d="M243 632H541L449 645 480 647 283 651ZM210 667 574 661 425 669ZM303 697 557 688 433 697ZM221 717 458 725 384 726Z"/>
+    <g fill="#182e50">
+      <path d="M0 540 196 630 316 665 98 661 0 697ZM760 563 577 633 468 653 587 669 760 656Z"/>
+      <path fill="url(#trees)" transform="matrix(.4 .18 0 .4 -15 493)" d="M0 0H595V112H0Z"/>
+      <path fill="url(#trees)" transform="matrix(.42 -.16 0 .42 549 601)" d="M0 0H550V112H0Z"/>
+    </g>
+    <g fill="#102747"><path fill="url(#trees)" transform="matrix(.9 .42 0 .9 -50 563)" d="M0 0H444V112H0Z"/>
+      <path fill="url(#trees)" transform="matrix(1 -.42 0 1 373 753)" d="M0 0H430V112H0Z"/>
+      <path d="M0 651 337 813 394 837 760 681V940H0Z"/>
+    </g>
+    <path fill="#0c203b" d="M0 741 221 838 417 887 626 786 760 738V940H0Z"/>
+  </svg>
+  <main>
+    <header>
+      <a href="./" class="round" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1><svg viewBox="0 0 40 35"><path d="M2 32 12 14 16 21 24 8 38 32Z"/><path d="M12 28 16 21M19 18 24 20 27 16 31 19M24 8V2"/><path d="M24 2H34L31 5 34 8H24Z" fill="#ffb978" stroke="#ffb978"/></svg>Summit</h1>
+      <button id="help" class="round" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <section id="progress" aria-label="Your climb">
+      <div class="stats">
+        <div>Score<strong id="score"></strong></div>
+        <div>Best<strong id="best"></strong></div>
+        <div><span id="goal">Next camp</span><strong id="camp"></strong></div>
+      </div>
+      <div id="trail" role="img"></div>
+    </section>
+    <section id="field" aria-label="Sliding puzzle"><div id="board" role="group" aria-label="Number tiles"></div></section>
+    <div id="note" role="status" aria-live="polite"></div>
+    <nav aria-label="Game controls">
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="M3 9h11a6 6 0 0 1 0 12H9M9 3 3 9l6 6"/></svg>Undo</button>
+      <button id="lift" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M1 7 23 2M12 5v4M5 16h14M12 9v7"/><rect x="4" y="9" width="16" height="12" rx="4"/></svg>Lift</button>
+      <button id="restart"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>Restart</button>
+    </nav>
+  </main>
+  <dialog id="modal" aria-labelledby="heading"><section id="sheet"></section></dialog>
+</body>
+</html>

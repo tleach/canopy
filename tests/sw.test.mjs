@@ -10,7 +10,7 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const additions = {
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js'],
-  orchard:['orchard-fruit.js','orchard.webp']
+  orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const shell = [
@@ -435,4 +435,22 @@ test('the 3D renderer is opt-in and its failure never damages another saved game
   assert.ok(!await sw.caches.has(sw.version+':snooker'));
   sw.navigator.onLine=false;
   await checkOfflineFiles(sw,others.map(id=>id+'.html'));
+});
+
+test('upgrading from v7 keeps a saved Orchard Rush but offers all four new games separately',async()=>{
+  const sw=setup('/home/');
+  const previous=sw.prefix+'7';
+  await sw.caches.open(previous);
+  await sw.caches.open(previous+':orchard');
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['orchard']);
+  for (const id of ['flowers','summit','jade','loose']) {
+    assert.ok(sw.requests.includes(sw.url(id+'-cover.webp')));
+    assert.ok(!sw.requests.some(path=>path.includes('/'+id+'.')||path.includes('/'+id+'-engine.')));
+  }
+  await sw.save('flowers');
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['flowers.html','flowers-engine.js','orchard.html','orchard-engine.js']);
+  assert.deepEqual((await sw.remove('flowers')).games,['orchard']);
+  await checkOfflineFiles(sw,['orchard.html','orchard.js','orchard.webp']);
 });

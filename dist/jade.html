@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#083332">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Pair the free tiles in three sizes of Mahjong Solitaire.">
+  <title>Jade Mahjong · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./jade.css">
+  <script type="module" src="./jade.js"></script>
+</head>
+<body data-game="jade">
+  <script type="module" src="./entry.js"></script>
+  <svg class="bamboo" viewBox="0 0 400 880" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <g id="shoot">
+        <path d="M0 0Q41-28 116-21" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M11-7Q25-38 66-49Q41-28 11-7M38-16Q53-7 73 21Q45 13 38-16M64-20Q99-50 128-45Q91-25 64-20M73-19Q116-17 139 16Q105 6 73-19M106-21Q158-32 174-15Z"/>
+      </g>
+      <g id="stalk">
+        <path d="M-1 0Q-12 340 30 906" stroke="currentColor" stroke-width="14" stroke-dasharray="129 3" fill="none"/>
+        <use href="#shoot" transform="translate(-3 130) rotate(12)"/>
+        <use href="#shoot" transform="translate(-3 130) rotate(-35) scale(.8)"/>
+        <use href="#shoot" transform="translate(0 263) rotate(37) scale(.69)"/>
+        <use href="#shoot" transform="translate(12 527) rotate(-21)"/>
+        <use href="#shoot" transform="translate(17 659) rotate(50) scale(.8)"/>
+        <use href="#shoot" transform="translate(27 790) rotate(-16)"/>
+      </g>
+    </defs>
+    <g fill="currentColor">
+      <use href="#stalk" transform="translate(63 -40) rotate(6)" opacity=".42"/>
+      <use href="#stalk" transform="translate(336 -90) scale(-1 1.15) rotate(8)" opacity=".35"/>
+      <use href="#stalk" transform="translate(-12 35) rotate(-2)"/>
+      <use href="#stalk" transform="translate(401 66) scale(-1 1)"/>
+    </g>
+  </svg>
+  <main>
+    <header>
+      <a href="./" class="round" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Jade <em>Mahjong</em></h1>
+      <button id="help" class="round" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4.1 4.1 0 1 1 6 3.6Q12 12.5 12 15M12 19h0"/></svg></button>
+    </header>
+    <section class="summary" aria-label="Puzzle">
+      <strong id="level"></strong><span id="remaining"></span>
+      <button id="new"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>New deal</button>
+    </section>
+    <section class="table" aria-label="Table">
+      <div id="board" role="group" aria-label="Mahjong tiles"></div>
+    </section>
+    <div id="message" role="status" aria-live="polite"></div>
+    <nav aria-label="Game controls">
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h10.5a5 5 0 0 1 0 10H10"/></svg>Undo</button>
+      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="shuffle"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1.5-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>Shuffle</button>
+    </nav>
+  </main>
+  <dialog id="modal" aria-labelledby="heading"><section id="sheet"></section></dialog>
+</body>
+</html>
