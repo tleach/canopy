@@ -1,7 +1,7 @@
 import {deal,apply,legal,finish,hints,won} from './engine.js';
 import {checkOffline,checkForUpdate} from './offline.js';
 
-const build=3;
+const build=4;
 const $ = id=>document.getElementById(id);
 const table=$('board'), panel=$('modal'), sheet=$('sheet'), main=document.querySelector('main');
 const symbols={
@@ -59,14 +59,37 @@ setInterval(()=>{if(lastTick)save()},15000);
 document.addEventListener('visibilitychange',()=>{cancelDrag();tick();save()});
 window.addEventListener('pagehide',()=>{tick();save()});
 window.addEventListener('pageshow',tick);
-// Stay inside the original user gesture. WebKit on iPhone can provide a
-// native switch tick even when the Vibration API isn't available.
+const vibrates=typeof globalThis.navigator?.vibrate==='function';
+const nativeSwitch=!vibrates&&globalThis.navigator?.maxTouchPoints>0&&'switch' in document.createElement('input');
+const nativeTaps=()=>nativeSwitch&&prefs.haptics&&!automatic;
 function pulse(){
- if(!prefs.haptics||automatic)return;
- try{
-  if(typeof navigator.vibrate==='function')navigator.vibrate(12);
-  else if(navigator.maxTouchPoints>0)$('cardPulse')?.click();
- }catch{ /* Unsupported or disabled haptics must never interrupt a move. */ }
+ if(!vibrates||!prefs.haptics||automatic)return;
+ try{navigator.vibrate(20)}catch{ /* Device vibration is optional. */ }
+}
+// Safari only provides the native switch tick on a real user activation.
+// The card itself is the switch label. Let the browser perform its default
+// action before changing the board. Never generate a synthetic click.
+function bindSwitch(label,action){
+ const control=document.createElement('input');
+ control.type='checkbox';
+ control.setAttribute('switch','');
+ control.className='tapSwitch';
+ control.tabIndex=-1;
+ control.setAttribute('aria-hidden','true');
+ label.append(control);
+ label.tabIndex=0;
+ label.setAttribute('role','button');
+ label.onkeydown=ev=>{
+  if(ev.key!==' '&&ev.key!=='Enter')return;
+  ev.preventDefault();
+  if(!ev.repeat)action();
+ };
+ control.onchange=action;
+ label.onclick=ev=>{if(label.suppressTap||automatic)ev.preventDefault()};
+}
+if(nativeSwitch){
+ $('nativeUndo').insertAdjacentHTML('afterbegin',icon('undo'));
+ bindSwitch($('nativeUndo'),undo);
 }
 let audio;
 function chime(type){
@@ -108,14 +131,18 @@ function resize(){
 }
 const xpos=i=>(cw+gap)*i;
 const px=n=>n+'px';
-function element(cls,key,x,y,z,label,html,enabled){
- const el=document.createElement(enabled?'button':'div');
+function element(cls,key,x,y,z,label,html,enabled,index){
+ const useSwitch=enabled&&nativeTaps()&&!!tapMove(key,index);
+ const el=document.createElement(useSwitch?'label':enabled?'button':'div');
  el.className=cls;
  el.dataset.pile=key;
  el.style.cssText='left:'+px(x)+';top:'+px(y)+';z-index:'+z;
  if(label)el.setAttribute('aria-label',label);
  else el.setAttribute('aria-hidden','true');
  el.innerHTML=html||'';
+ if(useSwitch)bindSwitch(el,()=>{
+  if(el.isConnected&&!el.suppressTap)tap(key,index,el.suggestion);
+ });
  table.append(el);return el;
 }
 function slot(key,type,x,y,label,html=''){
@@ -126,15 +153,17 @@ function showCard(key,index,x,y,z,hidden=false,extra=''){
  const c=pile(key)[index],interactive=key==='s'||(!hidden&&(key[0]==='t'||index===pile(key).length-1));
  const where=key[0]==='t'?', column '+(+key[1]+1):key==='w'?', waste':', foundation';
  const label=key==='s'?'Draw '+state.draw+', '+state.stock.length+' left':interactive?name(c)+where:'';
- const e=element('card '+(hidden?'back':suit(c)%2?'red':'')+extra,key,x,y,z,label,hidden?'':cards[c],interactive);
+ const content=key==='s'?'<span class="count">'+state.stock.length+'</span>':hidden?'':cards[c];
+ const e=element('card '+(hidden?'back':suit(c)%2?'red':'')+extra,key,x,y,z,label,content,interactive,index);
  e.dataset.i=index;e.dataset.id=c;
- if(key==='s')e.innerHTML='<span class="count">'+state.stock.length+'</span>';
  cardMap.set(c,e);
  cardPositions.set(c,{x,y,hidden});
 }
 function updateButtons(){
  $('moves').textContent=state.moves;
  $('undo').disabled=!history.length||automatic||won(state);
+ $('undo').hidden=!!nativeTaps()&&!$('undo').disabled;
+ $('nativeUndo').hidden=!$('undo').hidden;
  $('hint').disabled=automatic||won(state);
  $('new').disabled=automatic;
  $('settings').disabled=automatic;
@@ -252,16 +281,21 @@ function undo(){
  cancelDrag();clear();hintCount=0;
  state=history.pop();tick();paint(true);save();chime('undo');
 }
-function tap(key,i,suggested=activeHint){
- if(automatic||panel.open||won(state))return;
- if(key==='s'){step({from:key});return}
+function tapMove(key,i,suggested){
+ if(key==='s')return {from:key};
  const c=pile(key)[i];
  if(c===undefined)return;
- if(suggested?.from===key&&i===(suggested.index??pile(key).length-1)&&step(suggested))return;
+ if(suggested?.from===key&&i===(suggested.index??pile(key).length-1)&&legal(state,suggested))return suggested;
  const toHome='f'+suit(c);
- let targets=key[0]==='f'?columns:[toHome,...columns];
- let move=targets.map(to=>({from:key,to,index:i})).find(m=>legal(state,m));
+ const targets=key[0]==='f'?columns:[toHome,...columns];
+ return targets.map(to=>({from:key,to,index:i})).find(m=>legal(state,m));
+}
+function tap(key,i,suggested=activeHint){
+ if(automatic||panel.open||won(state))return;
+ const move=tapMove(key,i,suggested);
  if(move){step(move);return}
+ const c=pile(key)[i];
+ if(c===undefined)return;
  clear();
  const e=cardMap.get(c);
  if(e&&!reduced.matches)e.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:185});
@@ -298,21 +332,26 @@ function targetAt(ev){
  return dest;
 }
 table.addEventListener('pointerdown',ev=>{
- const e=ev.target.closest('button');
+ const e=ev.target.closest('button,label');
  if(!e||!ev.isPrimary||ev.button!==0||automatic||panel.open||won(state))return;
  const suggested=activeHint;
- ev.preventDefault();cancelDrag();clear();
+ const native=e.tagName==='LABEL';
+ if(native){e.suppressTap=false;e.suggestion=suggested}
+ else ev.preventDefault();
+ cancelDrag();clear();
  const from=e.dataset.pile,index=Number(e.dataset.i),els=from==='s'?[]:pile(from).slice(index).map(c=>cardMap.get(c));
  for(const el of els){el.dataset.z=el.style.zIndex;el.getAnimations().forEach(x=>x.cancel())}
  const targets=from==='s'?[]:[...columns,'f0','f1','f2','f3'].filter(to=>legal(state,{from,to,index}));
- drag={from,index,x:ev.clientX,y:ev.clientY,els,rect:e.getBoundingClientRect(),pointerId:ev.pointerId,targets,suggested};
- table.setPointerCapture(ev.pointerId);
+ drag={from,index,x:ev.clientX,y:ev.clientY,els,rect:e.getBoundingClientRect(),pointerId:ev.pointerId,targets,suggested,label:native?e:null};
+ // Keep simple taps targeted at the original label, not the table.
+ (native?e:table).setPointerCapture(ev.pointerId);
 });
 table.addEventListener('pointermove',ev=>{
  if(!drag||ev.pointerId!==drag.pointerId||drag.from==='s')return;
  const x=ev.clientX-drag.x,y=ev.clientY-drag.y;
  if(!drag.active&&Math.hypot(x,y)<6)return;
  drag.active=true;
+ if(drag.label)drag.label.suppressTap=true;
  drag.els.forEach((el,i)=>{el.classList.add('held');el.style.zIndex=120+i;el.style.transform='translate3d('+x+'px,'+y+'px,0)'});
  const target=targetAt(ev);
  if(target!==drag.target){
@@ -322,13 +361,22 @@ table.addEventListener('pointermove',ev=>{
 });
 table.addEventListener('pointerup',ev=>{
  if(!drag||ev.pointerId!==drag.pointerId)return;
- const {from,index,active,suggested}=drag, to=active?targetAt(ev):null;
+ const {from,index,active,suggested,label}=drag, to=active?targetAt(ev):null;
  cancelDrag();
+ if(label&&!active){
+  // A long press can finish without a click. Never drop the card action.
+  // A normal change redraws the table and detaches the old label first.
+  setTimeout(()=>{
+   if(label.isConnected&&!label.suppressTap&&!drag)tap(from,index,suggested);
+  },180);
+  return;
+ }
  if(!active)tap(from,index,suggested);
  else if(to)step({from,index,to},false);
 });
 for(const k of ['pointercancel','lostpointercapture'])table.addEventListener(k,cancelDrag);
 table.addEventListener('click',ev=>{
+ if(ev.target.tagName==='INPUT'||ev.target.tagName==='LABEL')return;
  const b=ev.target.closest('button');
  if(b&&ev.detail===0)tap(b.dataset.pile,+b.dataset.i);
 });
@@ -349,20 +397,47 @@ document.addEventListener('keydown',e=>{
 function link(id,label,img){return '<button class="row link" id="'+id+'">'+label+icon(img)+'</button>'}
 function toggle(k,label){return '<label class="row">'+label+'<input type="checkbox" id="'+k+'" '+(prefs[k]?'checked':'')+'></label>'}
 function row(k,v){return '<div class="row"><span>'+k+'</span><span>'+v+'</span></div>'}
+function setupHaptics(){
+ const toggle=$('haptics'),test=$('testPulse'),note=$('pulseNote');
+ const supported=nativeSwitch||vibrates;
+ toggle.disabled=!supported;
+ if(!supported)toggle.checked=false;
+ if(nativeSwitch)toggle.setAttribute('switch','');
+ function showResult(){
+  if(!prefs.haptics)return;
+  pulse();
+  note.hidden=false;
+  note.textContent=nativeSwitch
+   ?'Expect a light tick on taps. If you feel nothing, check System Haptics in iPhone Settings → Sounds & Haptics and Vibration in Accessibility → Touch.'
+   :'If you felt nothing, check your device’s vibration settings.';
+ }
+ if(nativeSwitch)bindSwitch(test,showResult);
+ else test.onclick=showResult;
+ test.hidden=!supported||!prefs.haptics;
+ note.hidden=!!supported;
+ if(!supported)note.textContent='This browser has no supported haptic control.';
+}
 function openSheet(type){
  cancelDrag();clear();tick();
  $('close').hidden=type==='win';
  if(type==='settings'){
+  const testTag=nativeSwitch?'label':'button';
   sheet.innerHTML='<h2 id="modalName">Settings</h2>'+toggle('left','Deck on the right')+toggle('plain','Plain background')+toggle('soundcheck','Sound effects')+toggle('haptics','Card haptics')+
+   '<'+testTag+' id="testPulse">Test haptics</'+testTag+'><p class="muted" id="pulseNote" role="status" hidden></p>'+
    link('help','How to play','help')+link('stats','Statistics','stats')+
    '<button class="row link" id="install"><span>Install &amp; play offline</span>'+icon('info')+'</button>'+
    '<div class="row"><span>Canopy v'+build+'</span><button id="update">Check for updates</button></div>'+
    '<p class="muted" id="updateNote" role="status" hidden></p><p class="muted" id="ready"></p>';
   $('ready').textContent=offline;
   $('update').onclick=refreshGame;
+  setupHaptics();
   $('soundcheck').checked=prefs.sound;
   for(const id of ['left','plain','soundcheck','haptics'])$(id).onchange=e=>{
    prefs[id==='soundcheck'?'sound':id]=e.target.checked;
+   if(id==='haptics'){
+    $('testPulse').hidden=!prefs.haptics;
+    $('pulseNote').hidden=true;
+   }
    paint();save();if(id==='soundcheck')chime('hint');
   };
   for(const id of ['help','stats','install'])$(id).onclick=()=>openSheet(id);

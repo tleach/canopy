@@ -6,7 +6,7 @@ body.plain{background:radial-gradient(ellipse at 50% 35%,#156450,#063c32 75%,#05
 .plain #fireflies{display:none}
 button{color:inherit;background:none;border:0;padding:0;cursor:pointer;font:inherit;touch-action:manipulation;transition:background .16s, color .16s,opacity .16s}
 button:disabled{cursor:default}
-button:focus-visible,summary:focus-visible{outline:3px solid #ffd678;outline-offset:3px}
+button:focus-visible,[role=button]:focus-visible,summary:focus-visible{outline:3px solid #ffd678;outline-offset:3px}
 svg{display:block;width:1.55em;height:1.55em;pointer-events:none}
 [hidden]{display:none!important}
 main{width:100%;height:100%;position:relative;display:flex;flex-direction:column;align-items:center;padding:var(--safeT) max(16px,env(safe-area-inset-right)) var(--safeB) max(16px,env(safe-area-inset-left))}
@@ -49,8 +49,8 @@ h1 small{color:var(--gold);display:block;text-align:center;text-transform:upperc
 @media (hover:hover){.round:hover,nav button:enabled:hover,.row.link:hover,.pill:hover{background:#fcf8d817}.card:enabled:hover{filter:brightness(1.034)}.primary:hover{background:#ffe5b6}}
 .round:active,nav button:active,.pill:active{background:#fff3}
 nav{flex:none;height:var(--dock);display:flex;justify-content:center;align-items:center;background:linear-gradient(105deg,#0d3935f2,#092e2bf2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #dec68f66;border-radius:80px;box-shadow:0 7px 24px #00181764,inset 0 1px #e6ffea0a;overflow:hidden;margin-bottom:clamp(5px,1.8dvh,28px)}
-nav button{display:flex;position:relative;height:100%;align-items:center;justify-content:center;gap:.65em;font-size:1.05rem;font-weight:500;padding:0 clamp(26px,3.2vw,48px)}
-nav button+button:before{content:"";position:absolute;left:0;top:29%;height:42%;width:1px;background:var(--edge)}
+nav :is(button,#nativeUndo){display:flex;position:relative;height:100%;align-items:center;justify-content:center;gap:.65em;font-size:1.05rem;font-weight:500;padding:0 clamp(26px,3.2vw,48px)}
+nav button:not(#undo):before{content:"";position:absolute;left:0;top:29%;height:42%;width:1px;background:var(--edge)}
 nav svg{color:var(--gold);width:1.44em;height:1.44em}
 nav button:disabled{color:#c6d6c6b8}
 nav button:disabled svg{color:#dfd3a6aa}
@@ -76,10 +76,10 @@ dialog .muted{color:#c6dfd0;font-size:.9rem}
 .row svg{color:var(--gold);width:21px;height:21px}
 #update{font-size:.92rem;color:var(--gold);font-weight:600;min-height:44px;margin:-10px 0}
 #update:disabled{opacity:.7}
-.row input{appearance:none;-webkit-appearance:none;background:#01281f;border:1px solid #abcbb875;width:48px;height:28px;border-radius:30px;margin:0;position:relative;cursor:pointer}
-.row input:before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9e6d5}
-.row input:checked{background:var(--gold)}
-.row input:checked:before{left:23px;background:#063b31}
+.row input:not([switch]){appearance:none;-webkit-appearance:none;background:#01281f;border:1px solid #abcbb875;width:48px;height:28px;border-radius:30px;margin:0;position:relative;cursor:pointer}
+.row input:not([switch]):before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9e6d5}
+.row input:not([switch]):checked{background:var(--gold)}
+.row input:not([switch]):checked:before{left:23px;background:#063b31}
 .pill{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:40px;padding:14px 21px;border:1px solid #c6dbbe77;font-weight:600}
 .primary{color:#07382c;background:var(--gold);border-color:transparent}
 #sheet .pill{margin-top:12px;width:100%}
@@ -103,8 +103,8 @@ dialog .muted{color:#c6dfd0;font-size:.9rem}
  #metrics span{font-size:clamp(10px,2.65vw,12px);letter-spacing:.1em}
  #metrics strong{font-size:clamp(16px,4.65vw,21px)}
  nav{height:var(--dock);width:min(410px,92vw);margin-bottom:4px}
- nav button{flex:1;padding:0;gap:5px;flex-direction:column;font-size:.9rem}
- nav button+button:before{top:26%;height:48%}
+ nav :is(button,#nativeUndo){flex:1;padding:0;gap:5px;flex-direction:column;font-size:.9rem}
+ nav button:not(#undo):before{top:26%;height:48%}
  nav svg{width:22px;height:22px}
  .corner{top:.072em;left:.058em;gap:.027em}
  .corner.bottom{bottom:.072em;right:.058em}
@@ -126,7 +126,15 @@ dialog .muted{color:#c6dfd0;font-size:.9rem}
  #metrics strong{font-size:17px}#metrics span{font-size:10px}
  .tools{gap:5px}.round{width:34px;height:34px}.round svg{width:17px;height:17px}
  #board{height:100%}nav{width:max(76px,10vw);height:88%;margin:auto;border-radius:24px;flex-direction:column}
- nav button{width:100%;padding:0;flex:1;flex-direction:column;gap:4px;font-size:.8rem}nav button+button:before{height:1px;width:60%;left:20%;top:0}
+ nav :is(button,#nativeUndo){width:100%;padding:0;flex:1;flex-direction:column;gap:4px;font-size:.8rem}nav button:not(#undo):before{height:1px;width:60%;left:20%;top:0}
  #message,#finish{left:50%;transform:translateX(-50%);bottom:6px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+label[role=button]{cursor:pointer}
+label[role=button]:not(.card,.slot){touch-action:manipulation}
+.tapSwitch{position:absolute;inset:0;margin:auto;appearance:auto;-webkit-appearance:auto;opacity:0;pointer-events:none}
+.row input[switch]{margin:0;accent-color:var(--gold)}
+#testPulse{color:var(--gold);display:flex;align-items:center;width:fit-content;min-height:44px;font-size:.94rem;font-weight:600;position:relative;margin:-12px 0 6px}
+#testPulse:active,#nativeUndo:active{opacity:.7}

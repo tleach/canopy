@@ -1,5 +1,5 @@
 // Match the build in app.js whenever a file in the offline game changes.
-const build=3;
+const build=4;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;

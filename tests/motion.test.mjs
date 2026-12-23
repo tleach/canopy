@@ -8,10 +8,15 @@ const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8')
   .replace(/^import .*?;$/gm, '');
 const markup = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 
-function screen(draw = 1, navigator = {}, update = async()=>3) {
+function screen(draw = 1, navigator = {}, update = async()=>4, switches=false) {
   const ids = {}, animations = [];
+  const delayed=[];
   let saved, reloads=0;
   class Element {
+    constructor(name='div'){
+      this.tagName=name.toUpperCase();
+      if(switches&&name==='input')this.switch=false;
+    }
     children = []; dataset = {}; handlers = {}; className = '';
     classList = {
       contains: cls => this.className.split(' ').includes(cls),
@@ -28,7 +33,7 @@ function screen(draw = 1, navigator = {}, update = async()=>3) {
       removeProperty(name) { delete this[name]; }
     };
     set innerHTML(html) {
-      for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) ids[id] = new Element();
+      for (const [, tag, id] of html.matchAll(/<(\w+)[^>]*? id="([^"]+)"/g)) ids[id] = new Element(tag);
     }
     insertAdjacentHTML(where, html) { this.innerHTML = html; }
     append(child) { child.isConnected = true; this.children.push(child); }
@@ -51,7 +56,7 @@ function screen(draw = 1, navigator = {}, update = async()=>3) {
     setPointerCapture(id) { this.pointer = id; }
     hasPointerCapture(id) { return this.pointer === id; }
     releasePointerCapture() { this.pointer = null; }
-    setAttribute() {}
+    setAttribute(k,v) { if(k==='switch')this.switch=true; }
     querySelectorAll() { return []; }
     getAnimations() { return []; }
     closest() { return this; }
@@ -69,20 +74,29 @@ function screen(draw = 1, navigator = {}, update = async()=>3) {
     ...engine, deal:seed=>engine.deal(seed,draw), checkOffline() {}, performance, innerWidth:390,
     navigator, location:{reload(){reloads++}}, checkForUpdate:update,
     document:{
-      getElementById: id => ids[id], createElement: () => new Element(),
+      getElementById: id => ids[id], createElement: tag => new Element(tag),
       body:new Element(), querySelector: () => main, addEventListener() {}
     },
     window:{addEventListener() {}}, localStorage:{getItem() { return null; }, setItem(k,v) {saved=JSON.parse(v)}},
-    setInterval() {}, setTimeout() {}, clearTimeout() {},
+    setInterval() {}, setTimeout(fn,ms) {if(ms===180)delayed.push(fn)}, clearTimeout() {},
     getComputedStyle: () => ({ paddingLeft:'7px', paddingRight:'7px' }),
     matchMedia: query => ({ matches:query.includes('max-width') })
   });
   const top = pile => board.children.findLast(e => e.dataset.pile === pile);
-  function tap(card, destination) {
+  function activate(label){
+    let cancelled=false;
+    label.onclick({target:label,preventDefault(){cancelled=true}});
+    if(!cancelled){
+      const input=label.children.find(e=>e.tagName==='INPUT');
+      assert.equal(input.switch,true);
+      input.onchange();
+    }
+  }
+  function tap(card, destination, allowClick=true) {
     const rect = card.getBoundingClientRect();
     const ev = {
       clientX:rect.left + rect.width/2, clientY:rect.top + rect.height/2,
-      pointerId:1, button:0, isPrimary:true, target:card, preventDefault() {}
+      pointerId:1, button:0, isPrimary:true, target:card, preventDefault() {this.prevented=true}
     };
     board.handlers.pointerdown(ev);
     if(destination){
@@ -91,6 +105,12 @@ function screen(draw = 1, navigator = {}, update = async()=>3) {
       board.handlers.pointermove(ev);
     }
     board.handlers.pointerup(ev);
+    if(card.tagName==='LABEL'&&allowClick){
+      assert.ok(!ev.prevented);
+      assert.equal(card.pointer,1,'real taps must stay targeted at the card');
+      if(card.isConnected)activate(card);
+    }
+    for(const run of delayed.splice(0))run();
   }
   function checkMotion(from, to, undo = false) {
     const before = top(from), rect = before.getBoundingClientRect();
@@ -109,7 +129,7 @@ function screen(draw = 1, navigator = {}, update = async()=>3) {
     const unrelated = animations.filter(a => a.pile !== from && a.pile !== to);
     assert.deepEqual(unrelated.map(a => a.pile), [], 'Unrelated piles must stay still');
   }
-  return {top, tap, checkMotion, animations,ids,get saved(){return saved},get reloads(){return reloads}};
+  return {top, tap, activate, checkMotion, animations,ids,get saved(){return saved},get reloads(){return reloads}};
 }
 
 test('tap queen of hearts onto king of clubs without disturbing other columns', () => {
@@ -162,7 +182,7 @@ test('one haptic request per move including a drag, undo and draw, none for inva
   ids.undo.onclick();
   tap(top('t3'));
   tap(top('s'));
-  assert.deepEqual(pulses,[12,12,12,12]);
+  assert.deepEqual(pulses,[20,20,20,20]);
   ids.settings.onclick();
   ids.haptics.onchange({target:{checked:false}});
   ids.close.onclick();
@@ -171,14 +191,74 @@ test('one haptic request per move including a drag, undo and draw, none for inva
   assert.equal(game.saved.prefs.haptics,false);
 });
 
-test('touch devices without a vibration API request switch feedback even when muted', () => {
-  let clicks=0;
-  const {ids,tap,top}=screen(1,{maxTouchPoints:5});
-  ids.cardPulse.click=()=>clicks++;
+test('native card switches, undo and test respond once without synthetic clicks', () => {
+  const game=screen(1,{maxTouchPoints:5},undefined,true);
+  const {ids,tap,top,activate}=game;
+  assert.equal(top('t0').tagName,'BUTTON','an illegal tap should not activate a switch');
+  assert.equal(top('t5').tagName,'LABEL');
   ids.sound.onclick();
   tap(top('s'));
-  assert.equal(clicks,1);
-  assert.match(markup,/id="pulseSwitch"[^>]+ switch/);
+  assert.equal(game.saved.state.moves,1);
+  assert.equal(game.saved.state.stock.length,23);
+  assert.equal(ids.nativeUndo.hidden,false);
+  activate(ids.nativeUndo);
+  assert.equal(game.saved.state.moves,0);
+  tap(top('t5'));
+  assert.equal(game.saved.state.moves,1);
+  assert.equal(top('t2').dataset.id,24);
+  ids.settings.onclick();
+  activate(ids.testPulse);
+  assert.equal(ids.pulseNote.hidden,false);
+  assert.equal(game.saved.state.moves,1);
+  ids.haptics.onchange({target:{checked:false}});
+  assert.equal(ids.testPulse.hidden,true);
+  assert.equal(top('s').tagName,'BUTTON');
+  assert.equal(ids.nativeUndo.hidden,true);
+  ids.close.onclick();
+  tap(top('s'));
+  assert.equal(game.saved.state.moves,2);
+  assert.doesNotMatch(app,/\.click\(\)/);
+});
+
+test('dragging a native tap control does not trigger an extra automatic move',()=>{
+  const game=screen(1,{maxTouchPoints:5},undefined,true);
+  const {tap,top}=game;
+  tap(top('t5'),top('t0')); // illegal drop must not turn into a tap
+  assert.equal(top('t5').dataset.id,24);
+  tap(top('t5'),top('t2'));
+  assert.equal(game.saved.state.moves,1);
+  assert.equal(top('t2').dataset.id,24);
+  tap(top('s'),null,false);
+  assert.equal(game.saved.state.moves,2,'a suppressed native click must not block normal play');
+});
+
+test('switches unavailable on a touch device keep normal play and report missing support',()=>{
+  const game=screen(1,{maxTouchPoints:5});
+  const {ids,tap,top}=game;
+  tap(top('t3'));
+  assert.equal(game.saved.state.moves,1);
+  ids.settings.onclick();
+  assert.equal(ids.haptics.disabled,true);
+  assert.equal(ids.testPulse.hidden,true);
+  assert.match(ids.pulseNote.textContent,/no supported/);
+});
+
+test('native tap controls preserve the hint throughout the opening deal',()=>{
+  const game=screen(1,{maxTouchPoints:5},undefined,true);
+  let state=engine.deal(15793,1);
+  while(!engine.finish(state)){
+    assert.ok(state.moves<150);
+    game.ids.hint.onclick();
+    const move=engine.hints(state)[0];
+    const source=move.index===undefined?game.top(move.from):game.ids.board.children.find(
+      e=>e.dataset.pile===move.from&&+e.dataset.i===move.index
+    );
+    assert.equal(source.tagName,'LABEL');
+    game.tap(source);
+    state=engine.apply(state,move);
+    assert.deepEqual(game.saved.state,state);
+  }
+  assert.equal(game.ids.finish.hidden,false);
 });
 
 test('an available update waits for confirmation and saves the deal before reloading',async()=>{

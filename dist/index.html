@@ -17,9 +17,6 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <label id="cardPulse" for="pulseSwitch" hidden aria-hidden="true">
-    <input id="pulseSwitch" type="checkbox" switch tabindex="-1" hidden>
-  </label>
   <div id="fireflies" aria-hidden="true"></div>
   <main>
     <header>
@@ -37,6 +34,7 @@
     <div id="message" role="status" aria-live="polite"></div>
     <button id="finish" class="pill primary" hidden>Finish game</button>
     <nav aria-label="Game controls">
+      <label id="nativeUndo" hidden>Undo</label>
       <button id="undo">Undo</button>
       <button id="hint">Hint</button>
       <button id="new">New game</button>
