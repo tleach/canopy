@@ -1,3 +1,5 @@
+import {endlessModes, modePicker, skipPrompt} from './endless.js';
+import {generateTide} from './tide-generator.js';
 import {levelCount, reefs, puzzle, blank, paired, solved, pickup, step, assign, valid, hint, owner} from './tide-engine.js';
 
 const $ = selector => document.querySelector(selector);
@@ -21,8 +23,22 @@ const x = cell => (cell%n)*100 + 50;
 const y = cell => Math.floor(cell/n)*100 + 50;
 const centre = cell => 'translate(' + x(cell) + ' ' + y(cell) + ')';
 
+function usable(game) {
+  if(![5,6,7].includes(game?.size)||!Array.isArray(game.routes)||!game.ends||!game.pearls)return false;
+  const ids=Object.values(game.ends).concat(Object.values(game.pearls));
+  return game.routes.length<=shapes.length && ids.every(i=>Number.isInteger(i)&&i>=0&&i<game.routes.length)
+    && game.routes.every(line=>Array.isArray(line)&&line.length>=3) && valid(game,game.routes) && solved(game,game.routes);
+}
+const endless=endlessModes(data,generateTide,usable);
+
 function save() {
-  data.levels[data.current] = {paths,history,done:!!(data.levels[data.current]?.done || solved(game,paths))};
+  const finished=solved(game,paths);
+  if(endless.current){
+    if(finished)endless.complete();
+    endless.current.progress={paths,history,done:endless.current.done,finished};
+  }else{
+    data.levels[data.current]={paths,history,done:!!(data.levels[data.current]?.done || finished)};
+  }
   try {
     localStorage.setItem(key,JSON.stringify(data));
     saved = true;
@@ -34,13 +50,21 @@ function load(index) {
   clearTimeout(tipTimer);
   gesture = held = null;
   clearClue();
-  data.current = index;
-  game = puzzle(index);
-  n = game.size;
-  const entry = data.levels[index];
+  if(index!==undefined){
+    endless.campaign();
+    data.current=index;
+  }
+  const run=endless.current;
+  game=run?run.board:puzzle(data.current);
+  n=game.size;
+  const entry=run?run.progress:data.levels[data.current];
   paths = valid(game,entry?.paths) ? entry.paths : blank(game);
   history = Array.isArray(entry?.history) ? entry.history.slice(-48).filter(item=>valid(game,item)) : [];
-  $('#choose span').textContent = 'Level ' + (index+1);
+  $('#choose span').textContent=run?'Levels':'Level '+(data.current+1);
+  $('#choose').setAttribute('aria-pressed',String(!run));
+  $('#modeTitle').textContent=run?endless.label+' · '+run.round:'Endless';
+  $('#endless').setAttribute('aria-pressed',String(!!run));
+  $('#endless').setAttribute('aria-label',run?'Endless · '+endless.label+' · Puzzle '+run.round:'Endless play');
   $('#lagoon').setAttribute('viewBox','0 0 '+(n*100)+' '+(n*100));
   touch.style.setProperty('--n',n);
   touch.replaceChildren();
@@ -114,7 +138,7 @@ function render(pop) {
   clearTimeout(tipTimer);
   const done = solved(game,paths);
   $('#continue').hidden = !done;
-  $('#continue').textContent = data.current===levelCount-1?'Choose level':'Next level';
+  $('#continue').textContent = nextLabel();
   $('#instruction').hidden = done;
   instructions();
 }
@@ -265,8 +289,13 @@ function openPanel(content) {
   modal.showModal();
   modal.scrollTop = 0;
 }
+function pickMode(){
+  if(gesture)return;
+  openPanel(modePicker(data.endless,'tide','heading',solved(game,paths)));
+}
 function levels() {
-  let html = '<h2 id="heading">Choose a level</h2>';
+  if(gesture)return;
+  let html = '<h2 id="heading">Choose a level</h2><button class="campaignEndless" data-action="endless">∞ &nbsp; Endless play</button>';
   for (let i=0;i<levelCount;i++) {
     if(i%8===0) html+='<h3>'+reefs[i/8]+' <span>'+(i/8+4)+' × '+(i/8+4)+'</span></h3><div class="levels">';
     const done = data.levels[i]?.done;
@@ -276,21 +305,33 @@ function levels() {
   openPanel(html);
   panel.querySelector('[aria-current]').scrollIntoView({block:'nearest'});
 }
+function nextLabel(){
+  return endless.current?'Next puzzle':data.current===levelCount-1?'Endless play':'Next level';
+}
 function winScreen() {
-  const all = Array.from({length:levelCount},(_,i)=>data.levels[i]?.done).every(Boolean);
-  const last = data.current===levelCount-1;
-  const id=data.current%paths.length;
-  openPanel('<div class="victory"><svg class="mascot swim" viewBox="0 0 100 100" fill="currentColor" style="color:'+colours[id]+'" aria-hidden="true"><use href="#'+shapes[id]+'"/></svg><h2 id="heading">'+(all?'All reefs explored!':'Level '+(data.current+1)+' complete')+'</h2><p>'+(all?'You’ve brought every pair together across all 32 levels.':'Every pair is together and every square is full.')+'</p><button class="primary" data-action="next">'+(last?'Choose level':'Next level')+'</button><button class="secondary" data-action="again">Play again</button></div>');
+  const run=endless.current;
+  const all=Array.from({length:levelCount},(_,i)=>data.levels[i]?.done).every(Boolean);
+  const number=run?run.round:data.current+1;
+  const id=(number-1)%paths.length;
+  const title=run?'Puzzle '+number+' complete':all?'All reefs explored!':'Level '+number+' complete';
+  const note=run?endless.label+' · '+run.solved+' solved. All '+n*n+' squares are full.':
+    all?'You’ve brought every pair together across all 32 levels.':'Every pair is together and every square is full.';
+  openPanel('<div class="victory"><svg class="mascot swim" viewBox="0 0 100 100" fill="currentColor" style="color:'+colours[id]+'" aria-hidden="true"><use href="#'+shapes[id]+'"/></svg>'+
+    '<h2 id="heading">'+title+'</h2><p>'+note+'</p><button class="primary" data-action="next">'+nextLabel()+'</button>'+
+    '<button class="secondary" data-action="again">Play again</button></div>');
 }
 function next() {
-  if (data.current+1<levelCount) load(data.current+1);
-  else levels();
+  if(endless.current){endless.next();load();}
+  else if(data.current+1<levelCount)load(data.current+1);
+  else pickMode();
 }
+$('#endless').onclick=pickMode;
 $('#help').onclick=()=>openPanel(`<h2 id="heading">How to play</h2>
   <p>Drag between two matching creatures. Move up, down, left or right without crossing another trail. You can also tap one square at a time.</p>
-  <p>Fill every square. Starting at level 5, collect each pearl with a trail that matches its coloured rim.</p>
+  <p>Fill every square. In Endless and from level 5, collect each pearl with a trail that matches its coloured rim.</p>
   <p>Trace backwards to shorten a trail, or tap a creature to clear its trail. Undo takes back the last move, including a reset.</p>
   <p>Hint previews one solution. Tap it again to see another pair. You may need to reroute earlier trails.</p>
+  <p>Tap Endless for new puzzles, even offline. Tap Levels to return to the original reefs.</p>
   <button class="primary" data-action="close">Got it</button>`);
 $('#choose').onclick=levels;
 $('#continue').onclick=next;
@@ -300,8 +341,16 @@ panel.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b) return;
   modal.close();
+  const {difficulty,action}=b.dataset;
+  if(difficulty){
+    endless.select(difficulty,!!data.endless.runs[difficulty]?.progress?.finished);
+    load();
+    return;
+  }
   if(b.dataset.level!==undefined) load(Number(b.dataset.level));
-  if(b.dataset.action==='next') next();
+  if(action==='endless') pickMode();
+  if(action==='skip'&&endless.current)openPanel(skipPrompt('heading',endless.current));
+  if(action==='next'||action==='new') next();
   if(b.dataset.action==='again') reset();
 });
 function reset() {
@@ -323,4 +372,4 @@ $('#undo').onclick=()=>{
   render();
 };
 $('#hint').onclick=showClue;
-load(data.current);
+load();

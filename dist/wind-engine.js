@@ -54,8 +54,9 @@ const summits = [
 // Coordinates can be negative until the final trim. A stride of 32 keeps
 // every neighbour distinct even while testing out-of-bounds placements.
 const key=(x,y)=>32*y+x;
-function build(line,vertical){
-  const [rack,...pool]=line.split(' ');
+// Campaign puzzles have a fixed word order. In endless play the search can
+// choose any remaining word in the family, with a bound on search nodes.
+export function buildCrossword(rack,pool,vertical,{target=pool.length+1,random,budget=Infinity}={}){
   const root={text:rack,x:0,y:0,dx:+!vertical,dy:+vertical};
   const grid=new Map();
   const words=[root];
@@ -77,14 +78,26 @@ function build(line,vertical){
         additions.push([k,text[i]]);
       }
     }
+    if(random && !additions.length)return;
     const crosses=text.length-additions.length;
-    const score=22*crosses-w*h-2*Math.abs(w-h);
+    const score=22*crosses-w*h-2*Math.abs(w-h)+(random?random()*27+text.length*1.6:0);
     return {word:{text,x,y,dx,dy},box:{minX,minY,maxX,maxY},additions,score};
   }
-  function search(box){
-    if(words.length>pool.length)return box;
-    const choices=[];
-    const text=pool[words.length-1];
+  function finishable(box){
+    // Leave at least one letter exclusive to each word, regardless of solve order.
+    if(grid.size<(box.maxX-box.minX+1)*(box.maxY-box.minY+1)*.35)return false;
+    const owners=new Map();
+    for(const word of words){
+      const start=key(word.x,word.y),step=key(word.dx,word.dy);
+      for(let i=0;i<word.text.length;i++){
+        const cell=start+i*step;
+        owners.set(cell,owners.has(cell)?null:word);
+      }
+    }
+    const unique=new Set(owners.values());
+    return words.every(w=>unique.has(w));
+  }
+  function placements(text,box,choices){
     for(const parent of words){
       const {dx:dy,dy:dx}=parent;
       for(let i=0;i<parent.text.length;i++){
@@ -96,8 +109,19 @@ function build(line,vertical){
         }
       }
     }
+  }
+  function search(box){
+    if(--budget<0)return;
+    if(words.length===target)return !random||finishable(box)?box:undefined;
+    const choices=[];
+    if(random){
+      for(const text of pool){
+        if(!words.some(w=>w.text===text))placements(text,box,choices);
+      }
+    }else placements(pool[words.length-1],box,choices);
     choices.sort((a,b)=>b.score-a.score);
     for(const choice of choices){
+      if(budget<=0)break;
       for(const [k,ch] of choice.additions)grid.set(k,ch);
       words.push(choice.word);
       const found=search(choice.box);
@@ -107,10 +131,15 @@ function build(line,vertical){
     }
   }
   const box=search({minX:0,minY:0,maxX:root.dx*(rack.length-1),maxY:root.dy*(rack.length-1)});
-  if(!box)throw Error('Cannot place '+rack);
+  if(!box)return;
   const {minX,minY,maxX,maxY}=box;
   for(const w of words){w.x-=minX;w.y-=minY}
   return {rack,width:maxX-minX+1,height:maxY-minY+1,words};
 }
 
-export const levels=summits.flatMap(group=>group.map((line,j)=>build(line,j%2===1)));
+export const levels=summits.flatMap(group=>group.map((line,j)=>{
+  const [rack,...pool]=line.split(' ');
+  const board=buildCrossword(rack,pool,j%2===1);
+  if(!board)throw Error('Cannot place '+rack);
+  return board;
+}));

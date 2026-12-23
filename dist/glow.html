@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1c3c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Glowtrail · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./glow.css">
+  <script type="module" src="./glow.js"></script>
+</head>
+<body data-game="glow">
+  <script type="module" src="./entry.js"></script>
+  <main>
+    <header>
+      <a class="circle" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Glowtrail</h1>
+      <button class="circle" id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <div id="modes" role="group" aria-label="Game mode">
+      <button id="moves">30 moves</button><button id="sprint">60 seconds</button><button id="zen">Zen</button>
+    </div>
+    <div id="stats">
+      <div>Score<strong id="score">0</strong></div>
+      <div><span id="counter"></span><strong id="remaining"></strong></div>
+      <div>Best<strong id="best">0</strong></div>
+    </div>
+    <div id="board" aria-label="Fireflies" role="group">
+      <div id="field">
+        <svg id="thread" viewBox="0 0 600 600" aria-hidden="true"><polyline id="line"/></svg>
+        <div id="tiles"></div>
+      </div>
+    </div>
+    <div id="foot">
+      <div id="moons" aria-label="Moon bonus"></div>
+      <div id="note" role="status"></div>
+    </div>
+    <nav aria-label="Actions">
+      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="collect"><svg viewBox="0 0 24 24"><path d="m5 12 4 5L19 6"/></svg>Collect</button>
+      <button id="restart"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>New</button>
+    </nav>
+  </main>
+  <dialog id="modal" aria-labelledby="heading"><section id="sheet"></section></dialog>
+</body>
+</html>

@@ -2,9 +2,9 @@
 
 An ad-free, single-install game library. This private deployment lives at https://canopy-solitaire.dewyturtle8.chatgpt.site. ChatGPT Sites controls access to the private URL. The games run locally, have no account system, and store no player data on a game server.
 
-## Upgrade from Canopy Solitaire
+## Update your Canopy installation
 
-Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v5 in Settings. It uses the original URL, manifest ID and Solitaire save key. On an upgrade from v4, a previous offline installation carries Solitaire into the Offline tab.
+Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v6 in Settings. It uses the original URL, manifest ID and Solitaire save key. On an upgrade from v4, a previous offline installation carries Solitaire into the Offline tab. Updating v5 refreshes your previously selected games, including Endless mode for downloaded copies of Tideways and Crosswind.
 
 ## Install on iPhone
 
@@ -23,6 +23,22 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 - **Tideways** has 32 reefs. Connect the matching sea creatures without crossing another route, collect any pearls on the way and fill the board. Draw with a finger or use taps.
 - **Crosswind** has 36 interlocking crosswords across six summits. Trace letters and release, or tap letters and press the centre checkmark. A word of four letters or more reveals a bonus letter if space remains.
 
+- **Glowtrail** rewards chains of two or more matching neighbours. Close a loop to collect every light of its colour. Catch the gold ring for five bonus points and collect five rings for another 15. Choose 30 moves, 60 seconds or untimed Zen. The timer starts on your first touch and pauses when you leave.
+- **Sudoku** generates classic 9×9 puzzles with a unique solution at three difficulty levels. Use notes, hints, erase and undo. Your in-progress board is saved locally.
+- **Snooker** offers six or fifteen reds. Press the circular arrow to switch from practice to two players sharing a device. Tap the cloth to aim. The gold line shows the object ball’s initial direction. Adjust Fine aim and Power, then tap Strike. Use the camera button to cycle between Table, Above and Cue. In Cue view drag sideways to aim. Toggle Orbit and drag to rotate, pinch to zoom, or use Reset view. When Place is available, tap in the D to move the white.
+
+## Endless puzzles
+
+In Tideways or Crosswind, tap **Endless** at the top. Mixed, Easy, Normal and Hard each retain one board, your progress and a solved count. Completing a puzzle unlocks the next one immediately. You can also skip with confirmation, replay the same puzzle, or go back to Levels or Summits at any time.
+
+The games generate puzzles on your device. Save each game offline once to keep generating without a connection. Tideways builds a complete set of routes before placing the endpoints and pearls. Crosswind draws from 1,187 letter sets in Mixed before reusing one. When a set returns, the generator changes how the words intersect. Both games can run indefinitely, though patterns and words can recur. The app keeps only the current endless board per difficulty to bound storage use.
+
+## Snooker details
+
+Alternate reds (1) with a colour. After the last red and its colour, clear yellow (2), green (3), brown (4), blue (5), pink (6), and black (7). The first colour hit on a colour turn is your nomination. Two-player fouls award at least four points to the opponent. In solo practice the counters track your score and current break, with fouls tallied separately. This casual simulation omits spin, free-ball rulings and referee calls.
+
+The table uses Three.js with WebGL 2 where supported. The question-mark menu reports the active renderer. Safari decides how to run WebGL. Canvas drawing provides a fallback when a WebGL 2 context is unavailable. Rendering pauses at rest and the internal drawing surface is capped at roughly 2.35 megapixels. The snooker download includes the renderer. The other games work without it.
+
 ## Portable copy
 
 This is a buildless static PWA. Serve the contents of `dist/` on an HTTPS static host with JavaScript module and service worker support. Use localhost for development. Opening the files directly does not install a PWA. All runtime assets are included.
@@ -40,5 +56,7 @@ node --test --test-isolation=none tests/*.mjs
 The tests include game engines, simulated input, a mocked catalogue, service worker messaging, offline navigation and failed updates. Real device testing is still needed for iOS Home Screen behaviour, haptics and private site authentication.
 
 ## Credits
+
+Three.js r169 is distributed under the MIT licence in `dist/Three-LICENSE.txt`. Crosswind’s local vocabulary includes a selection of five-letter words with attribution in `dist/wind-lexicon.js`.
 
 The bundled Outfit variable font is distributed under the SIL Open Font License in `dist/Outfit-OFL.txt`. Wordbloom’s guess dictionary is adapted from Wordnik’s MIT-licensed English word list. The attribution and licence appear in `dist/words.js`.

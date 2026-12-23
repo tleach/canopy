@@ -1,3 +1,5 @@
+import {endlessModes, modePicker, skipPrompt} from './endless.js';
+import {generateWind} from './wind-generator.js';
 import {levels} from './wind-engine.js';
 
 const $=id=>document.getElementById(id);
@@ -14,7 +16,22 @@ const positions=word=>[...word.text].map((_,i)=>word.x+i*word.dx+(word.y+i*word.
 const finished=()=>game.words.length===board.words.length;
 const selected=()=>trail.map(i=>rack[i]).join('');
 const answer=word=>board.words.find(w=>w.text===word);
+function usable(b){
+ if(!b||typeof b.rack!=='string'||!/^[A-Z]{5,7}$/.test(b.rack)||!Array.isArray(b.words)||b.words.length<2||b.words.length>12)return false;
+ if(![b.width,b.height].every(n=>Number.isInteger(n)&&n>=2&&n<=8))return false;
+ return b.words.every(w=>w&&typeof w.text==='string'&&/^[A-Z]{3,7}$/.test(w.text)
+  &&Number.isInteger(w.x)&&Number.isInteger(w.y)&&w.x>=0&&w.y>=0
+  &&((w.dx===0&&w.dy===1)||(w.dx===1&&w.dy===0))
+  &&w.x+w.dx*(w.text.length-1)<b.width&&w.y+w.dy*(w.text.length-1)<b.height);
+}
+const endless=endlessModes(data,generateWind,usable);
 function save(){
+ if(endless.current){
+  game.order=rack.join('');
+  game.finished=finished();
+  endless.current.progress=game;
+  if(game.finished)endless.complete();
+ }
  try{localStorage.setItem(storage,JSON.stringify(data));}
  catch{$('progress').textContent='Storage unavailable · playing without saves';}
 }
@@ -47,17 +64,28 @@ function makeWheel(){
 function load(index){
  clearTimeout(winTimer);clearTimeout(messageTimer);
  pointer=null;
- board=levels[index];
- data.index=index;
+ if(index!==undefined){
+  endless.campaign();
+  data.index=index;
+ }
+ const run=endless.current;
+ board=run?run.board:levels[data.index];
  slots=new Map();
  for(const w of board.words)positions(w).forEach((id,i)=>slots.set(id,w.text[i]));
- const old=data.boards[index];
- game=data.boards[index]={
+ const old=run?run.progress:data.boards[data.index];
+ game={
   words:[...new Set(Array.isArray(old?.words)?old.words.filter(answer):[])],
   clues:Array.isArray(old?.clues)?old.clues.filter(n=>slots.has(n)):[],
   hints:Number.isInteger(old?.hints)?old.hints:0
  };
- rack=scrambled(board.rack);trail=[];
+ if(!run)data.boards[data.index]=game;
+ const order=run&&typeof old?.order==='string'?old.order:'';
+ rack=[...order].sort().join('')===[...board.rack].sort().join('')?[...order]:scrambled(board.rack);
+ trail=[];
+ $('level').setAttribute('aria-pressed',String(!run));
+ $('endless').setAttribute('aria-pressed',String(!!run));
+ $('modeTitle').textContent=run?endless.label+' · '+run.round:'Endless';
+ $('endless').setAttribute('aria-label',run?'Endless · '+endless.label+' · Puzzle '+run.round:'Endless play');
  makeWheel();paint();draw();save();
  if(finished())finish();
 }
@@ -69,7 +97,7 @@ function paint(fresh=[]){
  grid.style.setProperty('--cols',board.width);
  grid.style.setProperty('--rows',board.height);
  grid.replaceChildren();
- $('title').textContent=summits[Math.floor(data.index/6)]+' · '+(data.index+1);
+ $('title').textContent=endless.current?'Summits':summits[Math.floor(data.index/6)]+' · '+(data.index+1);
  for(const [id,letter] of slots){
   const cell=document.createElement('div');
   const solved=done.has(id),hint=game.clues.includes(id);
@@ -121,7 +149,7 @@ function submit(){
   const id=reveal();
   if(id!==null){fresh.push(id);note='Tailwind! A free letter for '+text;}
  }
- if(finished()&&!data.completed.includes(data.index))data.completed.push(data.index);
+ if(!endless.current&&finished()&&!data.completed.includes(data.index))data.completed.push(data.index);
  paint(fresh);save();draw(note);
  if(finished())winTimer=setTimeout(finish,600);
 }
@@ -177,7 +205,7 @@ wheel.addEventListener('lostpointercapture',cancel);
 $('enter').onclick=submit;
 $('shuffle').onclick=()=>{
  if(pointer)return;
- trail=[];rack=scrambled(rack.join(''));makeWheel();draw();
+ trail=[];rack=scrambled(rack.join(''));makeWheel();draw();save();
 };
 $('hint').onclick=()=>{
  if(pointer)return;
@@ -202,6 +230,7 @@ document.addEventListener('keydown',e=>{
 function show(html,win=false){
  $('close').hidden=win;
  $('sheet').innerHTML=html;
+ dialog.scrollTop=0;
  if(!dialog.open)dialog.showModal();
 }
 function leave(){
@@ -209,33 +238,62 @@ function leave(){
  else dialog.close();
 }
 function finish(){
- const ended=data.index===levels.length-1;
- const title=ended?'Windspire reached!':(data.index+1)%6===0?'Summit reached!':'Clear skies!';
- show('<h2 id="modalName">'+title+'</h2><p>You found all '+board.words.length+' words '+(game.hints?'with '+game.hints+' hint'+(game.hints===1?'':'s'):'without asking for a hint')+'.</p><p><strong>'+data.completed.length+' of '+levels.length+'</strong> crosswords completed.</p><button class="pill" id="next">'+(ended?'Choose a puzzle':'Next puzzle')+'</button><button class="pill alt" id="replay">Play again</button><a href="./" class="pill alt" style="text-align:center">Back to Canopy</a>',true);
+ const run=endless.current;
+ const ended=!run&&data.index===levels.length-1;
+ const title=run?'Puzzle '+run.round+' complete':ended?'Windspire reached!':(data.index+1)%6===0?'Summit reached!':'Clear skies!';
+ const score=run?'<strong>'+endless.label+'</strong> · '+run.solved+' solved.':
+  '<strong>'+data.completed.length+' of '+levels.length+'</strong> crosswords completed.';
+ show('<h2 id="modalName">'+title+'</h2><p>You found all '+board.words.length+' words '+(game.hints?'with '+game.hints+' hint'+(game.hints===1?'':'s'):'without asking for a hint')+'.</p><p>'+score+'</p>'+
+   '<button class="pill" id="next">'+(ended?'Choose a puzzle':'Next puzzle')+'</button>'+
+   (ended||run?'<button class="campaignEndless" data-action="endless">'+(run?'Change difficulty':'∞ &nbsp; Endless play')+'</button>':'')+
+   '<button class="pill alt" id="replay">Play again</button><a href="./" class="pill alt" style="text-align:center">Back to Canopy</a>',true);
  $('next').onclick=()=>{
   if(ended)chooseLevel();
+  else if(run)nextEndless();
   else{dialog.close();load(data.index+1);}
  };
- $('replay').onclick=()=>{delete data.boards[data.index];dialog.close();load(data.index);};
+ $('replay').onclick=()=>{
+  if(run)run.progress=null;
+  else delete data.boards[data.index];
+  dialog.close();load();
+ };
 }
 function chooseLevel(){
- show('<h2 id="modalName">Choose a puzzle</h2>'+summits.map((title,n)=>'<h3>'+title+'</h3><div class="stops">'+levels.slice(n*6,n*6+6).map((_,i)=>{
+ show('<h2 id="modalName">Choose a puzzle</h2><button class="campaignEndless" data-action="endless">∞ &nbsp; Endless play</button>'+summits.map((title,n)=>'<h3>'+title+'</h3><div class="stops">'+levels.slice(n*6,n*6+6).map((_,i)=>{
   const id=n*6+i,done=data.completed.includes(id);
   return '<button data-level="'+id+'" class="'+(done?'done':'')+'" aria-label="Puzzle '+(id+1)+(done?', completed':'')+'" aria-current="'+(data.index===id)+'">'+(id+1)+'</button>';
  }).join('')+'</div>').join(''));
- $('sheet').onclick=e=>{
-  if(e.target.dataset.level===undefined)return;
-  const index=Number(e.target.dataset.level);
+}
+function pickMode(){
+ if(!pointer&&(!finished()||dialog.open))show(modePicker(data.endless,'wind','modalName',finished()));
+}
+function nextEndless(){
+ endless.next();
+ dialog.close();
+ load();
+}
+$('sheet').onclick=e=>{
+ const b=e.target.closest?.('button')||e.target;
+ const {level,difficulty,action}=b.dataset;
+ if(level!==undefined){
+  const index=Number(level);
   if(data.boards[index]?.words?.length===levels[index].words.length)delete data.boards[index];
   dialog.close();load(index);
- };
-}
+ }else if(difficulty){
+  endless.select(difficulty,!!data.endless.runs[difficulty]?.progress?.finished);
+  dialog.close();load();
+ }else if(action==='endless')pickMode();
+ else if(action==='skip'&&endless.current)show(skipPrompt('modalName',endless.current));
+ else if(action==='new')nextEndless();
+ else if(action==='cancel')leave();
+};
 $('level').onclick=()=>{if(!pointer&&!finished())chooseLevel();};
+$('endless').onclick=pickMode;
 $('close').onclick=leave;
 dialog.oncancel=e=>{e.preventDefault();leave();};
 $('help').onclick=()=>{
  if(pointer||finished())return;
- show('<h2 id="modalName">How to play</h2><p>Trace a word around the wheel and lift your finger to try it in the crossword. Slide back a letter to undo. Use each letter once per word.</p><p>You can also tap letters in order, then tap the centre checkmark. Tap a selected letter to undo back to it. On a keyboard use Enter and Backspace.</p><p><strong>Catch a tailwind.</strong> Finding a word of four letters or more reveals a bonus letter if there’s space. Trace a word to claim it even if every letter is showing.</p><p>Shuffle the wheel or take a hint whenever you like. Tap the summit name to choose another puzzle.</p><button class="pill" id="got">Got it</button>');
+ show('<h2 id="modalName">How to play</h2><p>Trace a word around the wheel and lift your finger to try it in the crossword. Slide back a letter to undo. Use each letter once per word.</p><p>You can also tap letters in order, then tap the centre checkmark. Tap a selected letter to undo back to it. On a keyboard use Enter and Backspace.</p><p><strong>Catch a tailwind.</strong> Finding a word of four letters or more reveals a bonus letter if there’s space. Trace a word to claim it even if every letter is showing.</p><p>Shuffle the wheel or take a hint whenever you like. Tap Endless for fresh puzzles offline. Tap the summit name to return to the original puzzles.</p><button class="pill" id="got">Got it</button>');
  $('got').onclick=leave;
 };
-load(data.index);
+load();

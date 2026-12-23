@@ -8,13 +8,14 @@ const dist = new URL('../dist/', import.meta.url);
 const read = file => readFileSync(new URL(file,dist));
 const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
-const games = ['solitaire','bloom','tide','wind'];
+const additions = {glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js']};
+const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const shell = [
   'index.html','library.css','library.js','offline.js','entry.js','Canopy.woff2',
   'manifest.webmanifest','tile.svg','icon-180.png','icon-192.png','icon-512.png',
   ...games.map(id => id + '-cover.webp')
 ];
-const files = readdirSync(dist).filter(name => !['sw.js','Outfit-OFL.txt'].includes(name));
+const files = readdirSync(dist).filter(name => !['sw.js','Outfit-OFL.txt','Three-LICENSE.txt'].includes(name));
 const mime = {
   '.html':'text/html', '.css':'text/css', '.js':'text/javascript; charset=utf-8',
   '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml',
@@ -138,7 +139,7 @@ for (const path of ['/', '/my-games/canopy/']) {
   });
 }
 
-test('saving all four games enables every shipped game asset and clean URL offline',async () => {
+test('saving all games enables every shipped game asset and clean URL offline',async () => {
   const sw = setup('/games/');
   await sw.start();
   const expected = [];
@@ -158,7 +159,7 @@ test('saving all four games enables every shipped game asset and clean URL offli
     assert.deepEqual(Buffer.from(await clean.arrayBuffer()),read(id+'.html'));
   }
   const removed = await sw.remove('bloom');
-  assert.deepEqual(removed.games.sort(),['solitaire','tide','wind']);
+  assert.deepEqual(removed.games.sort(),games.filter(id=>id!=='bloom').sort());
   assert.ok(!await sw.caches.has(sw.version+':bloom'));
   await checkOfflineFiles(sw,['tide.html','tide.js','ocean.webp','index.html']);
 });
@@ -325,4 +326,87 @@ test('checking for updates waits for a complete active copy controlling the page
   sw.controller=worker;
   sw.dispatchEvent(new Event('controllerchange'));
   assert.equal(await pending,build);
+});
+
+test('each endless download works by itself and keeps the shared files if the other is removed',async()=>{
+  for(const id of ['tide','wind']){
+    const sw=setup('/library/');
+    await sw.start();
+    const other=id==='tide'?'wind':'tide';
+    const own=['endless.js','endless.css',id+'.html',id+'.js',id+'-engine.js',id+'-generator.js'];
+    if(id==='wind')own.push('wind-lexicon.js');
+    assert.deepEqual((await sw.save(id)).games,[id]);
+    assert.ok(!sw.requests.some(url=>url.includes(other+'-generator.js')||url.includes('words.js')));
+    sw.navigator.onLine=false;
+    await checkOfflineFiles(sw,own);
+    sw.navigator.onLine=true;
+    await sw.save(other);
+    await sw.remove(other);
+    sw.navigator.onLine=false;
+    await checkOfflineFiles(sw,own);
+    assert.deepEqual((await sw.message()).games,[id]);
+  }
+});
+
+test('a v5 user upgrades both saved games to endless mode without installing any others',async()=>{
+  const sw=setup();
+  const old=sw.prefix+'5';
+  await sw.caches.open(old);
+  for(const id of ['tide','wind']){
+    const cache=await sw.caches.open(old+':'+id);
+    await cache.put(sw.url(id+'.html'),new Response('v5'));
+  }
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['tide','wind']);
+  for(const name of Object.keys(additions)){
+    assert.ok(sw.requests.includes(sw.url(name+'-cover.webp')));
+    assert.ok(!sw.requests.includes(sw.url(name+'.html')));
+    for(const file of additions[name])assert.ok(!sw.requests.includes(sw.url(file)));
+  }
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['tide-generator.js','wind-generator.js','wind-lexicon.js','endless.css','endless.js']);
+  assert.ok(!(await sw.caches.keys()).includes(old));
+});
+
+for(const [id,extras] of Object.entries(additions)){
+  test(id+' downloads only its own files and starts offline with no other games installed', async()=>{
+    const sw=setup('/library/');
+    await sw.start();
+    const before=sw.requests.length;
+    const pack=[id+'.html',id+'.css',id+'.js',id+'-engine.js',...extras];
+    assert.deepEqual((await sw.save(id)).games,[id]);
+    assert.deepEqual(sw.requests.slice(before).sort(),pack.map(sw.url).sort());
+    sw.navigator.onLine=false;
+    // A module accidentally imported from another pack would only break
+    // when this is the sole game installed. Check local page dependencies.
+    for(const file of pack.filter(name=>/\.(js|html|css)$/.test(name))){
+      const refs=read(file).toString().matchAll(/(?:from\s*|import\s*\(?|src=|href=|url\()\s*['"]?\.\/([\w.-]+)/g);
+      for(const [,asset] of refs)assert.ok(shell.includes(asset)||pack.includes(asset),file+' requires '+asset);
+    }
+    await checkOfflineFiles(sw,[...shell,...pack]);
+    const clean=await sw.get(id);
+    assert.deepEqual(Buffer.from(await clean.arrayBuffer()),read(id+'.html'));
+    assert.deepEqual((await sw.remove(id)).games,[]);
+    assert.ok(!await sw.caches.has(sw.version+':'+id));
+    const fallback=await sw.get(id+'.html');
+    assert.equal(fallback.headers.get('location'),sw.url('./?unavailable='+id));
+    await checkOfflineFiles(sw,['index.html',id+'-cover.webp']);
+  });
+}
+
+test('the 3D renderer is opt-in and its failure never damages another saved game',async()=>{
+  for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!f.startsWith('snooker'))){
+    assert.doesNotMatch(read(name).toString(),/\.\/(?:three\.module\.min|snooker-view)\.js/,name);
+  }
+  const sw=setup('/',{'three.module.min.js':login});
+  await sw.start();
+  const others=games.filter(id=>id!=='snooker');
+  for(const id of others)assert.ok((await sw.save(id)).games.includes(id));
+  for(const file of additions.snooker)assert.ok(!sw.requests.includes(sw.url(file)));
+  const failed=await sw.save('snooker');
+  assert.ok(failed.error);
+  assert.deepEqual(failed.games.sort(),others.sort());
+  assert.ok(!await sw.caches.has(sw.version+':snooker'));
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,others.map(id=>id+'.html'));
 });

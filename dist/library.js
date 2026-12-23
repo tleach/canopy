@@ -1,12 +1,15 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=5;
+const build=6;
 const games = [
-  {id:'solitaire', name:'Solitaire', category:'Cards', type:'Klondike', copy:'Stack the suits and clear the table in a quiet forest.'},
-  {id:'bloom', name:'Wordbloom', category:'Word', type:'Daily puzzle', copy:'Find the hidden five-letter word in six guesses.'},
-  {id:'tide', name:'Tideways', category:'Logic', type:'Path puzzle', copy:'Link sea creatures and collect the pearls along the way.'},
-  {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', copy:'Trace words in the wind to climb six summits.'}
+  {id:'solitaire', name:'Solitaire', category:'Cards', type:'Klondike', tags:'patience draw', copy:'Stack the suits and clear the table in a quiet forest.'},
+  {id:'bloom', name:'Wordbloom', category:'Word', type:'Daily puzzle', tags:'letters guessing free play', copy:'Find the hidden five-letter word in six guesses.'},
+  {id:'glow', name:'Glowtrail', category:'Arcade', type:'Matching', tags:'firefly 30 moves 60 seconds 60s sprint zen', copy:'Link fireflies, close loops and catch moonlight.'},
+  {id:'sudoku', name:'Sudoku', category:'Logic', type:'Number grid', tags:'9x9 digits notes', copy:'Solve endless number puzzles at your own pace.'},
+  {id:'tide', name:'Tideways', category:'Logic', type:'Path puzzle', tags:'matching pearls ocean', copy:'Link sea creatures in 32 reefs or play endless puzzles.'},
+  {id:'snooker', name:'Snooker', category:'Sports', type:'3D', tags:'cue billiards pool balls solo two players', copy:'Line up your shot and build a break in 3D.'},
+  {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'}
 ];
-const slides = [games[1], games[2], games[3], games[0]];
+const slides = ['snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-2.8 6.2-6.2 2.8 2.8-6.2z"/>',
@@ -32,10 +35,10 @@ function art(id,small=false){
  const pieces={
   bloom:'<span class="tiles">'+[...(small?'ABC':'BLOOM')].map((letter,i)=>'<span class="tile t'+i+'">'+letter+'</span>').join('')+'<b>✦</b><b>✦</b><b>✦</b></span>',
   solitaire:'<span class="fan">'+['♣','♦','♠','♥'].map((s,i)=>'<span class="ace a'+i+'"><small>A<br>'+s+'</small><b>'+s+'</b><small>A<br>'+s+'</small></span>').join('')+'</span>',
-  tide:'',
+  sudoku:small?'<span class="numberGrid">'+[8,'',4,'',2,'',5,9,''].map(n=>'<b>'+n+'</b>').join('')+'</span>':'',
   wind:'<svg class="plane" viewBox="0 0 340 190"><path d="M0 158C165 53 130 188 85 168S110 102 175 99" stroke="#fff9dc" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 9" fill="none"/><g stroke-linejoin="round" stroke-width="1.5"><path d="M111 62 304 23 200 88Z" fill="#fffdf3" stroke="#fffdf3"/><path d="M172 80 304 23 185 135Z" fill="#f3a978" stroke="#ffb17c"/><path d="M191 98 304 23 185 135Z" fill="#a24959" stroke="#a24959"/><path d="M191 98 304 23 269 136Z" fill="#fff0ca" stroke="#fff0ca"/></g></svg>'
  };
- return '<span aria-hidden="true" class="art '+id+'">'+pieces[id]+'</span>';
+ return '<span aria-hidden="true" class="art '+id+'">'+(pieces[id]||'')+'</span>';
 }
 
 let slide=0, filter='All', offlineTab=location.hash==='#offline';
@@ -54,6 +57,7 @@ function download(g,compact){
 }
 function feature(){
  const g=slides[slide];
+ $('slide').dataset.game=g.id;
  $('slide').innerHTML=art(g.id)+'<div class="featureText"><p class="eyebrow">'+icon('spark')+'Featured game</p><h1>'+g.name+'</h1><p class="tagline">'+g.copy+'</p><div class="buttons"><a class="action" href="./'+g.id+'.html" data-play="'+g.id+'">'+icon('play')+playLabel(g)+'</a>'+download(g,false)+'</div></div>';
  $('pages').innerHTML=slides.map((it,i)=>'<button aria-label="Show '+it.name+'" aria-pressed="'+(slide===i)+'" data-slide="'+i+'"></button>').join('');
 }
@@ -80,8 +84,13 @@ function show(){
  $('heading').textContent=q?'Search results':offlineTab?'Saved offline':'All games';
  $('filters').hidden=offlineTab||!!q;
  document.querySelectorAll('[data-category]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.category===filter));
- const active=games.filter(g=>(!offlineTab||saved.has(g.id))&&(q||filter==='All'||g.category===filter)
-   &&[g.name,g.category,g.type].join(' ').toLowerCase().includes(q));
+ const terms=q.split(/\s+/);
+ const active=games.filter(g=>{
+  if(offlineTab&&!saved.has(g.id))return false;
+  if(!q)return filter==='All'||g.category===filter;
+  const text=[g.name,g.category,g.type,g.tags,g.copy].join(' ').toLowerCase();
+  return terms.every(term=>text.includes(term));
+ });
  $('cards').innerHTML=active.map(g=>'<article><a href="./'+g.id+'.html" data-play="'+g.id+'"><span class="cover">'+art(g.id,true)+'<span class="start">'+icon('play')+'</span></span><h3>'+g.name+'</h3><span class="type">'+(!navigator.onLine&&!saved.has(g.id)?'Online only':g.category+' <span>·</span> '+g.type)+'</span></a>'+download(g,true)+'</article>').join('');
  $('empty').hidden=active.length>0;
  if(active.length)return;
@@ -103,7 +112,8 @@ function navigate(offline){
  if(offlineTab!==(location.hash==='#offline'))history.pushState(null,'',offlineTab?'#offline':location.pathname);
  show();
 }
-$('filters').innerHTML=['All',...new Set(games.map(g=>g.category))].map(cat=>'<button data-category="'+cat+'">'+cat+'</button>').join('');
+const categories=[...new Set(games.map(g=>g.category))].sort();
+$('filters').innerHTML=['All',...categories].map(cat=>'<button data-category="'+cat+'">'+cat+'</button>').join('');
 $('filters').onclick=e=>{if(e.target.dataset.category){filter=e.target.dataset.category;show();}};
 $('discover').onclick=()=>navigate(false);
 $('offline').onclick=()=>{navigate(true);sync();};

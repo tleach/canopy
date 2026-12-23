@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=5;
+const build=6;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -7,14 +7,20 @@ const index = 'index.html';
 const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp'
+  'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
+  'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp'
 ];
+// Keep common mode controls in either pack so each download is self-contained.
+const endless = ['endless.js','endless.css'];
 const packs = {
   solitaire:['solitaire.html','style.css','app.js','engine.js','forest.webp',
     'pines.svg','back.svg','king.svg','queen.svg','jack.svg'],
   bloom:['bloom.html','bloom.css','bloom.js','bloom-engine.js','words.js','garden.webp'],
-  tide:['tide.html','tide.css','tide.js','tide-engine.js','ocean.webp'],
-  wind:['wind.html','wind.css','wind.js','wind-engine.js','peaks.webp']
+  tide:['tide.html','tide.css','tide.js','tide-engine.js','tide-generator.js','ocean.webp',...endless],
+  wind:['wind.html','wind.css','wind.js','wind-engine.js','wind-generator.js','wind-lexicon.js','peaks.webp',...endless],
+  glow:['glow.html','glow.css','glow.js','glow-engine.js','grove.webp'],
+  sudoku:['sudoku.html','sudoku.css','sudoku.js','sudoku-engine.js','mist.webp'],
+  snooker:['snooker.html','snooker.css','snooker.js','snooker-engine.js','snooker-view.js','three.module.min.js']
 };
 const games=Object.keys(packs);
 const url = file => new URL(file, scope).href;
@@ -122,7 +128,8 @@ self.addEventListener('fetch', event => {
   if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
   const path = target.pathname.slice(scope.pathname.length);
   const file = !path ? index : games.includes(path) ? path+'.html' : path;
-  const id = games.find(game=>packs[game].includes(file));
+  const owners = games.filter(game=>packs[game].includes(file));
+  const id = owners[0];
   if (!id&&!shell.includes(file)) return;
   const page=file.endsWith('.html');
   if (page && request.mode !== 'navigate' && request.destination !== 'document') return;
@@ -131,8 +138,10 @@ self.addEventListener('fetch', event => {
     try {
       const keys=id?await caches.keys():[];
       // Never open a partially evicted pack offline. Its scripts might be gone.
-      if(!id||(page?await complete(id,keys):keys.includes(key(id)))){
-        cache=await caches.open(key(id));
+      for(const owner of id?owners:['']){
+        if(owner&&!keys.includes(key(owner)))continue;
+        if(page&&owner&&!await complete(owner,keys))continue;
+        cache=await caches.open(key(owner));
         const hit=await cache.match(url(file));
         if(hit)return hit;
       }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {levels} from '../dist/wind-engine.js';
+import * as endlessTools from '../dist/endless.js';
+import {generateWind} from '../dist/wind-generator.js';
 
 const source=readFileSync(new URL('../dist/wind.js',import.meta.url),'utf8')
   .replace(/^import .*?;$/gm,'');
@@ -34,7 +36,7 @@ function start(storage=new Map()){
   document.getElementById=id=>ids[id];
   document.createElement=()=>new Element();
   vm.runInNewContext(source,{
-    document,levels,
+    document,levels,generateWind,...endlessTools,
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))},
     setTimeout(fn,ms){timers.set(++timeId,{fn,ms});return timeId},
     clearTimeout(id){timers.delete(id)}
@@ -169,4 +171,67 @@ test('Crosswind · all racks accept their target words, including repeats, with 
   ids.replay.onclick();
   assert.equal(saved().completed.length,levels.length);
   assert.deepEqual(saved().boards[0].words,[]);
+});
+
+test('Crosswind · four independent endless games retain clues, letters, positions and v5 progress',()=>{
+  let ui=start();
+  ui.spell('SET');
+  const old=ui.saved();
+  delete old.endless;
+  ui.storage.set('canopy.wind.v1',JSON.stringify(old));
+  ui=start(ui.storage);
+  const runs={};
+  for(const difficulty of ['mixed','easy','normal','hard']){
+    ui.ids.endless.onclick();
+    ui.ids.sheet.onclick({target:{dataset:{difficulty}}});
+    const board=ui.saved().endless.runs[difficulty].board;
+    ui.spell(board.words[0].text);
+    ui.ids.shuffle.onclick();
+    ui.ids.hint.onclick();
+    runs[difficulty]=ui.saved().endless.runs[difficulty];
+    assert.equal(runs[difficulty].progress.hints,1);
+    assert.deepEqual(runs[difficulty].progress.words,[board.words[0].text]);
+    assert.deepEqual(ui.saved().boards,old.boards);
+  }
+  ui=start(ui.storage);
+  assert.deepEqual(ui.saved().endless.runs,runs);
+  assert.equal(ui.ids.letters.children.map(l=>l.textContent).join(''),runs.hard.progress.order);
+  ui.ids.level.onclick();
+  ui.ids.sheet.onclick({target:{dataset:{level:'0'}}});
+  assert.equal(ui.saved().endless.active,'');
+  assert.deepEqual(ui.saved().boards,old.boards);
+  assert.deepEqual(ui.saved().endless.runs,runs);
+});
+
+test('Crosswind · advance, replay, skip confirmation and a bounded history',()=>{
+  const ui=start();
+  const select=dataset=>ui.ids.sheet.onclick({target:{dataset}});
+  const run=()=>ui.saved().endless.runs.mixed;
+  ui.ids.endless.onclick();
+  select({difficulty:'mixed'});
+  const first=run().board;
+  const solve=()=>{for(const {text} of run().board.words)ui.spell(text);ui.advance();};
+  solve();
+  assert.equal(run().solved,1);
+  ui.ids.replay.onclick();
+  solve();
+  assert.equal(run().solved,1);
+  ui.ids.next.onclick();
+  assert.notDeepEqual(run().board,first);
+  const second=run();
+  ui.ids.endless.onclick();
+  select({action:'skip'});
+  select({action:'cancel'});
+  assert.deepEqual(run(),second);
+  ui.ids.endless.onclick();
+  select({action:'skip'});
+  select({action:'new'});
+  assert.equal(run().solved,1);
+  assert.equal(run().round,3);
+  assert.notDeepEqual(run().board,second.board);
+  for(let i=3;i<40;i++){solve();ui.ids.next.onclick();}
+  assert.deepEqual(ui.saved().completed,[]);
+  assert.equal(run().solved,38);
+  assert.equal(run().round,40);
+  assert.ok(JSON.stringify(ui.saved()).length<3000);
 });

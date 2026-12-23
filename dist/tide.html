@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./tide.css">
+  <link rel="stylesheet" href="./endless.css">
   <script type="module" src="./tide.js"></script>
 </head>
 <body data-game="tide">
@@ -117,9 +118,11 @@
       <button id="help" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4.1 4.1 0 1 1 6 3.6Q12 12.5 12 15M12 19h.01" stroke-width="2.4"/></svg></button>
     </header>
     <section class="info" aria-label="Level progress">
-      <button id="choose" type="button" title="Choose level"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#tiles"/></svg><span></span></button>
-      <div id="pairs"></div>
-      <div class="stat"><span id="ring"></span><span id="filled"></span></div>
+    <div class="modes" role="group" aria-label="Puzzle modes">
+      <button aria-pressed="true" id="choose" type="button" title="Choose level"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#tiles"/></svg><span></span></button>
+      <button id="endless" type="button" aria-pressed="false" title="Endless play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C8 6 6 6 4 8a5 5 0 0 0 0 8c2 2 4 2 8-4s6-6 8-4a5 5 0 0 1 0 8c-2 2-4 2-8-4Z"/></svg><span id="modeTitle">Endless</span></button>
+    </div>
+      <div class="stat"><span id="pairs"></span><span id="ring"></span><span id="filled"></span></div>
     </section>
     <section class="pool" aria-label="Puzzle board">
       <div id="board" role="group" aria-describedby="instruction">

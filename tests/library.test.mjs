@@ -7,6 +7,8 @@ const read = file => readFileSync(new URL('../dist/' + file, import.meta.url), '
 const code = read('library.js').replace(/^import .*?;$/gm, '');
 const markup = read('index.html');
 const settle = () => new Promise(resolve => setImmediate(resolve));
+const all = ['solitaire','bloom','glow','sudoku','tide','snooker','wind'];
+const featured = ['snooker','glow','sudoku','bloom','tide','wind','solitaire'];
 
 // Run the actual library against a minimal DOM and an asynchronous offline store.
 async function library({ path = './', online = true, failSave = false } = {}) {
@@ -48,7 +50,7 @@ async function library({ path = './', online = true, failSave = false } = {}) {
     }
   }
   new Element().innerHTML = markup;
-  const libraryStatus = async () => ({ready:true,games:[...saved],build:5});
+  const libraryStatus = async () => ({ready:true,games:[...saved],build:6});
   async function changeOffline(id, remove) {
     calls.push([id,remove]);
     if (failSave) throw Error('Storage full');
@@ -58,7 +60,7 @@ async function library({ path = './', online = true, failSave = false } = {}) {
   vm.runInNewContext(code, {
     document, navigator, location, window:document, URLSearchParams,
     history:{pushState:navigate,replaceState:navigate}, localStorage:{getItem: () => 'tide'},
-    setTimeout() {}, clearTimeout() {}, libraryStatus, changeOffline, checkForUpdate:async () => 5
+    setTimeout() {}, clearTimeout() {}, libraryStatus, changeOffline, checkForUpdate:async () => 6
   });
   await settle();
   function click(key, id, container = ids.cards) {
@@ -72,7 +74,7 @@ async function library({ path = './', online = true, failSave = false } = {}) {
 
 test('category buttons, search by game type, empty results and reset', async () => {
   const {ids,classes,visible} = await library();
-  assert.deepEqual(visible(), ['solitaire','bloom','tide','wind']);
+  assert.deepEqual(visible(), all);
   const word = ids.filters.control('category','Word');
   ids.filters.onclick({target:word});
   assert.equal(word.attrs['aria-pressed'],'true');
@@ -88,9 +90,49 @@ test('category buttons, search by game type, empty results and reset', async () 
   assert.equal(ids.empty.hidden,false);
   assert.match(ids.reason.textContent,/No matches/);
   ids.reset.onclick();
-  assert.equal(visible().length,4);
+  assert.deepEqual(visible(),all);
   assert.equal(ids.query.value,'');
   assert.ok(!classes.has('searching'));
+});
+
+test('all seven covers and launch links are available from the cards and carousel',async()=>{
+  const {ids} = await library();
+  const css = read('library.css');
+  assert.ok(markup.includes('rel="preload" href="./snooker-cover.webp"'));
+  assert.equal(ids.pages.controls.length,featured.length);
+  for (const id of featured) {
+    const url='href="./'+id+'.html"';
+    assert.ok(ids.cards.control('play',id).tag.includes(url));
+    assert.ok(ids.slide.control('play',id).tag.includes(url));
+    assert.equal(ids.slide.dataset.game,id);
+    for (const part of [ids.cards,ids.slide]) {
+      assert.ok(part.innerHTML.includes('class="art '+id+'"'));
+      assert.doesNotMatch(part.innerHTML,/undefined/);
+      assert.ok(part.control('save',id));
+    }
+    assert.ok(css.includes('url(./'+id+'-cover.webp)'));
+    assert.ok(read(id+'.html').includes('data-game="'+id+'"'));
+    ids.next.onclick();
+  }
+  assert.equal(ids.slide.dataset.game,'snooker');
+});
+
+test('categories and theme search include the new games and procedural modes',async()=>{
+  const {ids,visible}=await library();
+  for (const [category,expected] of [
+    ['Arcade',['glow']],['Sports',['snooker']],['Logic',['sudoku','tide']],['All',all]
+  ]) {
+    ids.filters.onclick({target:ids.filters.control('category',category)});
+    assert.deepEqual(visible(),expected);
+  }
+  for (const [query,expected] of [
+    ['  FIREflies ',['glow']],['Zen',['glow']],['3D',['snooker']],['cue  sports',['snooker']],
+    ['endless',['sudoku','tide','wind']],['endless grid',['sudoku']],['endless word',['wind']]
+  ]) {
+    ids.query.value=query;
+    ids.query.oninput();
+    assert.deepEqual(visible(),expected,query);
+  }
 });
 
 test('featured game, wraparound, page buttons and horizontal swipe update the launch link', async () => {
@@ -99,10 +141,10 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
     assert.ok(ids.slide.control('play',id).tag.includes('href="./'+id+'.html"'));
     assert.equal(ids.pages.controls.filter(node=>node.tag.includes('aria-pressed="true"')).length,1);
   }
-  check('bloom');
+  check('snooker');
   ids.prev.onclick(); check('solitaire');
-  ids.next.onclick(); check('bloom');
-  ids.pages.onclick({target:ids.pages.control('slide','1')}); check('tide');
+  ids.next.onclick(); check('snooker');
+  ids.pages.onclick({target:ids.pages.control('slide','4')}); check('tide');
   assert.match(ids.slide.innerHTML,/Continue/);
   ids.featured.touchstart({touches:[{clientX:240,clientY:100}]});
   ids.featured.touchend({changedTouches:[{clientX:120,clientY:104}]});
@@ -112,25 +154,25 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
 test('saved state, single in-flight save, confirmation before removal and tab history', async () => {
   const {ids,click,visible,location,events,calls} = await library();
   assert.equal(String(ids.count.textContent),'1');
-  click('save','bloom',ids.slide);
-  assert.match(ids.cards.control('save','bloom').tag,/disabled/);
-  click('save','bloom');
+  click('save','snooker',ids.slide);
+  assert.match(ids.cards.control('save','snooker').tag,/disabled/);
+  click('save','snooker');
   await settle();
-  assert.deepEqual(calls,[['bloom',false]]);
+  assert.deepEqual(calls,[['snooker',false]]);
   assert.equal(String(ids.count.textContent),'2');
   ids.offline.onclick(); await settle();
   assert.equal(location.hash,'#offline');
-  assert.deepEqual(visible(),['bloom','tide']);
-  click('save','bloom');
+  assert.deepEqual(visible(),['tide','snooker']);
+  click('save','snooker');
   assert.ok(ids.modal.open);
   ids.keep.onclick();
   assert.equal(calls.length,1);
-  click('save','bloom'); ids.remove.onclick(); await settle();
-  assert.deepEqual(calls.at(-1),['bloom',true]);
+  click('save','snooker'); ids.remove.onclick(); await settle();
+  assert.deepEqual(calls.at(-1),['snooker',true]);
   assert.deepEqual(visible(),['tide']);
   location.hash = '';
   events.popstate();
-  assert.equal(visible().length,4);
+  assert.deepEqual(visible(),all);
   assert.equal(ids.discover.attrs['aria-pressed'],'true');
 });
 
@@ -138,13 +180,30 @@ test('offline users can launch saved games but never navigate to unsaved games',
   const {ids,click,navigator,events} = await library({online:false});
   assert.equal(ids.notice.hidden,false);
   assert.equal(click('play','tide'),false);
-  assert.equal(click('play','bloom',ids.slide),true);
+  assert.equal(click('play','snooker',ids.slide),true);
   assert.equal(click('play','solitaire'),true);
   assert.match(ids.toast.textContent,/Connect/);
   navigator.onLine = true;
   events.online(); await settle();
   assert.equal(ids.notice.hidden,true);
   assert.equal(click('play','bloom'),false);
+});
+
+test('selective downloads launch all new games offline and searches respect the Offline tab',async()=>{
+  const {ids,click,visible,navigator,events}=await library();
+  const newGames=['glow','sudoku','snooker'];
+  for(const id of newGames)click('save',id);
+  await settle();
+  navigator.onLine=false;
+  events.offline();
+  ids.offline.onclick();
+  await settle();
+  assert.deepEqual(visible(),['glow','sudoku','tide','snooker']);
+  assert.equal(Number(ids.count.textContent),4);
+  for(const id of newGames)assert.equal(click('play',id),false);
+  ids.query.value='endless';
+  ids.query.oninput();
+  assert.deepEqual(visible(),['sudoku','tide']);
 });
 
 test('offline fallback route clears its query, and failed saves do not appear in downloads', async () => {

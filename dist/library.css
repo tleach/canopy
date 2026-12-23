@@ -34,10 +34,17 @@ kbd{font:14px Outfit,sans-serif;width:22px;height:23px;border:1px solid #ffffff2
 #slide,.art,.cover:after,#slide:after{position:absolute;inset:0}
 .art{display:block;background-position:center;background-size:cover;background-repeat:no-repeat;pointer-events:none;user-select:none;container-type:inline-size}
 .bloom{background-image:url(./bloom-cover.webp);background-position:66% 57%}
+.glow{background-image:url(./glow-cover.webp);background-position:62% 24%}
+.sudoku{background-image:url(./sudoku-cover.webp);background-position:80% 16%}
+.snooker{background-image:url(./snooker-cover.webp);background-position:88% 52%}
 .tide{background-image:url(./tide-cover.webp);background-position:65% 47%}
 .wind{background-image:url(./wind-cover.webp);background-position:64% 15%}
 .solitaire{background-image:linear-gradient(180deg,#40986629,#00351f0a),url(./solitaire-cover.webp);background-position:50% 59%}
 #slide:after{content:'';background:linear-gradient(90deg,rgba(18,15,37,.9),rgba(22,16,41,.63) 28%,rgba(23,16,38,.22) 50%,transparent 68%),linear-gradient(0deg,#0b0a1f57,transparent 28%);box-shadow:inset 0 0 0 1px #ffffff12;border-radius:26px;pointer-events:none}
+#slide[data-game=snooker]{background:#0b241e}
+@media(min-width:681px){
+ #slide[data-game=snooker]:after{background:linear-gradient(90deg,#061611e3,#0921198c 29%,transparent 58%),linear-gradient(0deg,#03181575,transparent 25%)}
+}
 .featureText{position:absolute;top:50%;transform:translateY(-50%);left:5.1%;z-index:2;max-width:48%}
 .eyebrow{gap:9px;color:#ffe69d;font-weight:670;font-size:13px;text-transform:uppercase;letter-spacing:2px;line-height:1.5}
 .eyebrow .i{width:20px;height:20px}
@@ -57,7 +64,7 @@ h1{font-size:clamp(54px,5.75vw,80px);letter-spacing:-.049em;line-height:1.06;fon
 #pages button[aria-pressed=true]:before{width:23px;background:#fff}
 .sectionBar{justify-content:space-between;margin:38px 0 20px;gap:15px}
 h2{font-size:clamp(28px,2.4vw,36px);line-height:1.2;font-weight:650;letter-spacing:-.036em}
-#filters{gap:8px}
+#filters{gap:8px;flex-wrap:wrap}
 #filters button{height:36px;min-width:53px;padding:0 16px;border-radius:20px;background:#20242e;color:#b9c1d0;font-weight:510;font-size:15px}
 #filters [aria-pressed=true]{background:var(--accent);color:#15271a}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(14px,1.7vw,23px)}
@@ -67,6 +74,9 @@ article a{border-radius:18px}
 .cover:after{content:'';border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1a}
 .cover .art{transition:transform .35s ease}
 .cover .bloom{background-position:82% center}
+.cover .glow{background-position:56% center}
+.cover .snooker{background-position:100% center;background-size:auto 115%}
+.cover .sudoku{background-position:93% center}
 .cover .tide{background-position:91% center}
 .cover .wind{background-position:80% center}
 .cover .solitaire{background-position:50% center}
@@ -81,6 +91,10 @@ article h3{margin:15px 40px 4px 2px}
 .save .i{width:19px;height:19px}
 .save.saved{color:var(--accent);background:#a5ef9413;border-color:transparent}
 /* Cover illustrations. Shadows, lettering and edges use the picture width. */
+.numberGrid{position:absolute;left:12%;top:26%;display:grid;grid-template-columns:repeat(3,1fr);gap:.65cqw;padding:1.2cqw;border-radius:3.5cqw;background:#205657;box-shadow:0 1cqw #163238,0 3.2cqw 6cqw #002a258a;transform:rotate(-9deg)}
+.numberGrid b{display:grid;place-items:center;width:11cqw;height:11cqw;border-radius:1.7cqw;font-size:8cqw;line-height:1;font-weight:660;background:linear-gradient(145deg,#fffef0,#ffedcf);color:#144448}
+.numberGrid b:empty{background:#d4ede5}
+.numberGrid b:nth-child(5){background:linear-gradient(145deg,#ffe595,#ffb26a);color:#623020}
 .tiles,.fan,.plane{position:absolute;left:73%;top:48%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
 .tiles{width:max-content;gap:.65cqw;filter:drop-shadow(.3cqw .8cqw .55cqw #52093863)}
 .tile{display:grid;place-items:center;width:6.7cqw;height:7.15cqw;line-height:1;border-radius:1.2cqw;background:linear-gradient(142deg,#fffef2,#ffedc5);font-size:4.65cqw;font-weight:780;color:#5a2854;box-shadow:inset .12cqw .18cqw .2cqw #fff,inset -.08cqw -.15cqw .25cqw #f9d79c,0 .38cqw #edaf6c,0 .67cqw #ba684d,0 .8cqw #8a433ebd;text-shadow:0 .14cqw white}
@@ -174,6 +188,9 @@ dialog .remove{background:#ffd9d6;color:#720d1c}
  #featured{height:clamp(348px,88vw,420px);border-radius:21px}
  #slide:after{background:linear-gradient(0deg,#120f24ef 0%,#171025b0 32%,#170e220f 69%,transparent);border-radius:21px}
  #slide .art{background-position:70% 45%}
+ #slide .snooker{bottom:38%;background-position:94% 52%;-webkit-mask-image:linear-gradient(#000 73%,transparent);mask-image:linear-gradient(#000 73%,transparent)}
+ #slide .glow{background-position:76% 10%}
+ #slide .sudoku{background-position:82% 10%}
  #slide .tide{background-position:97% 0%;background-size:auto 79%;background-color:#0f3444}
  #slide .wind{background-position:73% 10%}
  #slide .tiles{top:25%;left:58%;transform:translate(-50%,-50%) scale(1.84) rotate(-4deg)}
@@ -190,14 +207,14 @@ dialog .remove{background:#ffd9d6;color:#720d1c}
  .sliderControls{right:12px;bottom:auto;top:10px;gap:4px}
  .sliderControls .circle{width:32px;height:32px}
  .sliderControls .i{width:18px;height:18px}
- #pages{margin-right:2px;filter:drop-shadow(0 1px 3px #20132460)}
- #pages button{padding:0 3px}
+ #pages{margin-right:2px;padding:0 5px;border-radius:18px;background:#11141f52}
+ #pages button{padding:0 3px;height:30px}
  #pages button:before{height:6px;width:6px}
  #pages button[aria-pressed=true]:before{width:16px}
  .sectionBar{margin:28px 0 15px;flex-wrap:wrap;gap:13px}
  h2{font-size:25px}
  #filters{gap:5px}
- #filters button{min-width:36px;padding:0 11px;font-size:14px;height:34px}
+ #filters button{min-width:36px;padding:0 11px;font-size:14px;height:36px}
  #cards{gap:21px 14px}
  .cover{border-radius:14px;aspect-ratio:1.36}
  article h3{font-size:19px;margin:12px 33px 4px 0}
@@ -207,16 +224,17 @@ dialog .remove{background:#ffd9d6;color:#720d1c}
  .save.saved{background:transparent}
  #sheet{padding:24px 21px}
 }
+@media(max-width:550px){
+ #filters{width:100%;gap:clamp(4px,1.3vw,7px)}
+ #filters button{min-width:0;flex:1 0 auto;padding:0 1.3vw;font-size:clamp(12px,3.8vw,15px)}
+}
 @media(max-width:400px){
- #filters button{font-size:13px;padding:0 9px}
  .action,.action.secondary{padding:0 13px}
  #cards{column-gap:12px}
 }
 @media(max-width:365px){
  .action,.action.secondary{padding:0 11px;gap:5px;font-size:14px}
  .action .i{width:17px;height:17px}
- #filters{gap:4px}
- #filters button{padding:0 8px;min-width:32px}
  h2{font-size:22px}
  article h3{font-size:17px}
  .type{font-size:12px}
