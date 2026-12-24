@@ -9,7 +9,7 @@ const read = file => readFileSync(new URL(file,dist));
 const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const additions = {
-  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js'],
+  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
   orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
@@ -582,4 +582,18 @@ test('v12 Snooker upgrades the shared geometry and always-visible spin control o
   assert.match(html,/id="contact"/);
   assert.match(html,/id="pull"/);
   assert.doesNotMatch(html,/id="(power|strike)"/);
+});
+
+test('v14 Snooker upgrades with the computer opponents and their portraits offline',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'14';
+  await sw.caches.open(previous);
+  const old=await sw.caches.open(previous+':snooker');
+  await old.put(sw.url('snooker.html'),new Response('old frame selector'));
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['snooker']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['snooker.html','snooker.js','snooker-cpu.js','snooker-portraits.svg']);
+  assert.match(await (await sw.get('snooker')).text(),/id="rivals"/);
+  const art=await (await sw.get('snooker-portraits.svg')).text();
+  for(const name of ['pip','ash','ivy','rowan'])assert.ok(art.includes('symbol id="'+name+'"'));
 });

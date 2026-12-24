@@ -22,6 +22,9 @@
     <header>
       <a href="./" class="round" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
       <h1>Snooker</h1>
+      <button id="rivals" aria-label="Rivals · Play against the computer" title="Play against the computer">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><use href="./snooker-portraits.svg#ivy"/></svg><span>Rivals</span>
+      </button>
     </header>
     <nav aria-label="Frame controls">
       <button id="drills" title="Shot drills"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 2v5m-4 1h8"/></svg>Drills</button>
@@ -57,6 +60,7 @@
         <button id="place" aria-label="Place cue ball" title="Place cue ball" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg><span>Place</span></button>
       </div>
       <div id="state" role="status"></div>
+      <button id="watch" hidden aria-pressed="false" aria-label="Speed up opponent's turn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span id="rate">Speed up</span></button>
       <div id="fine">
         <button id="left" aria-label="Aim slightly left"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
         <label>Fine aim<input id="adjust" aria-label="Fine aim" type="range" min="-100" max="100" step="1" value="0"></label>

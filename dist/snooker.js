@@ -1,6 +1,7 @@
 import {createFrame,validFrame,legalTarget,placeCue,shoot,step,predict,guides,cueSpeed,BAULK,D,R} from './snooker-engine.js';
 import {createView} from './snooker-view.js';
 import {drills,drillFrame,passed} from './snooker-drills.js';
+import {opponents,planTurn} from './snooker-cpu.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('table'),modal=$('modal'),view=createView(canvas);
@@ -31,6 +32,7 @@ const drillId=i=>Number.isInteger(i)&&i>=0&&i<drills.length;
 let old;
 try{old=JSON.parse(localStorage.getItem(storage));}catch{}
 const completed=new Set(Array.isArray(old?.completed)?old.completed.filter(drillId):[]);
+const beaten=new Set(opponents.filter(o=>Array.isArray(old?.beaten)&&old.beaten.includes(o.id)).map(o=>o.id));
 let match=validFrame(old?.frame)?old:{frame:createFrame()};
 let drill=drillId(old?.practice?.index)&&validFrame(old.practice.frame)?old.practice.index:null;
 let frame,aim,power,spin,mode;
@@ -38,14 +40,21 @@ let orbit=false,placing=false,custom=false,yaw=0,pitch=0,zoom=1,cuePitch=.32;
 let last=0,animation=0,striking=false,started=0,noticeTimer,stored=true;
 let finger=null,gesture=null,drag=null,follow=null,backswing=0,previousFine=0;
 const touches=new Map();
-const busy=()=>frame.rolling||striking;
+// In a computer match the human always occupies the first seat. Keep the
+// opponent separate from the rules so old pass-and-play saves stay local.
+let rival=null,turn=null,linedUp=false,fast=old?.fast===true,ownPower=72;
+const cpu=()=>!!rival&&!frame.over&&frame.player===1;
+const busy=()=>frame.rolling||striking||cpu();
 const finished=()=>frame.over||(drill!==null&&!!frame.lastShot);
 const direction=()=>[Math.sin(aim),-Math.cos(aim)];
 let sound=old?.sound===true,audio;
 function restore(saved){
  frame=saved.frame;
+ rival=frame.players===2?opponents.find(o=>o.id===saved.rival)||null:null;
+ turn=null;linedUp=cpu()&&!frame.rolling&&saved.linedUp===true;
  aim=Number.isFinite(saved.aim)?saved.aim:breakAim;
  power=Number.isFinite(saved.power)?clamp(Math.round(saved.power),1,100):72;
+ ownPower=Number.isFinite(saved.ownPower)?clamp(saved.ownPower,1,100):72;
  spin=boundedSpin(saved.spin?.x,saved.spin?.y);
  mode=[0,1,2].includes(saved.mode)?saved.mode:2;
  orbit=placing=custom=false;zoom=1;cuePitch=.32;follow=null;previousFine=0;
@@ -54,12 +63,12 @@ function restore(saved){
 restore(drill===null?match:old.practice);
 function save(){
  // The frame stays intact while the player works on practice shots.
- const current={frame,aim,power:drag?drag.before:power,spin,mode};
+ const current={frame,aim,power:drag?drag.before:power,spin,mode,rival:rival?.id,linedUp,ownPower};
  if(drill===null)match=current;
  const practice=drill===null?null:{...current,index:drill};
  try{
   localStorage.setItem(storage,JSON.stringify({frame:match.frame,aim:match.aim,power:match.power,spin:match.spin,
-    mode:match.mode,practice,completed:[...completed],sound}));
+    mode:match.mode,rival:match.rival,ownPower:match.ownPower,linedUp:match.linedUp===true,fast,practice,beaten:[...beaten],completed:[...completed],sound}));
   stored=true;
  }catch{stored=false;}
 }
@@ -102,22 +111,23 @@ $('sound').onclick=()=>{
 
 function options(pull=drag?drag.value:0){
  const cue=follow?.origin||frame.balls[0];
- const low=mode===2&&!finished()&&(!frame.rolling||!!follow);
+ const watching=cpu();
+ const low=!watching&&mode===2&&!finished()&&(!frame.rolling||!!follow);
  const [dx,dz]=direction(),wide=canvas.clientWidth>canvas.clientHeight*1.14;
  // The low camera draws edge-to-edge. Fit the subsequent overview between
  // the spin pad and the pull lane, without shifting the opening cue view.
  const width=canvas.clientWidth||1;
- const gutter=mode===2&&(frame.rolling||finished())?
+ const gutter=mode===2&&(watching||frame.rolling||finished())?
   {left:(($('contact').clientWidth||0)+12)/width,right:64/width}:null;
  const table={yaw:wide?Math.PI/2:0,pitch:wide ? .94 : clamp(.68*canvas.clientHeight/width,.78,1.12),gutter};
  return {
-  pitch:low?cuePitch:custom?pitch:mode===1?Math.PI/2-.0001:table.pitch,
-  yaw:low?-aim:custom?yaw:table.yaw,
-  zoom:!low&&mode===2?1:zoom,table,overview:follow?.overview||0,origin:follow?.origin,
+  pitch:watching?table.pitch:low?cuePitch:custom?pitch:mode===1?Math.PI/2-.0001:table.pitch,
+  yaw:watching?table.yaw:low?-aim:custom?yaw:table.yaw,
+  zoom:watching||!low&&mode===2?1:zoom,table,overview:follow?.overview||0,origin:follow?.origin,
   focus:low?{x:cue.x+dx*.6,z:cue.z+dz*.6}:null,
-  angle:aim,placing,hideCue:finished()||frame.rolling,power,pull,spin,gutter,
+  angle:aim,placing,hideCue:finished()||frame.rolling||watching&&!linedUp,power,pull,spin,gutter,
   // At rest make the aiming guide useful even after a very soft safety.
-  previewPower:(drag?.value||striking)?power:Math.max(power,60)
+  previewPower:(drag?.value||striking||watching)?power:Math.max(power,60)
  };
 }
 function draw(pull){
@@ -140,16 +150,15 @@ function showSpin(){
  $('spin').classList.toggle('active',!!(spin.x||spin.y));
  $('spin').setAttribute('aria-label','Cue ball spin · '+spinLabel());
 }
-function showPower(){
- const fraction=drag?.value||0;
- $('pullLabel').textContent=fraction?power+'%':'Pull';
+function showPower(fraction=drag?.value||0){
+ $('pullLabel').textContent=fraction?Math.round(fraction*100)+'%':cpu()?rival.name:'Pull';
  $('shaft').style.transform='translateY('+fraction*85+'%)';
  $('gauge').style.transform='scaleY('+fraction+')';
 }
 function updateButtons(){
  const training=drill!==null,solo=frame.players===1;
- $('oneLabel').textContent=training?'Drill':solo?'Score':'Player 1';
- $('twoLabel').textContent=training?'Cleared':solo?'Break':'Player 2';
+ $('oneLabel').textContent=training?'Drill':solo?'Score':rival?'You':'Player 1';
+ $('twoLabel').textContent=training?'Cleared':solo?'Break':rival?rival.name:'Player 2';
  $('score1').textContent=training?drill+1:frame.scores[0];
  $('score2').textContent=training?completed.size+'/'+drills.length:solo?frame.breakScore:frame.scores[1];
  $('one').classList.toggle('active',!solo&&frame.player===0);
@@ -166,18 +175,31 @@ function updateButtons(){
  $('pull').disabled=busy()||finished()||placing||orbit;
  $('contact').setAttribute('aria-disabled',String(busy()||finished()||!!drag));
  for(const id of ['left','right','adjust','centre'])$(id).disabled=busy()||finished()||!!drag;
- for(const id of ['view','orbit','resetView','new','drills','help'])$(id).disabled=busy()||!!drag;
+ for(const id of ['view','orbit','resetView','new','drills','help','rivals'])$(id).disabled=busy()||!!drag;
+ $('watch').hidden=!cpu();
+ $('fine').hidden=cpu();
+ $('watch').setAttribute('aria-pressed',String(fast));
+ $('rate').textContent=fast?'3× speed':'Speed up';
  $('orbit').setAttribute('aria-pressed',String(orbit));
  $('place').setAttribute('aria-pressed',String(placing));
  $('table').classList.toggle('orbit',orbit);
  $('stage').classList.toggle('full',mode!==2);
- $('angle').textContent=custom?'View':['Table','Above','Cue'][mode];
+ $('angle').textContent=cpu()?'Table':custom?'View':['Table','Above','Cue'][mode];
  $('resetView').hidden=busy()||(!custom&&zoom===1&&cuePitch===.32);
  $('state').textContent=!stored?'Storage unavailable · progress may be lost':finished()?training?'Shot complete':'Frame complete':
   placing?'Tap inside the D to place the white':orbit?'Drag to orbit · Tap Orbit again to aim':
-  busy()?'Balls in motion':drag?'Release to shoot · Slide left to cancel':
+  rival&&frame.inHand&&frame.target==='black'&&!drag&&!striking?'Re-spotted black · '+(cpu()?rival.name:'Your turn'):
+  cpu()?opponentStatus():busy()?'Balls in motion':drag?'Release to shoot · Slide left to cancel':
+  rival?(frame.lastShot?.penalty?'Foul · +'+frame.lastShot.penalty+' to you':frame.breakScore?'Your break · '+frame.breakScore:frame.lastShot?'Your turn':'You break first'):
   training?drills[drill].goal:frame.message==='Break off on a red'?'Drag to turn the cue · Pull down to shoot':frame.message;
 }
+function opponentStatus(){
+ if(frame.rolling)return rival.name+(frame.breakScore?' · Break '+frame.breakScore:' is playing');
+ if(frame.lastShot?.penalty)return 'Foul · +'+frame.lastShot.penalty+' to '+rival.name;
+ if(frame.breakScore)return rival.name+' · Break '+frame.breakScore;
+ return rival.name+(linedUp?' is aiming':' is thinking');
+}
+$('watch').onclick=()=>{fast=!fast;updateButtons();save();};
 function resetCamera(){
  custom=orbit=placing=false;zoom=1;mode=2;cuePitch=.32;
  notice('');updateButtons();draw();save();
@@ -298,18 +320,54 @@ canvas.addEventListener('wheel',e=>{
  $('resetView').hidden=!custom&&zoom===1&&cuePitch===.32;draw();
 },{passive:false});
 
-// Animate only the forward stroke. The player supplies the backswing.
+// Opponents use the ordinary shot controls and forward stroke. While
+// choosing a shot, give the browser a chance to paint between trials.
+function playTurn(now){
+ turn??={search:linedUp?null:planTurn(frame,opponents.indexOf(rival)),elapsed:0,last:now};
+ const t=turn;
+ if(t.search){
+  const until=performance.now()+6;
+  do{
+   const next=t.search.next();
+   if(!next.done)continue;
+   t.search=null;
+   const shot=next.value;
+   if(!shot){
+    // A damaged save with no legal balls can still be opened as a local game.
+    rival=turn=null;save();updateButtons();return 0;
+   }
+   if(shot.placement)placeCue(frame,shot.placement.x,shot.placement.z);
+   ({aim,power,spin}=shot);
+   linedUp=true;save();updateButtons();
+   break;
+  }while(performance.now()<until);
+  t.last=now;
+  return 0;
+ }
+ t.elapsed+=clamp(now-t.last,0,100)*(fast?3:1);
+ t.last=now;
+ const progress=clamp((t.elapsed-580)/440,0,1);
+ const pull=power/100*progress*progress*(3-2*progress);
+ showPower(pull);
+ if(progress===1){
+  turn=null;backswing=power/100;striking=true;started=now;
+ }
+ return reduced?0:pull;
+}
+
 function animate(now){
  animation=0;
  if(document.hidden)return;
  let pull=0;
+ if(cpu()&&!frame.rolling&&!striking)pull=playTurn(now);
  if(striking){
   const t=reduced?1:clamp((now-started)/95,0,1);
   if(t<1)pull=backswing*(1-t*t);
   else{
-   striking=false;
+   striking=linedUp=false;
    const cue=frame.balls[0],speed=cueSpeed(power,spin);
-   if(mode===2&&!reduced)follow={origin:{x:cue.x,z:cue.z},elapsed:0,overview:0};
+   if(rival&&!cpu())ownPower=power;
+   if(mode===2&&!cpu()&&!reduced)follow={origin:{x:cue.x,z:cue.z},elapsed:0,overview:0};
    shoot(frame,...direction(),speed,spin);
    impact('cue',speed);
    last=now;save();updateButtons();
@@ -317,7 +375,7 @@ function animate(now){
  }
  if(frame.rolling){
   const dt=clamp((now-last)/1000,0,.1);last=now;
-  step(frame,dt,impact);
+  step(frame,dt*(cpu()&&fast?3:1),impact);
   if(follow){
    follow.elapsed+=dt;
    const t=clamp((follow.elapsed-.24)/.78,0,1);
@@ -327,7 +385,9 @@ function animate(now){
    follow=null;
    if(drill===null){
     spin=centre();
-    if(!frame.over)chooseAim();
+    if(rival&&!cpu())power=ownPower;
+    if(rival&&frame.over&&frame.scores[0]>frame.scores[1])beaten.add(rival.id);
+    if(!frame.over&&!cpu())chooseAim();
    }else if(passed(drill,frame))completed.add(drill);
    save();updateButtons();
    if(finished())result();
@@ -443,6 +503,7 @@ document.addEventListener('keyup',e=>{
 window.addEventListener('blur',cancelPull);
 function panel(title,body){
  notice('');
+ modal.classList.toggle('setup',false);
  $('sheet').innerHTML='<h2 id="heading">'+title+'</h2>'+body;
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;
@@ -476,6 +537,7 @@ $('centre').onclick=()=>{setSpin(0,0);save();};
 function changeTable(){
  modal.close();save();notice('');updateButtons();draw();
  if(finished())result();
+ else if(cpu())schedule();
 }
 function startDrill(index,retry=false){
  const next={frame:drillFrame(index),power:retry?power:35,spin:retry?spin:centre(),aim};
@@ -513,28 +575,64 @@ function result(){
   return;
  }
  const s=frame.scores;
- panel(frame.players===2?'Player '+(s[0]>s[1]?1:2)+' wins':'Frame complete',
- '<p>'+(frame.players===2?s[0]+' – '+s[1]:s[0]+' points · '+s[1]+' foul points')+'</p><p>Best break <strong>'+frame.bestBreak+'</strong></p><button class="primary" id="again">New frame</button><a href="./">Back to Canopy</a>');
- $('again').onclick=optionsPanel;
-}
-function optionsPanel(){
- let players=match.frame.players,reds=match.frame.reds;
- panel('New frame','<h3>Players</h3><div class="options"><button id="solo">Practice</button><button id="duo">Two players</button></div><h3>Reds</h3><div class="options"><button id="short">6 reds</button><button id="full">15 reds</button></div>'+
-  '<p>Share one device for two players. Starting a new frame replaces your saved frame.</p><button id="start" class="primary">Start frame</button><button id="cancel">Cancel</button>');
- function show(){
-  for(const [id,selected] of Object.entries({solo:players===1,duo:players===2,short:reds===6,full:reds===15}))$(id).setAttribute('aria-pressed',String(selected));
+ if(rival){
+  const won=s[0]>s[1],next=won&&opponents[opponents.indexOf(rival)+1];
+  panel(won?'You win':rival.name+' wins',
+   '<div class="versus">'+portrait(rival)+'<div>You <strong>'+s[0]+' – '+s[1]+'</strong> '+rival.name+
+   '<br><span>'+rival.rank+' · Best break '+frame.bestBreak+'</span></div></div>'+
+   (next?'<button id="nextRival" class="primary">Challenge '+next.name+' · '+next.rank+'</button>':'')+
+   '<button id="rematch" class="'+(next?'':'primary')+'">Play '+rival.name+' again</button>'+
+   '<button id="again">New frame</button><a href="./">Back to Canopy</a>');
+  if(next)$('nextRival').onclick=()=>startFrame(frame.reds,2,next);
+  $('rematch').onclick=()=>startFrame(frame.reds,2,rival);
+ }else{
+  panel(frame.players===2?'Player '+(s[0]>s[1]?1:2)+' wins':'Frame complete',
+   '<p>'+(frame.players===2?s[0]+' – '+s[1]:s[0]+' points · '+s[1]+' foul points')+'</p><p>Best break <strong>'+frame.bestBreak+'</strong></p><button class="primary" id="again">New frame</button><a href="./">Back to Canopy</a>');
  }
- $('solo').onclick=()=>{players=1;show();};$('duo').onclick=()=>{players=2;show();};
+ $('again').onclick=()=>optionsPanel();
+}
+function portrait(o){
+ return '<svg class="portrait" viewBox="0 0 64 64" aria-hidden="true"><use href="./snooker-portraits.svg#'+o.id+'"/></svg>';
+}
+function startFrame(reds,players,opponent){
+ drill=null;restore({frame:createFrame(reds,players),rival:opponent?.id});changeTable();
+}
+function optionsPanel(showRivals=false){
+ let selected=opponents.find(o=>o.id===match.rival)||opponents[0];
+ let kind=showRivals||match.rival?'computer':match.frame.players===2?'duo':'solo',reds=match.frame.reds;
+ panel('New frame',
+  '<div class="options reds" role="group" aria-label="Reds"><button id="short">6 reds</button><button id="full">15 reds</button></div>'+
+  '<div class="options modes" role="group" aria-label="Players"><button id="solo">Practice</button><button id="duo">Two players</button><button id="computer">Vs computer</button></div>'+
+  '<div id="lineup" role="group" aria-label="Computer opponent">'+opponents.map(o=>
+   '<button id="'+o.id+'">'+portrait(o)+'<b>'+o.name+'</b><span>'+o.rank+'</span>'+
+   (beaten.has(o.id)?'<i aria-label="Defeated">✓</i>':'')+'</button>').join('')+'</div>'+
+  '<p id="description" aria-live="polite"></p>'+
+  '<div class="actions"><button id="cancel">Cancel</button><button id="start" class="primary">Start frame</button></div>'+
+  '<small>Starting a new frame replaces your saved frame.</small>');
+ modal.classList.toggle('setup',true);
+ function show(){
+  const computer=kind==='computer';
+  for(const id of ['solo','duo','computer'])$(id).setAttribute('aria-pressed',String(kind===id));
+  for(const o of opponents)$(o.id).setAttribute('aria-pressed',String(selected===o));
+  $('short').setAttribute('aria-pressed',String(reds===6));
+  $('full').setAttribute('aria-pressed',String(reds===15));
+  $('lineup').hidden=!computer;
+  $('description').textContent=computer?selected.name+' · '+selected.style:
+   kind==='duo'?'Take turns on this device.':'Practise on your own and build your best break.';
+  $('start').textContent=computer?'Play '+selected.name:'Start frame';
+ }
+ for(const id of ['solo','duo','computer'])$(id).onclick=()=>{kind=id;show();};
+ for(const o of opponents)$(o.id).onclick=()=>{selected=o;show();};
  $('short').onclick=()=>{reds=6;show();};$('full').onclick=()=>{reds=15;show();};
- $('start').onclick=()=>{
-  drill=null;restore({frame:createFrame(reds,players)});changeTable();
- };
+ $('start').onclick=()=>startFrame(reds,kind==='solo'?1:2,kind==='computer'?selected:null);
  $('cancel').onclick=()=>modal.close();
  show();
 }
-$('new').onclick=optionsPanel;
+$('new').onclick=()=>optionsPanel();
+$('rivals').onclick=()=>optionsPanel(true);
 $('help').onclick=()=>{
  panel('How to play',(drill===null?'':'<p><strong>'+drills[drill].title+'</strong> · '+drills[drill].tip+'</p>')+
+  '<p><strong>Rivals.</strong> Play the computer offline, from Pip to Rowan. You break first. Tap Speed up to watch a rival at triple speed. A tick marks each rival you have beaten.</p>'+
   '<p><strong>Aim.</strong> Drag sideways in any view to move the butt of the cue around the white. In Table and Above you can drag the shaft itself. Use Fine aim for small corrections. Slide up in Cue view to look over the shot. Pinch to zoom.</p>'+
   '<p><strong>Shoot.</strong> Pull down on the cue at the right and release. Use short pulls for gentle shots. Power builds faster above 60%. Slide left or back to the start to cancel. On a keyboard, hold Space to pull back and release to shoot.</p>'+
   '<p><strong>Spin.</strong> Move the red dot on the white at the left. Tap the label beneath it to reset. High makes the white follow the ball. Low can draw it back. Left and right change the bounce off cushions.</p>'+
@@ -568,4 +666,4 @@ window.addEventListener('pageshow',()=>{lockLandscape();last=performance.now();i
 if(document.readyState==='complete')lockLandscape();
 save();updateButtons();draw();
 if(finished())result();
-else if(frame.rolling){last=performance.now();schedule();}
+else if(busy()){last=performance.now();schedule();}

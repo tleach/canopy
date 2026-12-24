@@ -1,5 +1,5 @@
 // Distances in metres, time in seconds. See README for the data and assumptions.
-import {W,L,R,BAULK,D,tableHit} from './snooker-table.js';
+import {W,L,R,BAULK,D,tableHit,holes} from './snooker-table.js';
 export {W,L,R,BAULK,D,pockets} from './snooker-table.js';
 const halfW=W/2,halfL=L/2,railZ=halfL-R;
 const diameter=2*R,diameter2=diameter**2;
@@ -35,6 +35,14 @@ export function createFrame(reds=6,players=1){
   };
 }
 
+function onTable(b){
+ if(Math.abs(b.x)<=halfW+1e-8&&Math.abs(b.z)<=halfL+1e-8)return true;
+ // At the extreme edge of a corner jaw the circular lip can be a fraction
+ // of a millimetre beyond the cushion line. Retain the actual drop position.
+ return Math.abs(b.x)<=halfW+.001&&Math.abs(b.z)<=halfL+.001&&
+   holes.some(h=>Math.abs(Math.hypot(b.x-h.x,b.z-h.z)-h.r)<.001);
+}
+
 export function validFrame(state){
   if(!state||![6,15].includes(state.reds)||![1,2].includes(state.players)||
      ![0,1].includes(state.player)||state.player>=state.players||
@@ -61,7 +69,7 @@ export function validFrame(state){
   if(rails!==undefined&&(!Array.isArray(rails)||!rails.every(idOk)||new Set(rails).size!==rails.length))return false;
   return state.balls.every((b,i)=>b&&b.id===i&&typeof b.alive==='boolean'&&
     b.colour===(i===0?'white':colours[i-1]||'red')&&
-    [b.x,b.z,b.vx,b.vz].every(Number.isFinite)&&Math.abs(b.x)<=halfW+1e-8&&Math.abs(b.z)<=halfL+1e-8&&
+    [b.x,b.z,b.vx,b.vz].every(Number.isFinite)&&onTable(b)&&
     Math.hypot(b.vx,b.vz)<=maxSpeed&&(state.rolling||(!b.vx&&!b.vz)));
 }
 

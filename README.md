@@ -45,6 +45,10 @@ The games generate puzzles on your device. Save each game offline once to keep g
 
 ## Snooker details
 
+Tap **Rivals** to play against the computer with six or fifteen reds. Choose Pip (Rookie), Ash (Club), Ivy (Expert) or Rowan (Master). You break first. Use **Speed up** to watch the computer at 3× speed. A tick marks opponents you have beaten on this device. Win a frame to challenge the next opponent directly, or pick any level at any time.
+
+All four opponents play offline. They choose from legal targets, test the path to each pocket and use the same shot engine as the human player. Higher levels consider more candidate shots, including spin and how easy the next pot will be for either player. Aiming and pace errors are applied once after planning. No ball movement or scoring rules change with difficulty.
+
 Alternate reds (1) with a colour. After the last red and its colour, clear yellow (2), green (3), brown (4), blue (5), pink (6), and black (7). The first colour hit on a colour turn is your nomination. Two-player fouls award at least four points to the opponent. In solo practice the counters track your score and current break, with fouls tallied separately. Free-ball rulings and referee calls are omitted.
 
 The white guide shows the path to first contact. The soft gold guide widens on thin cuts because a small change in aim has a larger effect on the object ball. This blur is purely visual. Blue shows the white's path after contact. Coral warns of a foul. At rest the preview uses at least a 60% pull so you can line up a shot. The preview follows the actual power as you draw back. A dim stretch means the white may stop short.

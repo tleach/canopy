@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import * as computer from '../dist/snooker-cpu.js';
 import * as practice from '../dist/snooker-drills.js';
 import * as engine from '../dist/snooker-engine.js';
 
@@ -47,7 +48,7 @@ function start(storage=new Map(),reduced=false,portrait=false){
     point(x,y){this.tap=[x,y];return this.position}
   };
   vm.runInNewContext(source,{
-    ...engine,...practice,document,window,createView:()=>view,
+    ...engine,...practice,opponents:computer.opponents,planTurn:(f,l)=>computer.planTurn(f,l,()=>.5),document,window,createView:()=>view,
     matchMedia:query=>({matches:query.includes('portrait')?portrait:reduced}),
     ResizeObserver:class {observe(){}},
     performance:{now:()=>time},
@@ -554,4 +555,116 @@ test('Snooker · suspended or reduced-motion cue shots do not run the camera dur
   assert.equal(reopened.view.options.focus,null);
   reopened.settle();
   assert.ok(reopened.view.options.focus);
+});
+
+test('Rivals · choose any computer or cancel, keep the match through a drill, switch to pass-and-play',()=>{
+ const ui=start();
+ const original=ui.saved();
+ ui.press('rivals');
+ assert.equal(ui.ids.computer.attrs['aria-pressed'],'true');
+ for(const {id,name} of computer.opponents){
+  ui.press(id);
+  assert.equal(ui.ids[id].attrs['aria-pressed'],'true');
+  assert.equal(ui.ids.start.textContent,'Play '+name);
+ }
+ ui.press('cancel');
+ assert.deepEqual(ui.saved(),original);
+ ui.press('new');ui.press('computer');ui.press('ivy');ui.press('full');ui.press('start');
+ assert.equal(ui.saved().rival,'ivy');
+ assert.equal(ui.saved().frame.reds,15);
+ assert.equal(ui.ids.oneLabel.textContent,'You');
+ assert.equal(ui.ids.twoLabel.textContent,'Ivy');
+ assert.ok(ui.ids.watch.hidden&&!ui.ids.pull.disabled);
+ const saved=ui.saved();
+ ui.press('drills');ui.press('drill1');
+ assert.equal(ui.ids.oneLabel.textContent,'Drill');
+ const back=start(ui.storage);
+ back.press('drills');back.press('resume');
+ assert.deepEqual(back.saved(),saved);
+ assert.equal(back.ids.twoLabel.textContent,'Ivy');
+ back.press('new');back.press('duo');back.press('start');
+ assert.equal(back.saved().rival,undefined);
+ assert.equal(back.ids.twoLabel.textContent,'Player 2');
+});
+
+test('Rivals · a foul triggers a visible reply, locked controls and automatic handback across reloads',()=>{
+ const ui=start();
+ ui.press('rivals');ui.press('ash');ui.press('start');
+ ui.shoot(1);
+ ui.tick(30);
+ assert.equal(ui.view.frame.player,1);
+ assert.ok(ui.saved().linedUp&&ui.ids.pull.disabled&&!ui.ids.watch.hidden);
+ assert.equal(ui.view.options.focus,null);
+ assert.equal(ui.ids.contact.attrs['aria-disabled'],'true');
+ assert.match(ui.ids.state.textContent,/Foul.*Ash/);
+ assert.equal(ui.view.frame.scores[1],4);
+ const lined=ui.saved();
+ ui.pointer('pointerdown',30,82,1,'pull');
+ ui.pointer('pointerup',30,280,1,'pull');
+ ui.key('keydown','Space');ui.key('keyup','Space');
+ ui.pointer('pointerdown',90,110,1,'contact');
+ ui.pointer('pointerup',90,110,1,'contact');
+ assert.deepEqual(ui.saved(),lined);
+ ui.hide(true);ui.tick(100);
+ assert.deepEqual(ui.saved(),lined);
+ const resumed=start(ui.storage);
+ assert.equal(resumed.view.options.angle,lined.aim);
+ resumed.tick(42);
+ assert.ok(resumed.view.options.pull>0&&!resumed.view.frame.rolling);
+ resumed.tick(28);
+ assert.ok(resumed.view.frame.rolling);
+ resumed.press('watch');
+ assert.equal(resumed.ids.rate.textContent,'3× speed');
+ resumed.hide(true);
+ const mid=resumed.saved();
+ assert.ok(mid.frame.rolling&&!mid.linedUp&&mid.fast);
+ const reloaded=start(resumed.storage);
+ reloaded.settle();
+ assert.equal(reloaded.saved().frame.player,0);
+ assert.equal(reloaded.saved().power,1);
+ assert.equal(reloaded.saved().frame.lastShot.player,1);
+ assert.ok(reloaded.ids.watch.hidden&&!reloaded.ids.pull.disabled&&reloaded.view.options.focus);
+});
+
+function onBlack(player,rival='pip'){
+ const frame=engine.createFrame(6,2);
+ frame.target='black';frame.player=player;frame.inHand=false;
+ for(const b of frame.balls)b.alive=b.id===0||b.id===6;
+ Object.assign(frame.balls[0],{x:.18,z:0});
+ Object.assign(frame.balls[6],{x:.54,z:0});
+ return new Map([[storageKey,JSON.stringify({frame,rival,aim:Math.PI/2,fast:true})]]);
+}
+
+test('Rivals · beating a player records the win and offers the next opponent, including after reload',()=>{
+ const ui=start(onBlack(0),true);
+ ui.shoot(32);ui.settle();
+ assert.match(ui.ids.sheet.innerHTML,/You win/);
+ assert.deepEqual(ui.saved().beaten,['pip']);
+ const next=start(ui.storage);
+ assert.match(next.ids.sheet.innerHTML,/Challenge Ash/);
+ next.press('nextRival');
+ assert.equal(next.saved().rival,'ash');
+ assert.equal(next.view.frame.player,0);
+ assert.deepEqual(next.view.frame.scores,[0,0]);
+ next.press('rivals');
+ assert.match(next.ids.sheet.innerHTML,/Defeated/);
+});
+
+test('Rivals · a computer pot continues the break through the black and stops at the result',()=>{
+ const storage=onBlack(1,'rowan');
+ const save=JSON.parse(storage.get(storageKey)),f=save.frame;
+ f.target='pink';
+ Object.assign(f.balls[5],{alive:true,x:.54,z:0});
+ Object.assign(f.balls[6],{x:-.54,z:0});
+ storage.set(storageKey,JSON.stringify(save));
+ const ui=start(storage,true);
+ ui.settle();
+ assert.ok(ui.view.frame.over);
+ assert.equal(ui.view.frame.scores[1],13);
+ assert.match(ui.ids.sheet.innerHTML,/Rowan wins/);
+ assert.ok(ui.ids.watch.hidden);
+ ui.press('rematch');
+ assert.equal(ui.saved().rival,'rowan');
+ assert.equal(ui.saved().frame.player,0);
+ assert.ok(!ui.ids.pull.disabled);
 });
