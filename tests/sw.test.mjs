@@ -9,7 +9,7 @@ const read = file => readFileSync(new URL(file,dist));
 const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const additions = {
-  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js'],
+  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js'],
   orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
@@ -567,4 +567,19 @@ test('v11 offline Snooker receives shot drills, controls, spin physics and rende
   sw.navigator.onLine=false;
   await checkOfflineFiles(sw,['snooker.html','snooker.js','snooker.css','snooker-engine.js',...additions.snooker]);
   assert.match(await (await sw.get('snooker')).text(),/id="pull"/);
+});
+
+test('v12 Snooker upgrades the shared geometry and always-visible spin control offline',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'12';
+  await sw.caches.open(previous);
+  const old=await sw.caches.open(previous+':snooker');
+  await old.put(sw.url('snooker.html'),new Response('old shot controls'));
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['snooker']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['snooker-table.js','snooker-engine.js','snooker-view.js','snooker.js','snooker.css']);
+  const html=await (await sw.get('snooker')).text();
+  assert.match(html,/id="contact"/);
+  assert.match(html,/id="pull"/);
+  assert.doesNotMatch(html,/id="(power|strike)"/);
 });

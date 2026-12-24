@@ -40,7 +40,7 @@ const setups=[
   {
     title:'The double',
     goal:'Pot the red off a cushion.',
-    tip:'Send the red off the nearest long cushion towards the far corner. Try half power.',
+    tip:'Try a 60% pull. Send the red off the nearest long cushion towards the far corner.',
     white:[.295,-1.052],reds:[[.59,-1.15]],
     check:({lastShot})=>Array.isArray(lastShot.cushions)&&lastShot.cushions.includes(7)
   }

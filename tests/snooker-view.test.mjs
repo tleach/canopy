@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import * as T from '../dist/three.module.min.js';
 import * as engine from '../dist/snooker-engine.js';
+import * as table from '../dist/snooker-table.js';
 import {tableCamera,createView} from '../dist/snooker-view.js';
 
 const {createFrame,W,L,R}=engine;
@@ -102,6 +103,21 @@ test('the shot view stays anchored during impact and eases onto the standard tab
   }
 });
 
+test('a white resting on a pocket shelf remains visible in low Cue view',()=>{
+  const {camera,update,point}=tableCamera(),frame=createFrame(),cue=frame.balls[0];
+  for(const hole of table.holes){
+    const len=Math.hypot(hole.x,hole.z),dx=hole.x/len,dz=hole.z/len;
+    cue.x=hole.x-(hole.r+.001)*dx;cue.z=hole.z-(hole.r+.001)*dz;
+    const centre=new T.Vector3(cue.x,R,cue.z);
+    for(const [w,h] of viewports)for(const yaw of [Math.atan2(dx,dz),Math.atan2(dx,dz)+.2]){
+      update(w,h,frame,{...opts,pitch:.10,yaw,angle:-yaw,focus:true,zoom:1.6});
+      assert.ok(point(.5,.72).distanceTo(centre)<1e-8);
+      assert.ok(camera.position.y>3*R);
+      assert.ok(camera.projectionMatrix.elements.every(Number.isFinite));
+    }
+  }
+});
+
 // Check the real paint paths without a GPU, browser or image comparison.
 function drawingContext(){
   const stats={arcs:[],dashes:[],transforms:[],gradients:0};
@@ -111,7 +127,7 @@ function drawingContext(){
     return {addColorStop(offset,colour){assert.ok(offset>=0&&offset<=1&&typeof colour==='string');}};
   }
   return {
-    stats,save(){},restore(){},beginPath(){},closePath(){},stroke(){},fill(){},
+    stats,save(){},restore(){},beginPath(){},closePath(){},stroke(){},fill(){},clip(){},
     moveTo:finite,lineTo:finite,fillRect:finite,strokeRect:finite,scale:finite,
     rotate:finite,translate:finite,bezierCurveTo:finite,
     arc(...args){finite(...args.slice(0,5));stats.arcs.push(args);},
@@ -156,13 +172,17 @@ test('Canvas fallback sizes for DPR, renders the cue and balls and suppresses gu
     ctx.stats.dashes.length=0;
     view.render(frame,{...opts,yaw:1.4,pitch:.6});
     assert.equal(ctx.stats.dashes.length,0);
+    const {x:x0,z:z0,r}=table.holes[3];
+    frame.balls[7].alive=false;
+    frame.shot.drops={7:{x:x0-r,z:z0,dx:1,dz:0,time:.1,speed:.2}};
+    view.render(frame,{...opts,pitch:1.3});
   }finally{
     if(original===undefined)delete globalThis.window;
     else globalThis.window=original;
   }
 });
 
-test('Three.js scene tracks the moving balls, both racks, cue, aim guides and potted state',()=>{
+function sceneBuilder(){
   // Run the unexported scene builder against Three.js. Stub only the texture
   // canvases and the final renderer, preserving geometry and camera math.
   const source=readFileSync(new URL('../dist/snooker-view.js',import.meta.url),'utf8')
@@ -171,7 +191,11 @@ test('Three.js scene tracks the moving balls, both racks, cue, aim guides and po
     assert.equal(type,'canvas');
     return {getContext(kind){assert.equal(kind,'2d');return drawingContext();}};
   }};
-  const buildScene=vm.runInNewContext(source+'\nbuildScene',{T,document,...engine});
+  return vm.runInNewContext(source+'\nbuildScene',{T,document,...engine,...table});
+}
+
+test('Three.js scene tracks the moving balls, both racks, cue, aim guides and potted state',()=>{
+  const buildScene=sceneBuilder();
   const {camera,update}=tableCamera();
   let scene;
   const draw=buildScene({render(world,active){
@@ -241,4 +265,98 @@ test('Three.js scene tracks the moving balls, both racks, cue, aim guides and po
   check(full,{...opts,hideCue:true});
   assert.ok(!cue.visible&&!guide.visible);
   check(createFrame(6));
+});
+
+function fixture(){
+  const {camera,update}=tableCamera(),build=sceneBuilder();
+  let scene;
+  const draw=build({render(world){scene=world;scene.updateMatrixWorld(true);}},camera);
+  return (frame,settings=opts)=>{
+    update(720,480,frame,settings);
+    draw(frame,settings);
+    return scene;
+  };
+}
+
+test('the cloth, cabinet, curved nose and leather match all six physical pocket mouths',()=>{
+  const scene=fixture()(createFrame());
+  const tableMeshes=scene.children.filter(o=>o.isMesh&&!o.material.transparent&&o.geometry.type!=='SphereGeometry');
+  const down=new T.Vector3(0,-1,0),ray=new T.Raycaster();
+  function surfaceAt(x,z){
+    ray.set(new T.Vector3(x,1,z),down);
+    return ray.intersectObjects(tableMeshes,false)[0].point.y;
+  }
+  for(const {x,z,r} of table.holes){
+    assert.ok(surfaceAt(x,z)<-.15,'the centre is an open well');
+    for(let i=0;i<16;i++){
+      const ux=Math.sin(i*Math.PI/8),uz=Math.cos(i*Math.PI/8);
+      assert.ok(surfaceAt(x+.8*r*ux,z+.8*r*uz)<-.02,'no raised surfaces span the hole');
+      assert.ok(surfaceAt(x+1.18*r*ux,z+1.18*r*uz)>-.001,'no gaps around lip or leather');
+    }
+  }
+  const pads=scene.children.filter(o=>o.name==='Cushion');
+  assert.equal(pads.length,6);
+  for(const [index,nose] of table.rails.entries()){
+    const pad=pads[index],verts=pad.geometry.attributes.position;
+    const points=Array.from({length:verts.count},(_,i)=>pad.localToWorld(new T.Vector3().fromBufferAttribute(verts,i)));
+    for(const {x,z} of nose)assert.ok(points.some(p=>Math.hypot(p.x-x,p.z-z,p.y-.034)<1e-6));
+  }
+});
+
+test('a potted ball falls through the shelf and darkens before disappearing',()=>{
+  const draw=fixture(),frame=createFrame(),ball=frame.balls[7];
+  ball.alive=false;frame.rolling=true;
+  const sphere=scene=>scene.children.filter(o=>o.geometry?.type==='SphereGeometry')[7];
+  for(const hole of table.holes){
+    const len=Math.hypot(hole.x,hole.z),dx=hole.x/len,dz=hole.z/len;
+    const drop={x:hole.x-dx*hole.r,z:hole.z-dz*hole.r,dx,dz,time:0,speed:.7};
+    frame.shot={drops:{7:drop}};
+    let previous=Infinity;
+    for(const time of [0,.03,.06,.09,.13,.17]){
+      drop.time=time;
+      const mesh=sphere(draw(frame)),p=mesh.position;
+      assert.ok(mesh.visible&&p.y<previous);
+      assert.ok(Math.hypot(hole.x-p.x,hole.z-p.z)<=hole.r+1e-6);
+      if(time>.08)assert.ok(p.y<0);
+      if(time>.15)assert.equal(mesh.material.color.r,0);
+      previous=p.y;
+    }
+  }
+  frame.shot.drops={};
+  assert.ok(!sphere(draw(frame)).visible);
+});
+
+test('the feathered object guide widens with cut angle while the cue and white guides stay crisp',()=>{
+  const draw=fixture();
+  function measure(offset){
+    const f=createFrame();
+    f.balls[0].x=offset;f.balls[0].z=.45;
+    const scene=draw(f,{...opts,angle:0,pitch:Math.PI/2});
+    const fan=scene.getObjectByName('Object prediction');
+    assert.ok(fan.visible&&fan.material.map.image.height===128);
+    const trails=fan.parent.children.filter(o=>o.isMesh&&o.geometry.type==='BufferGeometry'&&o!==fan);
+    assert.ok(trails.every(t=>t.material.map.image.height===2));
+    const {attributes,drawRange}=fan.geometry,idx=drawRange.count/6*2;
+    const at=i=>new T.Vector3().fromBufferAttribute(attributes.position,i);
+    assert.ok(at(idx).distanceTo(at(idx+1))>at(0).distanceTo(at(1)));
+    assert.ok(Math.abs(attributes.uv.getX(idx)-1)<1e-6);
+    return at(idx).distanceTo(at(idx+1));
+  }
+  assert.ok(measure(.047)>2*measure(.005));
+});
+
+test('the camera pulls back to show all six pockets clear of the landscape controls',()=>{
+  const {camera,update}=tableCamera(),frame=createFrame();
+  for(const [w,h] of [[532,214],[748,278],[864,330],[1024,654]]){
+    const gutter={left:104/w,right:64/w};
+    const overview={yaw:Math.PI/2,pitch:.94,gutter};
+    for(const settings of [overview,{...opts,focus:true,overview:1,table:overview}]){
+      update(w,h,frame,settings);
+      for(const hole of table.holes){
+        const p=new T.Vector3(hole.x,0,hole.z).project(camera);
+        const pixel=(p.x+1)*w/2;
+        assert.ok(pixel>104&&pixel<w-64&&Math.abs(p.y)<1);
+      }
+    }
+  }
 });

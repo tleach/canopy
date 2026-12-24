@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=12;
+const build=13;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -22,7 +22,7 @@ const packs = {
   wind:['wind.html','wind.css','wind.js','wind-engine.js','wind-generator.js','wind-lexicon.js','peaks.webp',...endless],
   glow:['glow.html','glow.css','glow.js','glow-engine.js','grove.webp'],
   sudoku:['sudoku.html','sudoku.css','sudoku.js','sudoku-engine.js','mist.webp'],
-  snooker:['snooker.html','snooker.css','snooker.js','snooker-engine.js','snooker-view.js','snooker-drills.js','three.module.min.js'],
+  snooker:['snooker.html','snooker.css','snooker.js','snooker-engine.js','snooker-view.js','snooker-drills.js','snooker-table.js','three.module.min.js'],
   orchard:['orchard.html','orchard.css','orchard.js','orchard-fruit.js','orchard-engine.js','orchard.webp'],
   flowers:['flowers.html','flowers.css','flowers.js','flowers-engine.js','flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'],
   summit:['summit.html','summit.css','summit.js','summit-engine.js'],

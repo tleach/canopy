@@ -207,7 +207,7 @@ function practice(){
 }
 
 test('white follows, draws or stuns after impact according to spin remaining at contact',()=>{
-  for(const y of [-1,-.2,0,1]){
+  for(const y of [-1,-.25,0,1]){
     const s=practice(),spin={x:0,y},before=structuredClone(s);
     const guide=guides(s,0,-1,2.4,spin);
     assert.deepEqual(s,before,'preview must leave the table untouched');
@@ -222,7 +222,7 @@ test('white follows, draws or stuns after impact according to spin remaining at 
     assert.equal(s.shot.first,7);
     for(const z of [s.balls[0].z,guide.cuePath.at(-1).z]){
       if(y===-1)assert.ok(z>guide.z+.25,'draws back');
-      if(y===-.2)assert.ok(Math.abs(z-guide.z)<.002,'stuns the white');
+      if(y===-.25)assert.ok(Math.abs(z-guide.z)<.002,'stuns the white');
       if(y===0)assert.ok(z<guide.z&&z>guide.z-.12,'starts rolling over the cloth');
       if(y===1)assert.ok(z<guide.z-.25,'follows the red');
     }
@@ -243,7 +243,8 @@ test('sidespin decays, reverses direction off a rail and throws a struck ball',(
     shoot(s,1,0,1.8,spin);
     const initial=Math.abs(s.shot.spin.side);
     step(s,.1);
-    assert.equal(white.z,.6,'no sideways drift before impact');
+    if(x)assert.ok((white.z-.6)*x<0,'initial deflection opposite the offset tip');
+    else assert.equal(white.z,.6);
     if(x)assert.ok(Math.abs(s.shot.spin.side)<initial);
     step(s,.3,(type,speed)=>sounds.push({type,speed}));
     assert.ok(white.vx<0);
@@ -259,7 +260,10 @@ test('sidespin decays, reverses direction off a rail and throws a struck ball',(
     const cut=guides(front,0,-1,2.5,spin);
     shoot(front,0,-1,2.5,spin);
     step(front,.3);
-    for(const offset of [front.balls[7].x,cut.objectPath.at(-1).x]){
+    // Measure throw relative to the actual normal at contact. Squirt has
+    // shifted the impact point even though the cue is aligned centre-on.
+    for(const pos of [front.balls[7],cut.objectPath.at(-1)]){
+      const offset=pos.x*(cut.z-.25)-(pos.z-.25)*cut.x;
       if(x)assert.ok(offset*x<0,'opposite throw on red');
       else assert.equal(offset,0);
     }
@@ -321,4 +325,69 @@ test('running side off a glancing cushion can add speed without invalidating the
   assert.ok(validFrame(s));
   assert.deepEqual(s.shot.cushions,[0]);
   finish(s);
+});
+
+test('pocket shelf, two-jaw rattle and rolling drop use the same physical opening',()=>{
+  function side(z,v){
+    const s=practice();
+    s.balls[7].alive=false;
+    Object.assign(s.balls[0],{x:W/2-(z ? .14 : .04),z});
+    const preview=guides(s,1,0,v);
+    shoot(s,1,0,v);
+    return {s,preview};
+  }
+  const slow=side(0,.1);
+  finish(slow.s);
+  const lip=slow.s.balls[0];
+  assert.ok(lip.x>W/2-R&&lip.x<slow.preview.x);
+  assert.equal(lip.x,slow.preview.stop.x);
+  assert.ok(!slow.s.inHand);
+  const rattle=side(.034,1.3);
+  const sounds=[];
+  step(rattle.s,.35,(kind)=>sounds.push(kind));
+  assert.deepEqual(sounds,['rail','rail']);
+  assert.ok(rattle.s.balls[0].vx<0);
+  assert.deepEqual(finish(rattle.s).potted,[]);
+  const drop=side(0,1.2);
+  step(drop.s,.06);
+  assert.ok(drop.s.rolling&&!drop.s.balls[0].alive&&validFrame(drop.s));
+  assert.equal(drop.s.shot.drops[0].x,drop.preview.x);
+  const copy=JSON.parse(JSON.stringify(drop.s));
+  assert.deepEqual(finish(drop.s).potted,[0]);
+  finish(copy);
+  assert.deepEqual(copy,drop.s);
+  assert.ok(drop.s.balls[0].alive&&drop.s.inHand);
+});
+
+test('first contact is chosen by arrival time regardless of which red has the lower ID',()=>{
+  const results=[];
+  for(const id of [7,8]){
+    const s=practice();
+    Object.assign(s.balls[id],{alive:true,x:.048,z:.4});
+    Object.assign(s.balls[15-id],{alive:true,x:-.048,z:.398});
+    const g=guides(s,0,-1,5.5);
+    assert.equal(g.ball.id,id);
+    shoot(s,0,-1,5.5);
+    step(s,.07);
+    assert.equal(s.shot.first,id);
+    results.push({...s.balls[0]});
+  }
+  assert.deepEqual(results[0],results[1]);
+});
+
+test('all balls retain rotation after a cut and the solver adds no energy through a break',()=>{
+  const s=createFrame(15);
+  shoot(s,-.08,-2.21,5.4,{x:.18,y:.4});
+  let previous=Infinity,objectSpin=false,checks=0;
+  while(s.rolling&&checks++<3000){
+    const energy=s.balls.reduce((sum,b)=>{
+      const q=b.id?s.shot.spins[b.id]:s.shot.spin;
+      if(b.id&&Math.hypot(q.x,q.z)>.03)objectSpin=true;
+      return sum+b.vx**2+b.vz**2+.4*(q.x**2+q.z**2+q.side**2);
+    },0);
+    assert.ok(energy<=previous+1e-8,'energy increased by '+(energy-previous));
+    previous=energy;
+    step(s,1/240);
+  }
+  assert.ok(objectSpin&&validFrame(s)&&!s.rolling);
 });

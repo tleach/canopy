@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
-import {W,L,R,BAULK,D,pockets,legalTarget,guides} from './snooker-engine.js';
+import {W,L,R,BAULK,D,rails,holes,nearestPocket} from './snooker-table.js';
+import {legalTarget,guides,cueSpeed,cueSlope} from './snooker-engine.js';
 const half=W/2, end=L/2;
 const colours={white:0xfff8e9,black:0x090c13,blue:0x0865e3,pink:0xff92ae,yellow:0xffca09,red:0xd7081d,green:0x04883d,brown:0x873822};
 const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -7,10 +8,79 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const axis=(yaw,pitch)=>V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
 const rightOf=yaw=>V(Math.cos(yaw),0,-Math.sin(yaw));
 const tangent=Math.tan(Math.PI/10);
-const shotGuide=(frame,opts)=>guides(frame,Math.sin(opts.angle),-Math.cos(opts.angle),.18+opts.power*.0532,opts.spin);
+const shotGuide=(frame,opts)=>guides(frame,Math.sin(opts.angle),-Math.cos(opts.angle),cueSpeed(opts.previewPower??opts.power,opts.spin),opts.spin);
+
+// Keep the first few pixels readable, then spread the gold prediction in
+// world space. A finer cut produces a wider, softer fan for the same travel.
+const beamWidth=6;
+const spread=(origin,p,angle)=>Math.hypot(p.x-origin.x,p.z-origin.z)*Math.tan(angle);
+const feather=t=>Math.max(0,Math.exp(-4.5*t*t)-.011);
+function softBeam(ctx,w,h){
+ const across=ctx.createLinearGradient(0,0,0,h);
+ for(let i=0;i<=32;i++)across.addColorStop(i/32,'rgba(255,255,255,'+feather(i/16-1)+')');
+ ctx.fillStyle=across;ctx.fillRect(0,0,w,h);
+ const length=ctx.createLinearGradient(0,0,w,0);
+ length.addColorStop(0,'#fff');length.addColorStop(.5,'#fffc');length.addColorStop(1,'#fff0');
+ ctx.globalCompositeOperation='destination-in';
+ ctx.fillStyle=length;ctx.fillRect(0,0,w,h);
+}
+
+// Each rail meets the pocket iron at a squared timber joint. The rubber continues
+// past that joint, using the same circular nose profile as the collision solver.
+const railWidth=.118,joint=.1;
+const lip=Math.max(...rails.flat().map(p=>Math.max(Math.abs(p.x)-half,Math.abs(p.z)-end)));
+const arcPoints=(x,z,r,a,b,n=24)=>Array.from({length:n+1},(_,i)=>{
+ const t=lerp(a,b,i/n);
+ return {x:x+r*Math.cos(t),z:z+r*Math.sin(t)};
+});
+const cushions=rails.map(nose=>{
+ const a=nose[0],b=nose.at(-1),across=Math.abs(b.x-a.x)>Math.abs(b.z-a.z);
+ const tx=across?Math.sign(b.x-a.x):0,tz=across?0:Math.sign(b.z-a.z);
+ const nx=-tz,nz=tx,x=nx*half,z=nz*end+Math.sign(a.z+b.z)*Math.abs(tz)*end/2;
+ const pos=(along,offset)=>({x:x+tx*along+nx*offset,z:z+tz*along+nz*offset});
+ const depthPoint=p=>pos((p.x-x)*tx+(p.z-z)*tz,lip);
+ const outline=[...nose,depthPoint(b),depthPoint(a)].filter((p,i,all)=>{
+  const q=all[(i+1)%all.length];
+  return Math.hypot(q.x-p.x,q.z-p.z)>1e-8;
+ });
+ return {outline,pos,rotation:Math.atan2(nx,nz),len:(tx?W:end)-2*joint};
+});
+
+// Work in the local coordinates of one corner or one middle. Both renderers
+// use the same leather, stitching and recessed openings.
+const irons=holes.map(hole=>{
+ const corner=!!hole.z,sx=Math.sign(hole.x),sz=Math.sign(hole.z)||1;
+ const at=(u,v)=>({x:sx*(half+u),z:sz*((corner?end:0)+v)});
+ const centre=Math.abs(hole.x)-half;
+ function curve(inset){
+  const r=hole.r+inset,angle=Math.acos((lip-centre)/r);
+  return arcPoints(centre,corner?centre:0,r,-angle,corner?Math.PI/2+angle:angle,36)
+    .map(p=>at(p.x,p.z));
+ }
+ const bend=.024;
+ const outside=corner?arcPoints(bend,bend,railWidth-bend,Math.PI/2,0):[];
+ const mirror=(u,v)=>corner?at(v,u):at(u,-v);
+ const outline=[at(lip,-joint),...curve(.002),mirror(lip,-joint),mirror(railWidth,-joint),
+  ...outside.map(p=>at(p.x,p.z)),at(railWidth,-joint)];
+ return {hole,outline,seam:curve(.009),studs:[at(.078,-.084),mirror(.078,-.084)]};
+});
+
+function sinkingBall(drop){
+ const {x,z,dx,dz,time,speed=0}=drop,hole=nearestPocket(x,z);
+ // Gravity carries the ball below the bed. The lip supports a slow roller
+ // until its centre has moved far enough inwards to clear the edge.
+ const fall=4.905*time*time,depth=Math.min(R,fall);
+ const roll=Math.sqrt(depth*(2*R-depth));
+ const travel=Math.min(hole.r,speed*time);
+ const u=x+dx*travel-hole.x,v=z+dz*travel-hole.z;
+ const scale=Math.min(1-time/.18,(hole.r-roll)/(Math.hypot(u,v)||1));
+ return {x:hole.x+u*scale,z:hole.z+v*scale,y:R-fall,hole};
+}
 
 // Fit the actual projected corners inside the viewport, including the rails.
-function tablePose(aspect,cue,{yaw,pitch,zoom=1}){
+function tablePose(aspect,cue,{yaw,pitch,zoom=1,gutter}){
+ const usable=gutter?Math.max(.25,1-gutter.left-gutter.right):1;
+ aspect*=usable;
  const back=axis(yaw,pitch),right=rightOf(yaw),up=back.clone().cross(right);
  let fit=0,shiftX=0,shiftY=0;
  const corners=[];
@@ -35,14 +105,15 @@ function tablePose(aspect,cue,{yaw,pitch,zoom=1}){
   else{fit=d;shiftX=(left+rightEdge)/2;shiftY=(top+bottom)/2;}
  }
  const target=V(cue.x,0,cue.z).multiplyScalar(Math.min(.85,1-1/zoom));
- return {yaw,pitch,target,dist:fit/zoom,lens:tangent,shiftX:shiftX/zoom,shiftY:shiftY/zoom};
+ return {yaw,pitch,target,dist:fit/zoom,lens:tangent,
+  shiftX:usable*shiftX/zoom+(gutter?gutter.right-gutter.left:0),shiftY:shiftY/zoom};
 }
 
 // Match the lens to the requested ball size. The off-axis perspective
 // keeps the ball low in the frame and gives long shots room up-table.
 function cuePose(aspect,cue,opts){
  const {yaw,zoom}=opts,dx=Math.sin(yaw),dz=Math.cos(yaw);
- const rail=Math.min(dx?(Math.sign(dx)*half-cue.x)/dx:Infinity,dz?(Math.sign(dz)*end-cue.z)/dz:Infinity);
+ const rail=Math.max(.01,Math.min(dx?(Math.sign(dx)*half-cue.x)/dx:Infinity,dz?(Math.sign(dz)*end-cue.z)/dz:Infinity));
  const narrow=Math.max(0,Math.min(1,1.5-aspect));
  const high=Math.max(0,Math.min(1,(opts.pitch-.32)/.58));
  // Raise the eye and the butt of the cue when playing away from a rail.
@@ -59,7 +130,7 @@ function shaftPose(aspect,cue,opts){
  const {rail,pitch,lens,dist}=cuePose(aspect,cue,{...opts,yaw:-angle});
  const side=spin.x*R*.48,height=spin.y*R*.48;
  const contact=Math.sqrt(R*R-side*side-height*height);
- const slope=Math.min(.35,Math.max(.049,(.051-R-height)/(rail+.03-contact)));
+ const slope=cueSlope(cue,Math.sin(angle),-Math.cos(angle),spin);
  // Keep the tip on screen through the whole backswing at high magnification.
  const limit=.39*dist*lens/(Math.sin(pitch)+.39*lens*Math.cos(pitch));
  const gap=.005+pull*(opts.focus?Math.min(.22,Math.max(.04,limit-contact-.005)):.22);
@@ -230,47 +301,67 @@ function buildScene(renderer,camera){
   mesh(new T.CylinderGeometry(.085,.055,.69,16),walnut,sx*.79,-.455,z);
   mesh(new T.CylinderGeometry(.07,.07,.07,16),gold,sx*.79,-.76,z);
  }
- box(walnut,0,-.109,0,W+.16,.173,L+.16);
- box(gold,0,-.11,0,W+.17,.008,L+.17);
- plane(new T.MeshBasicMaterial({map:surface(1024,2048,baize)}),0,0,0,W,L);
-
- // A rail consists of a bevelled cushion with cut jaws, a wooden cap,
- // brass stringing and a row of ivory sight marks.
- function rail(cx,cz,rotation,len){
-  const axis=V(Math.cos(rotation),0,-Math.sin(rotation));
-  const outward=V(Math.sin(rotation),0,Math.cos(rotation));
-  const at=(along,offset)=>V(cx,0,cz).addScaledVector(axis,along).addScaledVector(outward,offset);
-  function strip(mat,width,offset,y,h,length=len){
-   const p=at(0,offset);
-   box(mat,p.x,y,p.z,length,h,width).rotation.y=rotation;
-  }
-  strip(wood,.086,.073,.005,.075);
-  strip(gold,.004,.046,.043,.003);
-  strip(leather,.009,.114,.037,.012);
-  strip(trim,.024,.024,.016,.034,len-.01);
-  const s=new T.Shape(),u=len/2;
-  s.moveTo(-u+.019,0);s.lineTo(u-.019,0);s.lineTo(u,-.033);s.lineTo(-u,-.033);s.closePath();
-  const cushion=mesh(new T.ExtrudeGeometry(s,{depth:.027,bevelThickness:.003,bevelSize:.003,bevelSegments:2}),rubber,cx,.004,cz);
-  cushion.rotation.order='YXZ';cushion.rotation.y=rotation;cushion.rotation.x=-Math.PI/2;
-  for(const f of [-.25,0,.25]){
-   const p=at(f*len,.078);disc(gold,p.x,.044,p.z,.0065);
-  }
+ // Form an actual opening through the bed and cabinet, so the equator
+ // of a falling ball is occluded by the far lip at an oblique angle.
+ function shape(outline){
+  return new T.Shape(outline.map(p=>new T.Vector2(p.x,-p.z)));
  }
+ function solid(profile,mat,bottom,top){
+  const geom=new T.ExtrudeGeometry(profile,{depth:top-bottom,curveSegments:32,bevelEnabled:false});
+  const obj=mesh(geom,mat,0,bottom,0);
+  obj.rotation.x=-Math.PI/2;
+  return obj;
+ }
+ const bed=shape([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>({x:i*(half+.08),z:j*(end+.08)})));
+ for(const {x,z,r} of holes){
+  const cut=new T.Path();
+  cut.absarc(x,-z,r,0,Math.PI*2,false);
+  bed.holes.push(cut);
+ }
+ solid(bed,walnut,-.195,-.002);
  for(const sign of [-1,1]){
-  rail(0,sign*end,sign===1?0:Math.PI,W-.13);
-  for(const z of [-end/2,end/2])rail(sign*half,z,sign*Math.PI/2,end-.13);
+  box(gold,0,-.11,sign*(end+.08),W+.164,.008,.004);
+  box(gold,sign*(half+.08),-.11,0,.004,.008,L+.164);
  }
- for(const {x,z} of pockets){
-  const r=z ? .068 : .058;
-  box(leather,x+Math.sign(x)*.06,.009,z+Math.sign(z)*.028,.116,.068,z ? .17 : .14);
-  if(z)box(leather,x,.01,z+Math.sign(z)*.083,.165,.066,.067);
-  disc(black,x,.003,z,r);
-  const trimRing=mesh(new T.TorusGeometry(r+.005,.006,8,36,Math.PI),gold,x,.031,z);
-  trimRing.rotation.order='YXZ';trimRing.rotation.y=Math.atan2(-x/half,-Math.sign(z));trimRing.rotation.x=-Math.PI/2;
-  disc(black,x,.021,z,r*.92);
-  for(const side of [-1,1]){
-   const zz=z?z-Math.sign(z)*.048:side*.05;
-   if(!z||side===1)disc(gold,x+Math.sign(x)*.093,.044,zz,.005);
+ const cloth=new T.ShapeGeometry(bed,32);
+ const {position,uv}=cloth.attributes;
+ for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/W,.5+position.getY(i)/L);
+ mesh(cloth,new T.MeshBasicMaterial({map:surface(1024,2048,baize)}),0,0,0).rotation.x=-Math.PI/2;
+ const liner=surface(16,128,(ctx,w,h)=>{
+  const wash=ctx.createLinearGradient(0,0,0,h);
+  for(const [p,c] of [[0,'#1a543e'],[.04,'#0c3528'],[.19,'#110f0d'],[.65,'#040505'],[1,'#010203']])wash.addColorStop(p,c);
+  ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+ });
+ const well=new T.MeshBasicMaterial({map:liner,side:T.BackSide});
+ const thread=new T.LineDashedMaterial({color:0xab825b,dashSize:.003,gapSize:.002});
+ for(const {hole,outline,seam,studs} of irons){
+  const {x,z,r}=hole;
+  // A dark taper and a deep base sit entirely below the cloth.
+  mesh(new T.CylinderGeometry(r,r-.009,.16,64,1,true),well,x,-.08,z);
+  disc(black,x,-.16,z,r);
+  solid(shape(outline),leather,-.033,.043);
+  const stitch=new T.Line(new T.BufferGeometry().setFromPoints(seam.map(p=>V(p.x,.0433,p.z))),thread);
+  stitch.computeLineDistances();scene.add(stitch);
+  for(const stud of studs){
+   disc(walnut,stud.x,.0432,stud.z,.0058);
+   disc(gold,stud.x,.0435,stud.z,.0044);
+  }
+ }
+ for(const {outline,pos,rotation,len} of cushions){
+  function strip(mat,from,to,y,h){
+   const p=pos(0,(from+to)/2);
+   box(mat,p.x,y,p.z,len,h,to-from).rotation.y=rotation;
+  }
+  strip(wood,lip,railWidth,.005,.075);
+  strip(gold,.046,.048,.0429,.001);
+  strip(walnut,.111,railWidth,.0429,.001);
+  // Fixed nose height, continuous curved ends and the felt wrapped behind
+  // both jaws. Keep all profile samples exactly on the collision boundary.
+  const pad=solid(shape(outline),rubber,.0002,.034);
+  pad.name='Cushion';
+  strip(trim,lip-.003,lip,.035,.002);
+  for(const f of [-.25,0,.25]){
+   const p=pos(f*len,.078);disc(gold,p.x,.043,p.z,.005);
   }
  }
  const baulkArea=mesh(new T.CircleGeometry(D,48,Math.PI,Math.PI),
@@ -286,7 +377,7 @@ function buildScene(renderer,camera){
  lamps.mapping=T.EquirectangularReflectionMapping;
  const sphere=new T.SphereGeometry(R,32,24);
  const materials=Object.fromEntries(Object.entries(colours).map(([name,value])=>[name,phong(value,{specular:0x777777,shininess:115,envMap:lamps,reflectivity:.56,combine:T.AddOperation})]));
- const balls=[],shadows=[];
+ const balls=[],shadows=[],falling=[];
  function addBall(b){
   balls.push(mesh(sphere,materials[b.colour],b.x,R,b.z));
   const blob=plane(shade,b.x,.001,b.z,R*3.4,R*3.4);
@@ -310,39 +401,44 @@ function buildScene(renderer,camera){
  const stripe=surface(32,2,ctx=>{ctx.fillStyle='white';ctx.fillRect(0,0,21,2);});
  stripe.wrapS=T.RepeatWrapping;
  const cameraAxis=V(0,0,0);
- function trail(color,width){
+ function trail(color,width,texture=stripe){
   const geom=new T.BufferGeometry(),indices=[];
   const xyz=new T.BufferAttribute(new Float32Array(24*3),3);
   const uv=new T.BufferAttribute(new Float32Array(24*2),2);
   geom.setAttribute('position',xyz);geom.setAttribute('uv',uv);
   for(let i=0;i<22;i+=2)indices.push(i,i+1,i+2,i+1,i+3,i+2);
   geom.setIndex(indices);
-  const mat=new T.MeshBasicMaterial({map:stripe,color,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide});
+  const mat=new T.MeshBasicMaterial({map:texture,color,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide});
   const ribbon=mesh(geom,mat,0,0,0,guide);ribbon.frustumCulled=false;
-  return (points,height,ink=color)=>{
+  const soft=texture!==stripe;
+  if(soft)ribbon.name='Object prediction';
+  return (points,height,ink=color,angle=0)=>{
    ribbon.visible=points.length>1;
    if(!ribbon.visible)return;
    mat.color.setHex(ink);
    const length=points.length;
+   const span=Math.hypot(points[0].x-points.at(-1).x,points[0].z-points.at(-1).z)||1;
    let pixels=0,previous;
    for(let i=0;i<length;i++){
     const a=points[Math.max(0,i-1)],b=points[Math.min(length-1,i+1)];
     const p=V(points[i].x,R,points[i].z),sight=camera.position.clone().sub(p);
     const depth=sight.dot(cameraAxis);
     const offset=V(b.x-a.x,0,b.z-a.z).cross(sight).normalize()
-     .multiplyScalar(width*depth/(camera.projectionMatrix.elements[5]*height));
+     .multiplyScalar(width*depth/(camera.projectionMatrix.elements[5]*height)+spread(points[0],p,angle));
     const s=p.clone().project(camera);
     if(i)pixels+=Math.hypot((s.x-previous.x)*camera.aspect,s.y-previous.y)*height/2;
     previous=s;
     xyz.setXYZ(i*2,p.x-offset.x,p.y-offset.y,p.z-offset.z);
     xyz.setXYZ(i*2+1,p.x+offset.x,p.y+offset.y,p.z+offset.z);
-    uv.setXY(i*2,pixels/12,0);uv.setXY(i*2+1,pixels/12,1);
+    const u=soft?Math.hypot(p.x-points[0].x,p.z-points[0].z)/span:pixels/12;
+    uv.setXY(i*2,u,0);uv.setXY(i*2+1,u,1);
    }
    xyz.needsUpdate=uv.needsUpdate=true;
    geom.setDrawRange(0,6*(length-1));
   };
  }
- const aimPath=trail(white,1.9),objectPath=trail(0xffdf7f,2),cuePath=trail(0x92e4ff,1.9);
+ const aimPath=trail(white,1.9),cuePath=trail(0x92e4ff,1.9);
+ const objectPath=trail(0xffdf7f,beamWidth,surface(64,128,softBeam));
  const beyond=new T.Line(new T.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,0)]),
   new T.LineBasicMaterial({color:white,transparent:true,opacity:.5,depthWrite:false}));
  beyond.frustumCulled=false;guide.add(beyond);
@@ -355,9 +451,24 @@ function buildScene(renderer,camera){
   while(balls.length<frame.balls.length)addBall(frame.balls[balls.length]);
   balls.forEach((o,i)=>{
    const b=frame.balls[i];
-   o.visible=shadows[i].visible=!!b?.alive;
+   const drop=frame.shot?.drops?.[i];
+   o.visible=!!(b?.alive||drop);
+   shadows[i].visible=!!b?.alive;
    if(!o.visible)return;
-   o.position.set(b.x,R,b.z);
+   if(drop){
+    const p=sinkingBall(drop);
+    o.position.set(p.x,p.y,p.z);
+    const light=Math.max(0,1-(drop.time/.145)**2);
+    const original=materials[b.colour];
+    falling[i]??=original.clone();
+    o.material=falling[i];
+    o.material.color.copy(original.color).multiplyScalar(light);
+    o.material.specular.copy(original.specular).multiplyScalar(light);
+    o.material.reflectivity=original.reflectivity*light;
+   }else{
+    o.material=materials[b.colour];
+    o.position.set(b.x,R,b.z);
+   }
    shadows[i].position.set(b.x+.003,.001,b.z+.003);
   });
   const a=frame.balls[0];
@@ -368,8 +479,8 @@ function buildScene(renderer,camera){
    const p=shotGuide(frame,opts),ink=!p.ball||legalTarget(frame,p.ball)?white:warning;
    const height=renderer.domElement?.clientHeight||480;
    camera.getWorldDirection(cameraAxis).negate();
-   aimPath([a,p.stop||p],height,ink);
-   objectPath(p.objectPath,height);cuePath(p.cuePath,height);
+   aimPath(p.entryPath||[a,p.stop||p],height,ink);
+   objectPath(p.objectPath,height,undefined,p.uncertainty);cuePath(p.cuePath,height);
    beyond.visible=!!p.stop;
    if(p.stop){
     const pos=beyond.geometry.attributes.position;
@@ -454,8 +565,8 @@ function flatView(ctx,frame,opts,project,width,height){
     if(fill){ctx.fillStyle=fill;ctx.fill();}
     if(edge){ctx.strokeStyle=edge;ctx.lineWidth=1.3;ctx.stroke();}
   }
-  const arc=(x,z,r,length=2*Math.PI)=>Array.from({length:33},(_,i)=>
-    point(x+r*Math.cos(i*length/32),z+r*Math.sin(i*length/32)));
+  const projectPath=(points,y=0)=>points.map(p=>point(p.x,p.z,y));
+  const arc=(x,z,r,length=2*Math.PI,y=0)=>projectPath(arcPoints(x,z,r,0,length,32),y);
   const rim=(d,y=0)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>point(i*(X+d),j*(Z+d),y));
   const centre=opts.focus?{x:width/2,y:height*.6}:point(0,0);
   const radius=opts.focus?Math.max(width,height):Math.max(1,...rim(0).map(p=>Math.hypot(p.x-centre.x,p.y-centre.y)));
@@ -466,36 +577,77 @@ function flatView(ctx,frame,opts,project,width,height){
   ctx.fillStyle=light('#38413b','#0e1716');ctx.fillRect(0,0,width,height);
   const wood=ctx.createLinearGradient(0,0,width,height);
   ['#361c15','#985936','#4b2319','#834125','#2d140d'].forEach((colour,i)=>wood.addColorStop(i/4,colour));
-  const edge=rim(.13,.027),base=rim(.13,-.11);
+  const edge=rim(.08,.001),base=rim(.08,-.13);
   ctx.shadowBlur=18;ctx.shadowColor='#000b';path(base,'#1b100d');ctx.shadowBlur=0;
   for(let i=0;i<4;i++){
     const j=(i+1)%4;
     path([edge[i],edge[j],base[j],base[i]],i%2?'#3b1b10':'#532b1b','#21150e');
   }
-  path(edge,wood,'#c68653');
-  path(rim(.113,.027),wood,'#cc996655');
-  path(rim(.055,.027),'#084535','#e7ba75');
-  path(rim(.039,.02),'#116647','#286f4c');
-  path(rim(0),light('#219360','#086140'),'#073e30',2);
+  path(edge,light('#219360','#086140'));
+  for(const {hole,outline,seam,studs} of irons){
+    const {x,z,r}=hole;
+    const opening=arc(x,z,r);
+    path(opening,'#070909','#0b382c',1.5);
+    ctx.save();ctx.clip();
+    path(arc(x,z,r*.95,Math.PI*2,-.01),'#020304');
+    ctx.restore();
+    path(projectPath(outline,.043),'#392419','#28140e',.7);
+    path(projectPath(seam,.0433),null,'#b5865c',.7);
+    for(const stud of studs)path(arc(stud.x,stud.z,.0044,Math.PI*2,.0435),'#d7ad64');
+  }
+  for(const {outline,pos,len} of cushions){
+    const side=len/2;
+    const plank=[pos(-side,lip),pos(side,lip),pos(side,railWidth),pos(-side,railWidth)];
+    path(projectPath(plank,.0425),wood,'#471c0b',.8);
+    path(projectPath([pos(-side,.047),pos(side,.047)],.043),null,'#ca9459',.8);
+    for(const f of [-.25,0,.25]){
+      const p=pos(f*len,.078);path(arc(p.x,p.z,.005,Math.PI*2,.043),'#d7ad64');
+    }
+    const upper=projectPath(outline,.034),lower=projectPath(outline);
+    for(let i=1;i<upper.length;i++)path([lower[i-1],lower[i],upper[i],upper[i-1]],'#085137');
+    path(upper,'#106948','#0a563a',.6);
+  }
   const chalk='#fffee68c';
   path([point(-X,BAULK),point(X,BAULK)],null,chalk);
   path(arc(0,BAULK,D,Math.PI),opts.placing?'#fff39b35':null,opts.placing?'#ffeb9a':chalk,opts.placing?2:1);
   for(const z of [0,-L/4,-Z+.324]){
     const p=point(0,z);if(p.depth>0)disk(p.x,p.y,1.3,chalk);
   }
-  for(const {x,z} of pockets){
-    path(arc(x,z,.087),'#77543b','#e6bb7c');
-    path(arc(x,z,.076),'#261811','#402921');
-    path(arc(x,z,.067),'#060c0a','#0d0f09');
-  }
-  const sphere=(x,z)=>{
-    const p=point(x,z,R);
+  const sphere=(x,z,y=R)=>{
+    const p=point(x,z,y);
     return {...p,r:Math.max(1.6,p.radius)};
   };
-  const balls=frame.balls.filter(b=>b.alive).map(b=>({...sphere(b.x,b.z),b}))
+  // Nested translucent silhouettes reproduce the feathered texture on
+  // Canvas. No centre stroke is drawn through the uncertainty band.
+  function prediction(points,angle){
+    if(points.length<2)return;
+    const path2D=projectPath(points,R);
+    const a=path2D[0],b=path2D.at(-1),length=Math.hypot(b.x-a.x,b.y-a.y);
+    if(length<.1||a.depth<.018)return;
+    const normalX=(a.y-b.y)/length,normalY=(b.x-a.x)/length;
+    const widths=points.map((p,i)=>beamWidth/2+spread(points[0],p,angle)*path2D[i].radius/R);
+    const side=f=>path2D.map((p,i)=>({
+      ...p,x:p.x+normalX*f*widths[i],y:p.y+normalY*f*widths[i]
+    }));
+    const fade=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+    fade.addColorStop(0,'#ffdf7f');fade.addColorStop(.42,'#ffdf7f8a');fade.addColorStop(1,'#ffdf7f00');
+    ctx.save();
+    for(let i=12;i>0;i--){
+      const prev=feather(i/12),next=feather((i-1)/12);
+      ctx.globalAlpha=(next-prev)/(1.08-prev);
+      path([...side(i/12),...side(-i/12).reverse()],fade);
+    }
+    ctx.restore();
+  }
+  const balls=frame.balls.filter(b=>b.alive||frame.shot?.drops?.[b.id]).map(b=>{
+    const drop=frame.shot?.drops?.[b.id];
+    if(!drop)return {...sphere(b.x,b.z),b};
+    const p=sinkingBall(drop);
+    return {...sphere(p.x,p.z,p.y),b,fall:p};
+  })
     .filter(p=>p.depth>0&&p.x>=-p.r&&p.y>=-p.r&&p.x<=width+p.r&&p.y<=height+p.r)
     .sort((a,b)=>a.y-b.y);
-  for(const {b} of balls)path(arc(b.x+.006,b.z+.003,R*1.14),'#00120f62');
+  for(const {b} of balls)if(b.alive)path(arc(b.x+.006,b.z+.003,R*1.14),'#00120f62');
   const cue=frame.balls[0];
   const aiming=cue.alive&&!opts.hideCue&&!frame.rolling&&!frame.over&&!opts.placing;
   if(aiming){
@@ -503,14 +655,23 @@ function flatView(ctx,frame,opts,project,width,height){
     const ink=!hit.ball||legalTarget(frame,hit.ball)?'#fffbe9f2':'#ff9679';
     const line=(pathPoints,color)=>path(pathPoints.map(p=>point(p.x,p.z,R)),null,color,1.9);
     ctx.setLineDash([8,4]);
-    line([cue,hit.stop||hit],ink);
-    line(hit.objectPath,'#ffdf7f');line(hit.cuePath,'#92e4ff');
+    line(hit.entryPath||[cue,hit.stop||hit],ink);
+    line(hit.cuePath,'#92e4ff');
     ctx.setLineDash([]);
+    prediction(hit.objectPath,hit.uncertainty);
     if(hit.stop)path([point(hit.stop.x,hit.stop.z,R),ghost],null,'#ffffff80');
     disk(ghost.x,ghost.y,ghost.r,'#fff3',ink);
   }
   const palette={white:'#fffbeb',black:'#22252b',red:'#f41b34',blue:'#148bff',green:'#26ce64',pink:'#ff84ac',yellow:'#ffd62a',brown:'#ab5426'};
-  for(const {x,y,r,b} of balls){
+  for(const {x,y,r,b,fall} of balls){
+    if(fall){
+      ctx.save();
+      if(fall.y<0){
+        const {x,z,r}=fall.hole;
+        path(arc(x,z,r),'#040607');ctx.clip();
+        ctx.globalAlpha=Math.max(0,1+fall.y/(2*R));
+      }
+    }
     const glow=ctx.createRadialGradient(x-.32*r,y-.38*r,.03*r,x,y,r);
     glow.addColorStop(0,b.colour==='white'?'#fff':'#fff9e6');
     glow.addColorStop(.21,palette[b.colour]);
@@ -518,6 +679,7 @@ function flatView(ctx,frame,opts,project,width,height){
     glow.addColorStop(1,b.colour==='white'?'#a89774':'#0a080b');
     disk(x,y,r,glow);
     disk(x-.32*r,y-.38*r,.135*r,'#ffffffcd');
+    if(fall)ctx.restore();
     if(opts.placing&&b===cue)disk(x,y,r+3,null,'#ffec9f');
   }
   if(aiming){
