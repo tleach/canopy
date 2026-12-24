@@ -59,6 +59,49 @@ test('cue view keeps the white and aim line centred at every bearing',()=>{
   }
 });
 
+test('the close camera keeps the white low and visible at every cushion, zoom and angle',()=>{
+  const {camera,update,point}=tableCamera(),frame=createFrame(),cue=frame.balls[0];
+  for(const [w,h] of viewports)for(const pitch of [.1,.32,.6,.9])for(const zoom of [.8,1,1.65]){
+    for(const angle of [0,Math.PI/2,Math.PI,3*Math.PI/2,Math.PI*.73]){
+      const dx=Math.sin(angle),dz=-Math.cos(angle);
+      for(const inset of [R,.06,.12,.6]){
+        cue.x=-Math.sign(dx)*(W/2-inset);cue.z=-Math.sign(dz)*(L/2-inset);
+        const focus={x:cue.x+.6*dx,z:cue.z+.6*dz};
+        update(w,h,frame,{...opts,yaw:-angle,angle,pitch,zoom,focus});
+        const centre=new T.Vector3(cue.x,R,cue.z),p=centre.clone().project(camera);
+        const ballSize=camera.projectionMatrix.elements[5]*R/centre.distanceTo(camera.position);
+        assert.ok(Math.abs(p.x)<1e-8&&Math.abs(p.y+.44)<1e-8);
+        assert.ok(point(.5,.72).distanceTo(centre)<1e-8);
+        if(zoom===1&&pitch===.32)assert.ok(ballSize>=.079&&ballSize<=.093);
+        const far=new T.Vector3(cue.x+4*dx,R,cue.z+4*dz).project(camera);
+        assert.ok(far.y<.92&&far.y>p.y);
+        assert.ok(Math.abs(far.x)<1e-8);
+      }
+    }
+  }
+});
+
+test('the shot view stays anchored during impact and eases onto the standard table projection',()=>{
+  const {camera,update}=tableCamera(),frame=createFrame();
+  const origin={...frame.balls[0]},table={yaw:1.55,pitch:.94};
+  const config={...opts,yaw:3*Math.PI,angle:-3*Math.PI,pitch:.35,focus:true,origin,table};
+  for(const [w,h] of viewports){
+    update(w,h,frame,config);
+    const eye=camera.position.clone();
+    frame.balls[0].x+=.02;
+    update(w,h,frame,config);
+    assert.ok(camera.position.distanceTo(eye)<1e-9);
+    for(let i=1;i<=80;i++){
+      const before=camera.position.clone();
+      update(w,h,frame,{...config,overview:i/80});
+      assert.ok(camera.position.distanceTo(before)<.65);
+    }
+    const p=new T.Vector3(.5,R,1).project(camera);
+    update(w,h,frame,{...opts,...table});
+    assert.ok(p.distanceTo(new T.Vector3(.5,R,1).project(camera))<1e-9);
+  }
+});
+
 // Check the real paint paths without a GPU, browser or image comparison.
 function drawingContext(){
   const stats={arcs:[],dashes:[],transforms:[],gradients:0};
@@ -98,6 +141,13 @@ test('Canvas fallback sizes for DPR, renders the cue and balls and suppresses gu
     const x=(p.x+1)/2,y=(1-p.y)/2;
     assert.ok(ctx.stats.arcs.some(([u,v])=>Math.hypot(u-x*canvas.clientWidth,v-y*canvas.clientHeight)<1e-7));
     assert.ok(view.point(x,y).distanceTo(new T.Vector3(cue.x,R,cue.z))<1e-7);
+    const low={...opts,pitch:.32,yaw:0,angle:0,focus:true,spin:{x:.5,y:-.5},pull:1,power:4};
+    const turn=createFrame(15);
+    turn.balls[0].z=-1.42; // Most of the table is now behind the eye.
+    for(const pitch of [.1,.32,.9])for(const zoom of [.8,1.65]){
+      view.render(turn,{...low,pitch,zoom});
+      assert.ok(view.point(.5,.72).distanceTo(new T.Vector3(turn.balls[0].x,R,-1.42))<1e-7);
+    }
     canvas.clientWidth=830;canvas.clientHeight=390;
     view.render(frame,{...opts,yaw:Math.PI/2,placing:true});
     assert.equal(ctx.stats.transforms.length,2);
@@ -130,7 +180,7 @@ test('Three.js scene tracks the moving balls, both racks, cue, aim guides and po
     world.updateMatrixWorld(true);
     world.traverse(o=>{
       assert.ok(o.matrixWorld.elements.every(Number.isFinite));
-      if(o.isLine)for(const attr of Object.values(o.geometry.attributes))assert.ok(attr.array.every(Number.isFinite));
+      if(o.isLine||o.parent?.isGroup)for(const attr of Object.values(o.geometry.attributes))assert.ok(attr.array.every(Number.isFinite));
     });
   }},camera);
   const check=(frame,settings=opts)=>{
@@ -154,6 +204,33 @@ test('Three.js scene tracks the moving balls, both racks, cue, aim guides and po
   const start=cue.position.clone();
   check(frame,{...opts,pull:1});
   assert.ok(cue.position.distanceTo(start)>.1);
+  const close={...opts,focus:true,yaw:0,angle:0,pitch:.32};
+  const white=frame.balls[0];
+  const side=white.x,marker=guide.children.find(c=>c.geometry.type==='CircleGeometry');
+  assert.equal(marker.visible,false);
+  check(frame,{...close,spin:{x:.8,y:.6}});
+  assert.ok(cue.position.x>side&&cue.position.y>R);
+  assert.ok(marker.visible&&marker.position.x>side&&marker.position.y>R);
+  assert.ok(Math.abs(marker.position.distanceTo(new T.Vector3(side,R,white.z))-R)<1e-8);
+  check(frame,{...close,spin:{x:-.8,y:-.6}});
+  assert.ok(cue.position.x<side&&cue.position.y<R);
+  const cut=createFrame();cut.balls[0].x=.026;cut.balls[0].z=.45;
+  check(cut,close);
+  const trails=guide.children.filter(c=>c.geometry.type==='BufferGeometry'&&c.isMesh);
+  assert.equal(trails.length,3);
+  assert.ok(trails.every(t=>t.visible&&t.geometry.drawRange.count>=6));
+  check(frame,{...close,power:1});
+  assert.equal(trails.filter(t=>t.visible).length,1);
+  assert.ok(guide.children.find(c=>c.isLine).visible);
+  for(const rail of [R,.1,.26,1])for(const pitch of [.10,.32,.9]){
+    const around=createFrame();
+    around.balls[0].z=L/2-rail;
+    check(around,{...close,pull:1,pitch,zoom:1.65,spin:{x:0,y:-1}});
+    const tip=cue.position.clone().project(camera);
+    const shaft=cue.localToWorld(new T.Vector3(0,0,.03)).project(camera);
+    assert.ok(tip.y>-.95&&tip.y<-.4&&Math.abs(tip.x)<1e-8);
+    assert.ok(shaft.y<tip.y);
+  }
   engine.shoot(frame,-.08,-2.21,4);
   engine.step(frame,.17);
   check(frame);

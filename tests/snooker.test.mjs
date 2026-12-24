@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createFrame,validFrame,shoot,step,predict,legalTarget,placeCue,W,L,R,BAULK,D,pockets
+  createFrame,validFrame,shoot,step,predict,guides,legalTarget,placeCue,W,L,R,BAULK,D,pockets
 } from '../dist/snooker-engine.js';
 
 function finish(state){
@@ -196,4 +196,129 @@ test('a tied finish respots black for a decider, with seven-point fouls',()=>{
   assert.equal(finish(s).penalty,7);
   assert.ok(s.over);
   assert.deepEqual(s.scores,[34,27]);
+});
+
+function practice(){
+  const s=createFrame();
+  for(const ball of s.balls)ball.alive=ball.id===0||ball.id===7;
+  Object.assign(s.balls[0],{x:0,z:.6});
+  Object.assign(s.balls[7],{x:0,z:.25});
+  return s;
+}
+
+test('white follows, draws or stuns after impact according to spin remaining at contact',()=>{
+  for(const y of [-1,-.2,0,1]){
+    const s=practice(),spin={x:0,y},before=structuredClone(s);
+    const guide=guides(s,0,-1,2.4,spin);
+    assert.deepEqual(s,before,'preview must leave the table untouched');
+    assert.ok(guide.reachable);
+    assert.equal(guide.stop,null);
+    assert.equal(guide.ball,s.balls[7]);
+    assert.deepEqual(guide.cuePath[0],{x:guide.x,z:guide.z});
+    assert.deepEqual(guide.objectPath[0],{x:0,z:.25});
+    assert.ok(guide.objectPath.at(-1).z<-.1);
+    shoot(s,0,-1,2.4,spin);
+    step(s,.95);
+    assert.equal(s.shot.first,7);
+    for(const z of [s.balls[0].z,guide.cuePath.at(-1).z]){
+      if(y===-1)assert.ok(z>guide.z+.25,'draws back');
+      if(y===-.2)assert.ok(Math.abs(z-guide.z)<.002,'stuns the white');
+      if(y===0)assert.ok(z<guide.z&&z>guide.z-.12,'starts rolling over the cloth');
+      if(y===1)assert.ok(z<guide.z-.25,'follows the red');
+    }
+    finish(s);
+  }
+});
+
+test('sidespin decays, reverses direction off a rail and throws a struck ball',()=>{
+  for(const x of [-1,0,1]){
+    const s=practice(),spin={x,y:0};
+    const white=s.balls[0];
+    Object.assign(white,{x:.58,z:.6});
+    const guide=guides(s,1,0,1.8,spin);
+    assert.ok(!guide.ball&&guide.reachable);
+    assert.equal(guide.objectPath.length,0);
+    assert.equal(guide.cuePath[0].x,W/2-R);
+    const sounds=[];
+    shoot(s,1,0,1.8,spin);
+    const initial=Math.abs(s.shot.spin.side);
+    step(s,.1);
+    assert.equal(white.z,.6,'no sideways drift before impact');
+    if(x)assert.ok(Math.abs(s.shot.spin.side)<initial);
+    step(s,.3,(type,speed)=>sounds.push({type,speed}));
+    assert.ok(white.vx<0);
+    assert.equal(sounds.length,1);
+    assert.equal(sounds[0].type,'rail');
+    assert.ok(sounds[0].speed>.08);
+    for(const z of [white.z,guide.cuePath.at(-1).z]){
+      if(x)assert.ok((z-.6)*x>.06);
+      else assert.equal(z,.6);
+    }
+    assert.deepEqual(finish(s).cushions,[0]);
+    const front=practice();
+    const cut=guides(front,0,-1,2.5,spin);
+    shoot(front,0,-1,2.5,spin);
+    step(front,.3);
+    for(const offset of [front.balls[7].x,cut.objectPath.at(-1).x]){
+      if(x)assert.ok(offset*x<0,'opposite throw on red');
+      else assert.equal(offset,0);
+    }
+  }
+});
+
+test('guide ends at a weak shot’s actual stop and clips at the next ball or pocket',()=>{
+  const s=practice();
+  const weak=guides(s,0,-1,.25);
+  assert.ok(!weak.reachable&&weak.stop);
+  assert.deepEqual(weak.cuePath,[]);
+  assert.deepEqual(weak.objectPath,[]);
+  assert.ok(weak.stop.z>weak.z);
+  const stopped=structuredClone(s);
+  shoot(stopped,0,-1,.25);finish(stopped);
+  assert.deepEqual(weak.stop,{x:stopped.balls[0].x,z:stopped.balls[0].z});
+  Object.assign(s.balls[8],{alive:true,x:0,z:0});
+  assert.ok(Math.abs(guides(s,0,-1,3).objectPath.at(-1).z-2*R)<1e-8);
+  Object.assign(s.balls[0],{x:.64,z:0});
+  Object.assign(s.balls[7],{x:.76,z:0});
+  const pocket=guides(s,1,0,.68);
+  assert.ok(pocket.objectPath.at(-1).x<W/2);
+  const sounds=[];
+  shoot(s,1,0,.68);
+  step(s,30,(type,speed)=>{assert.ok(speed>.08);sounds.push(type);});
+  assert.deepEqual(sounds,['ball','pocket']);
+  assert.deepEqual(s.lastShot.cushions,[]);
+  assert.deepEqual(s.lastShot.potted,[7]);
+});
+
+test('rolling saves retain angular velocity, support older shots and reject broken spin',()=>{
+  const s=practice();
+  assert.ok(!shoot(s,0,-1,3,{x:NaN,y:0}));
+  assert.ok(shoot(s,0,-1,3,{x:.6,y:-.8}));
+  step(s,.06);
+  const copy=JSON.parse(JSON.stringify(s)),old=structuredClone(copy),invalid=structuredClone(copy);
+  assert.ok(validFrame(copy));
+  invalid.shot.spin.z=Infinity;
+  assert.ok(!validFrame(invalid));
+  invalid.shot.spin.z=0;
+  invalid.shot.cushions=[999];
+  assert.ok(!validFrame(invalid));
+  delete old.shot.spin;delete old.shot.cushions;
+  assert.ok(validFrame(old));
+  finish(old);
+  for(let n=0;s.rolling&&n<1200;n++)step(s,1/60);
+  finish(copy);
+  assert.deepEqual(s,copy);
+  assert.ok(validFrame(s));
+});
+
+test('running side off a glancing cushion can add speed without invalidating the save',()=>{
+  const s=practice();
+  Object.assign(s.balls[0],{x:W/2-R-.001,z:.6});
+  shoot(s,.25,.968,5.5,{x:1,y:0});
+  step(s,.01);
+  const {vx,vz}=s.balls[0];
+  assert.ok(Math.hypot(vx,vz)>5.5);
+  assert.ok(validFrame(s));
+  assert.deepEqual(s.shot.cushions,[0]);
+  finish(s);
 });

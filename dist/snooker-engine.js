@@ -2,6 +2,10 @@
 export const W=1.778,L=3.569,R=.02625,BAULK=L/2-.737,D=.292;
 const halfW=W/2,halfL=L/2,railX=halfW-R,railZ=halfL-R;
 const diameter=2*R,diameter2=diameter**2;
+const maxStrike=5.5,tipGain=1.2;
+// A glancing cushion can convert spin to speed. Bound the total energy of a
+// full strike, including the rotational term Iω² where I = 2/5 mR².
+const maxSpeed=maxStrike*Math.sqrt(1+.4*tipGain**2);
 const colours=['yellow','green','brown','blue','pink','black'];
 const value={white:0,red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7};
 const spots={
@@ -43,10 +47,14 @@ export function validFrame(state){
   const idOk=i=>Number.isInteger(i)&&i>=0&&i<state.balls.length;
   if(state.rolling&&(!state.shot||!Array.isArray(state.shot.potted)||
      !state.shot.potted.every(idOk)||!(state.shot.first===null||idOk(state.shot.first))))return false;
+  // Earlier saved shots have neither angular motion nor recorded rebounds.
+  const spin=state.shot?.spin,rails=state.shot?.cushions;
+  if(spin!==undefined&&(!spin||![spin.x,spin.z,spin.side].every(n=>Number.isFinite(n)&&Math.abs(n)<=8)))return false;
+  if(rails!==undefined&&(!Array.isArray(rails)||!rails.every(idOk)||new Set(rails).size!==rails.length))return false;
   return state.balls.every((b,i)=>b&&b.id===i&&typeof b.alive==='boolean'&&
     b.colour===(i===0?'white':colours[i-1]||'red')&&
     [b.x,b.z,b.vx,b.vz].every(Number.isFinite)&&Math.abs(b.x)<=halfW&&Math.abs(b.z)<=halfL&&
-    Math.hypot(b.vx,b.vz)<=5.501&&(state.rolling||(!b.vx&&!b.vz)));
+    Math.hypot(b.vx,b.vz)<=maxSpeed&&(state.rolling||(!b.vx&&!b.vz)));
 }
 
 export function legalTarget(state,ball){
@@ -95,6 +103,13 @@ function respot(state,ball){
   }
 }
 
+function contactDistance(origin,dx,dz,b){
+  const x=b.x-origin.x,z=b.z-origin.z;
+  const ahead=dx*x+dz*z,side=dz*x-dx*z;
+  if(ahead<=0||side*side>diameter2)return Infinity;
+  return Math.max(0,ahead-Math.sqrt(diameter2-side*side));
+}
+
 // Straight-line aiming aid, with the cue centre one diameter from the
 // contacted ball. The prediction deliberately stops at the first cushion.
 export function predict(state,dx,dz){
@@ -108,21 +123,25 @@ export function predict(state,dx,dz){
   let ball=null;
   for(const b of state.balls){
     if(!b.alive||b===cue)continue;
-    const x=b.x-cue.x,z=b.z-cue.z;
-    const ahead=dx*x+dz*z,side=dz*x-dx*z;
-    if(ahead<=0||side*side>diameter2)continue;
-    const hit=Math.max(0,ahead-Math.sqrt(diameter2-side*side));
+    const hit=contactDistance(cue,dx,dz,b);
     if(hit<t){t=hit;ball=b;}
   }
   return {x:cue.x+dx*t,z:cue.z+dz*t,ball};
 }
 
-export function shoot(state,dx,dz,speed){
+export function shoot(state,dx,dz,speed,spin={x:0,y:0}){
   const cue=state.balls[0],len=Math.hypot(dx,dz);
   if(state.over||state.rolling||!cue.alive||!len||!Number.isFinite(len)||!Number.isFinite(speed)||speed<=0)return false;
-  const v=Math.max(.2,Math.min(5.5,speed));
+  const v=Math.max(.2,Math.min(maxStrike,speed));
+  if(!Number.isFinite(spin?.x)||!Number.isFinite(spin?.y))return false;
   cue.vx=dx/len*v;cue.vz=dz/len*v;
-  state.shot={first:null,potted:[]};
+  // Cue tip offset is limited to 48% of the radius. The moment of inertia
+  // of a solid sphere gives Rω = 5/2 × offset × speed. Store its horizontal
+  // rotation as the velocity that would give pure rolling (metres/second).
+  const gain=tipGain/Math.max(1,Math.hypot(spin.x,spin.y));
+  state.shot={first:null,potted:[],cushions:[],spin:{
+    x:cue.vx*(spin.y*gain),z:cue.vz*(spin.y*gain),side:v*(spin.x*gain)
+  }};
   state.rolling=true;state.inHand=false;state.carry=0;state.message='';
   return true;
 }
@@ -140,6 +159,7 @@ function resolve(state){
   const foul=wrongFirst||wrongPot||scratch;
   const penalty=foul?Math.max(4,value[on]||0,value[first?.colour]||0,...pots.map(b=>value[b.colour])):0;
   const points=foul?0:pots.reduce((n,b)=>n+value[b.colour],0);
+  delete shot.spin;
   state.lastShot={...shot,points,penalty,player};
   state.shot=null;state.rolling=false;state.carry=0;
 
@@ -183,34 +203,85 @@ function resolve(state){
 // Integrate in fixed increments, limiting travel per tick to less than
 // half a ball diameter even for a maximum-power break.
 const tick=1/480;
-function advance(state,b){
+// The cloth pulls a sliding white towards rolling. An impulse alters its
+// rotation 5/2 times as fast as its linear speed. After contact the remaining
+// rotation can accelerate it forwards (follow), backwards (draw) or around a cut.
+function cloth(b,spin){
+  const dx=spin.x-b.vx,dz=spin.z-b.vz;
+  const slip=Math.sqrt(dx*dx+dz*dz);
+  const fraction=slip?Math.min(1/3.5,1.45*tick/slip):0;
+  b.vx+=dx*fraction;b.vz+=dz*fraction;
+  spin.x-=2.5*dx*fraction;spin.z-=2.5*dz*fraction;
+  spin.side-=Math.sign(spin.side)*Math.min(Math.abs(spin.side),.52*tick);
+  const rolling=slip<=3.5*1.45*tick;
+  const speed=Math.sqrt(b.vx*b.vx+b.vz*b.vz);
+  const next=speed-tick*((rolling ? .18 : 0)+.25*speed+.105*speed**2);
+  if(rolling&&next<.012){b.vx=b.vz=spin.x=spin.z=0;return;}
+  const drag=speed?next/speed:1;
+  b.vx*=drag;b.vz*=drag;
+  spin.x*=drag;spin.z*=drag;
+}
+
+// Cushion tangent points right as viewed along the outward normal (nx,nz).
+// Side changes the exit angle even on a square hit. Bound friction by the
+// normal impulse so a glancing blow cannot impart a large sideways kick.
+function rebound(state,b,nx,nz,sound){
+  const normal=b.vx*nx+b.vz*nz;
+  if(normal<=0)return false;
+  const tangent=b.vz*nx-b.vx*nz;
+  const spin=b.id===0&&state.shot.spin;
+  let friction=-.016*tangent;
+  if(spin){
+    const limit=.28*normal;
+    friction=Math.max(-limit,Math.min(limit,(spin.side-tangent)/3.5));
+    spin.side-=2.5*friction;
+    const into=spin.x*nx+spin.z*nz;
+    spin.x-=1.25*into*nx;spin.z-=1.25*into*nz;
+  }
+  b.vx-=1.79*normal*nx+friction*nz;
+  b.vz-=1.79*normal*nz-friction*nx;
+  const cushions=state.shot.cushions??=[];
+  if(!cushions.includes(b.id))cushions.push(b.id);
+  if(normal>.08)sound?.('rail',normal);
+  return true;
+}
+
+function advance(state,b,sound){
   b.x+=tick*b.vx;b.z+=tick*b.vz;
   const edge=halfW-Math.abs(b.x),end=halfL-Math.abs(b.z);
   // Corner mouths are wider along their diagonal than the middle pockets.
   if(edge<.07&&(edge**2+end**2<=.065**2||edge**2+b.z**2<=.055**2)){
+    const speed=Math.hypot(b.vx,b.vz);
     b.alive=false;b.vx=0;b.vz=0;
     state.shot.potted.push(b.id);
-    return;
+    if(speed>.08)sound?.('pocket',speed);
+    return true;
   }
+  let bounced=false;
   if(Math.abs(b.x)>railX){
-    if(b.vx*b.x>0){b.vx*=-.79;b.vz*=.984;}
+    bounced=rebound(state,b,Math.sign(b.x),0,sound);
     b.x=Math.sign(b.x)*railX;
   }
   if(Math.abs(b.z)>railZ){
-    if(b.vz*b.z>0){b.vz*=-.79;b.vx*=.984;}
+    bounced=rebound(state,b,0,Math.sign(b.z),sound)||bounced;
     b.z=Math.sign(b.z)*railZ;
+  }
+  if(b.id===0&&state.shot.spin){
+    cloth(b,state.shot.spin);
+    return bounced;
   }
   const speed=Math.hypot(b.vx,b.vz);
   // Rolling resistance plus speed-dependent loss from cloth drag.
   const next=speed-tick*(.205+.25*speed+.105*speed**2);
   if(next<.012){b.vx=0;b.vz=0;}
   else{b.vx*=next/speed;b.vz*=next/speed;}
+  return bounced;
 }
 
-function collide(state,a,b){
+function collide(state,a,b,sound){
   const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
-  // Relative travel cannot exceed the initial break speed times √2.
-  if(d2>diameter2+2*(5.5*tick)**2||!d2)return;
+  // Relative travel is bounded by the initial kinetic energy of the pair.
+  if(d2>diameter2+2*(maxSpeed*tick)**2||!d2)return;
   const vx=a.vx-b.vx,vz=a.vz-b.vz;
   const dot=dx*vx+dz*vz,speed2=vx*vx+vz*vz;
   // Recover the contact point within the tick. Aiming should still match
@@ -232,25 +303,86 @@ function collide(state,a,b){
   if(a.id===0&&state.shot.first===null)state.shot.first=b.id;
   a.vx-=nx*impulse;a.vz-=nz*impulse;
   b.vx+=nx*impulse;b.vz+=nz*impulse;
+  // Slight throw from friction at the ball-to-ball contact patch.
+  const spin=a.id===0&&state.shot.spin;
+  if(spin){
+    const limit=.035*impulse;
+    const friction=Math.max(-limit,Math.min(limit,(spin.side-(vz*nx-vx*nz))/7));
+    a.vx-=nz*friction;a.vz+=nx*friction;
+    b.vx+=nz*friction;b.vz-=nx*friction;
+    spin.side-=2.5*friction;
+  }
+  if(impulse>.08)sound?.('ball',impulse);
 }
 
-export function step(state,dtSeconds){
+// During draw the white may have zero linear velocity for an instant.
+function moving(state,b){
+  return b.vx||b.vz||(b.id===0&&(state.shot.spin?.x||state.shot.spin?.z));
+}
+
+export function step(state,dtSeconds,sound){
   if(!state.rolling||!Number.isFinite(dtSeconds)||dtSeconds<=0)return;
+  if(typeof sound!=='function')sound=undefined;
   state.carry+=Math.min(dtSeconds,30);
   const balls=state.balls;
   while(state.rolling&&state.carry+1e-12>=tick){
     state.carry-=tick;
-    for(const b of balls)if(b.alive&&(b.vx||b.vz))advance(state,b);
-    let moving=false;
+    for(const b of balls)if(b.alive&&moving(state,b))advance(state,b,sound);
+    let inMotion=false;
     for(let i=0;i<balls.length;i++){
       const a=balls[i];
       if(!a.alive)continue;
       for(let j=i+1;j<balls.length;j++){
         const b=balls[j];
-        if(b.alive)collide(state,a,b);
+        if(b.alive)collide(state,a,b,sound);
       }
-      if(a.vx||a.vz)moving=true;
+      if(moving(state,a))inMotion=true;
     }
-    if(!moving)resolve(state);
+    if(!inMotion)resolve(state);
   }
+}
+
+// Trace only the two moving balls. Use the same sliding, spin and cushion
+// response as live play and clip each short guide at the next obstacle.
+function trace(frame,sim,ball,start,spacing){
+  const points=[{x:start.x,z:start.z}];
+  for(let i=0;i<3/tick&&points.length<12&&moving(sim,ball);i++){
+    const end=advance(sim,ball)||!moving(sim,ball);
+    const from=points.at(-1),dx=ball.x-from.x,dz=ball.z-from.z;
+    const distance=Math.sqrt(dx*dx+dz*dz);
+    if(!end&&distance<spacing)continue;
+    if(distance<1e-6)break;
+    let limit=distance;
+    for(const b of frame.balls){
+      if(!b.alive||b.id===0||b.id===sim.shot.first)continue;
+      limit=Math.min(limit,contactDistance(from,dx/distance,dz/distance,b));
+    }
+    if(limit<1e-6)break;
+    points.push({x:from.x+dx*limit/distance,z:from.z+dz*limit/distance});
+    if(end||limit<distance)break;
+  }
+  return points.length>1?points:[];
+}
+
+export function guides(frame,dx,dz,speed,spin){
+  const hit=predict(frame,dx,dz);
+  const paths={...hit,cuePath:[],objectPath:[],reachable:false,stop:null};
+  const cue={...frame.balls[0]},object=hit.ball&&{...hit.ball},sim={balls:[cue]};
+  if(frame.rolling||frame.over||!shoot(sim,dx,dz,speed,spin))return paths;
+  // No need to simulate the rest of the table up to the first impact.
+  for(let i=0;i<8/tick;i++){
+    const rail=advance(sim,cue);
+    if(!cue.alive){paths.reachable=!object;return paths;}
+    if(object)collide(sim,cue,object);
+    if(sim.shot.first!==null||rail){
+      if(object&&sim.shot.first===null)break;
+      paths.reachable=true;
+      paths.cuePath=trace(frame,sim,cue,hit,.04);
+      if(object)paths.objectPath=trace(frame,sim,object,hit.ball,.055);
+      return paths;
+    }
+    if(!moving(sim,cue))break;
+  }
+  paths.stop={x:cue.x,z:cue.z};
+  return paths;
 }

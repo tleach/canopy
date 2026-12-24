@@ -9,7 +9,7 @@ const read = file => readFileSync(new URL(file,dist));
 const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const additions = {
-  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js'],
+  glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js'],
   orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
@@ -555,4 +555,16 @@ test('v10 downloads receive the timed maze and new swap rules together for offli
     'orchard.html','orchard.js','orchard-engine.js','orchard-fruit.js']);
   assert.match(await (await sw.get('slip')).text(),/id="strikes"/);
   assert.match(await (await sw.get('orchard.js')).text(),/No match. No move used./);
+});
+
+test('v11 offline Snooker receives shot drills, controls, spin physics and renderer together',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'11';
+  await sw.caches.open(previous);
+  const prior=await sw.caches.open(previous+':snooker');
+  await prior.put(sw.url('snooker.js'),new Response('old controls'));
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['snooker']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['snooker.html','snooker.js','snooker.css','snooker-engine.js',...additions.snooker]);
+  assert.match(await (await sw.get('snooker')).text(),/id="pull"/);
 });

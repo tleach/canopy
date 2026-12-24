@@ -1,56 +1,98 @@
 import * as T from './three.module.min.js';
-import {W,L,R,BAULK,D,pockets,legalTarget,predict} from './snooker-engine.js';
+import {W,L,R,BAULK,D,pockets,legalTarget,guides} from './snooker-engine.js';
 const half=W/2, end=L/2;
 const colours={white:0xfff8e9,black:0x090c13,blue:0x0865e3,pink:0xff92ae,yellow:0xffca09,red:0xd7081d,green:0x04883d,brown:0x873822};
 const V=(x,y,z)=>new T.Vector3(x,y,z);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const axis=(yaw,pitch)=>V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+const rightOf=yaw=>V(Math.cos(yaw),0,-Math.sin(yaw));
+const tangent=Math.tan(Math.PI/10);
+const shotGuide=(frame,opts)=>guides(frame,Math.sin(opts.angle),-Math.cos(opts.angle),.18+opts.power*.0532,opts.spin);
 
 // Fit the actual projected corners inside the viewport, including the rails.
+function tablePose(aspect,cue,{yaw,pitch,zoom=1}){
+ const back=axis(yaw,pitch),right=rightOf(yaw),up=back.clone().cross(right);
+ let fit=0,shiftX=0,shiftY=0;
+ const corners=[];
+ for(const x of [-half-.13,half+.13])for(const z of [-end-.13,end+.13])for(const y of [0,.055]){
+  const corner=V(x,y,z);
+  const u=corner.dot(right)/(aspect*tangent),v=corner.dot(up)/tangent,depth=corner.dot(back);
+  corners.push({u,v,depth});
+  fit=Math.max(fit,depth+Math.max(Math.abs(u),Math.abs(v))/.963);
+ }
+ // Centre the projected rails instead of the felt's midpoint. This leaves
+ // room for the near cushion without wasting space above the far one.
+ let lo=Math.max(...corners.map(p=>p.depth))+.01;
+ for(let iteration=0;iteration<12;iteration++){
+  const d=(lo+fit)/2;
+  let left=Infinity,top=-Infinity,bottom=Infinity,rightEdge=-Infinity;
+  for(const p of corners){
+   const u=p.u/(d-p.depth),v=p.v/(d-p.depth);
+   left=Math.min(left,u);rightEdge=Math.max(rightEdge,u);
+   top=Math.max(top,v);bottom=Math.min(bottom,v);
+  }
+  if(Math.max(rightEdge-left,top-bottom)>1.926)lo=d;
+  else{fit=d;shiftX=(left+rightEdge)/2;shiftY=(top+bottom)/2;}
+ }
+ const target=V(cue.x,0,cue.z).multiplyScalar(Math.min(.85,1-1/zoom));
+ return {yaw,pitch,target,dist:fit/zoom,lens:tangent,shiftX:shiftX/zoom,shiftY:shiftY/zoom};
+}
+
+// Match the lens to the requested ball size. The off-axis perspective
+// keeps the ball low in the frame and gives long shots room up-table.
+function cuePose(aspect,cue,opts){
+ const {yaw,zoom}=opts,dx=Math.sin(yaw),dz=Math.cos(yaw);
+ const rail=Math.min(dx?(Math.sign(dx)*half-cue.x)/dx:Infinity,dz?(Math.sign(dz)*end-cue.z)/dz:Infinity);
+ const narrow=Math.max(0,Math.min(1,1.5-aspect));
+ const high=Math.max(0,Math.min(1,(opts.pitch-.32)/.58));
+ // Raise the eye and the butt of the cue when playing away from a rail.
+ const clearance=Math.min(.35,.038/(rail+.006))+.11+Math.max(0,.15-.75*rail);
+ const pitch=Math.max(Math.atan(clearance),Math.atan2(.021,rail+.002),opts.pitch+(.075+.055*narrow)*(1-high));
+ const size=(.08+.012*narrow)*Math.min(1.7,zoom)*(1-.32*high);
+ const lens=Math.max(tangent+.052*narrow,(Math.sin(pitch)/1.30-R/(4*size))/Math.cos(pitch));
+ const dist=R/(size*lens);
+ return {yaw,pitch,rail,target:V(cue.x,R,cue.z),lens,dist,shiftX:0,shiftY:.44};
+}
+
+function shaftPose(aspect,cue,opts){
+ const {spin={x:0,y:0},angle,pull=0}=opts;
+ const {rail,pitch,lens,dist}=cuePose(aspect,cue,{...opts,yaw:-angle});
+ const side=spin.x*R*.48,height=spin.y*R*.48;
+ const contact=Math.sqrt(R*R-side*side-height*height);
+ const slope=Math.min(.35,Math.max(.049,(.051-R-height)/(rail+.03-contact)));
+ // Keep the tip on screen through the whole backswing at high magnification.
+ const limit=.39*dist*lens/(Math.sin(pitch)+.39*lens*Math.cos(pitch));
+ const gap=.005+pull*(opts.focus?Math.min(.22,Math.max(.04,limit-contact-.005)):.22);
+ const back=axis(-angle,0),right=rightOf(-angle);
+ const spot=V(cue.x,R+height,cue.z).addScaledVector(right,side).addScaledVector(back,contact);
+ const tip=spot.clone().addScaledVector(back,gap);
+ tip.y+=gap*slope;
+ return {tip,slope,back,right,spot,rail};
+}
+
 // Aim and placement both use the same camera as the renderer.
 export function tableCamera(){
  const camera=new T.PerspectiveCamera(36,1,.018,100);
  function update(width,height,frame,opts){
-  camera.aspect=width/height;
-  const {yaw,pitch,zoom}=opts;
-  const direction=V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-  const right=V(Math.cos(yaw),0,-Math.sin(yaw)),up=direction.clone().cross(right);
-  const t=Math.tan(camera.fov*Math.PI/360);
-  let fit=0,shiftX=0,shiftY=0;
-  const corners=[];
-  for(const x of [-half-.13,half+.13])for(const z of [-end-.13,end+.13])for(const y of [0,.055]){
-   const corner=V(x,y,z);
-   const u=corner.dot(right)/(camera.aspect*t),v=corner.dot(up)/t,depth=corner.dot(direction);
-   corners.push({u,v,depth});
-   fit=Math.max(fit,depth+Math.max(Math.abs(u),Math.abs(v))/.963);
+  const cue=frame.balls[0],aspect=camera.aspect=width/height;
+  const pose=opts.focus?cuePose(aspect,opts.origin||cue,opts):tablePose(aspect,cue,opts);
+  if(opts.focus&&opts.overview>0){
+   const t=Math.min(1,opts.overview),table=tablePose(aspect,cue,opts.table);
+   const delta=table.yaw-pose.yaw;
+   pose.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*t;
+   pose.target.lerp(table.target,t);
+   pose.dist*=Math.pow(table.dist/pose.dist,t);
+   for(const name of ['pitch','lens','shiftX','shiftY'])pose[name]=lerp(pose[name],table[name],t);
   }
-  // Centre the projected rails instead of the felt's midpoint. This leaves
-  // room for the near cushion without wasting space above the far one.
-  if(!opts.focus){
-   let lo=Math.max(...corners.map(p=>p.depth))+.01;
-   for(let iteration=0;iteration<12;iteration++){
-    const d=(lo+fit)/2;
-    let left=Infinity,top=-Infinity,bottom=Infinity,rightEdge=-Infinity;
-    for(const p of corners){
-     const u=p.u/(d-p.depth),v=p.v/(d-p.depth);
-     left=Math.min(left,u);rightEdge=Math.max(rightEdge,u);
-     top=Math.max(top,v);bottom=Math.min(bottom,v);
-    }
-    if(Math.max(rightEdge-left,top-bottom)>1.926)lo=d;
-    else{fit=d;shiftX=(left+rightEdge)/2;shiftY=(top+bottom)/2;}
-   }
-  }
-  const cue=frame.balls[0];
-  const target=V(0,0,0);
-  if(opts.focus){
-   target.set(opts.focus.x,0,opts.focus.z);
-  }else if(zoom>1){
-   target.set(cue.x,0,cue.z).multiplyScalar(Math.min(.85,1-1/zoom));
-  }
-  camera.position.copy(direction).multiplyScalar(fit/zoom).add(target);
-  camera.up.copy(up);
+  const {yaw,pitch,dist,target,lens,shiftX,shiftY}=pose;
+  const back=axis(yaw,pitch);
+  camera.position.copy(target).addScaledVector(back,dist);
+  camera.fov=Math.atan(lens)*360/Math.PI;
+  camera.up.copy(back).cross(rightOf(yaw));
   camera.lookAt(target);
   camera.updateProjectionMatrix();
-  camera.projectionMatrix.elements[8]+=shiftX/zoom;
-  camera.projectionMatrix.elements[9]+=shiftY/zoom;
+  camera.projectionMatrix.elements[8]+=shiftX;
+  camera.projectionMatrix.elements[9]+=shiftY;
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   camera.updateMatrixWorld();
  }
@@ -115,6 +157,29 @@ function room(ctx,w,h){
   }
  }
 }
+// Wrap a softly lit timber panel around the hall. A single unlit mesh
+// keeps the down-the-cue background inexpensive even on a phone.
+function panelling(ctx,w,h){
+ const wash=ctx.createLinearGradient(0,0,0,h);
+ for(const [p,c] of [[0,'#061315'],[.46,'#102623'],[.72,'#22423c'],[1,'#0b1413']])wash.addColorStop(p,c);
+ ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+ for(let i=0;i<5;i++){
+  const x=18+100*i;
+  ctx.strokeStyle='#071614';ctx.lineWidth=7;ctx.strokeRect(x,104,76,254);
+  ctx.strokeStyle='#9e8d5850';ctx.lineWidth=2;ctx.strokeRect(x+4,108,68,246);
+ }
+ for(const [y,height,colour] of [[357,160,'#281e1b'],[357,5,'#c29a5a'],[363,4,'#0d0e0e'],[370,5,'#64452c'],[488,24,'#0c0b09']]){
+  ctx.fillStyle=colour;ctx.fillRect(0,y,w,height);
+ }
+ ctx.strokeStyle='#563a29';ctx.lineWidth=3;
+ for(let i=0;i<5;i++)ctx.strokeRect(17+100*i,386,78,89);
+ const glow=ctx.createRadialGradient(w/2,251,8,w/2,251,224);
+ glow.addColorStop(0,'#ffecb6d4');glow.addColorStop(.21,'#ffab445c');glow.addColorStop(1,'#ffb84c00');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#372719';ctx.fillRect(240,198,32,104);
+ ctx.fillStyle='#cca266';ctx.fillRect(243,201,26,98);
+ ctx.fillStyle='#fff5d4';ctx.fillRect(246,208,20,84);
+}
 function shadow(ctx,w,h){
  const g=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
  g.addColorStop(0,'#000000ed');g.addColorStop(.42,'#000000a6');g.addColorStop(.72,'#00000025');g.addColorStop(1,'#00000000');
@@ -157,6 +222,10 @@ function buildScene(renderer,camera){
  floor.wrapS=floor.wrapT=T.RepeatWrapping;floor.repeat.set(28,28);
  plane(new T.MeshBasicMaterial({map:floor}),0,-.8,0,60,60);
  plane(shade,0,-.795,0,5,8);
+ const wall=surface(512,512,panelling);
+ wall.wrapS=T.RepeatWrapping;wall.repeat.x=10;
+ mesh(new T.CylinderGeometry(5.6,5.6,3.8,60,1,true),
+  new T.MeshBasicMaterial({map:wall,side:T.BackSide}),0,1.1,0);
  for(const sx of [-1,1])for(const z of [-1.52,0,1.52]){
   mesh(new T.CylinderGeometry(.085,.055,.69,16),walnut,sx*.79,-.455,z);
   mesh(new T.CylinderGeometry(.07,.07,.07,16),gold,sx*.79,-.76,z);
@@ -224,9 +293,9 @@ function buildScene(renderer,camera){
   shadows.push(blob);
  }
  // Tapered ash shaft, pale ferrule and chalked leather tip.
- const cue=new T.Group();scene.add(cue);
+ const cue=new T.Group();cue.renderOrder=5;scene.add(cue);
  function part(mat,a,b,r1,r2){
-  const obj=mesh(new T.CylinderGeometry(r2,r1,b-a,16),mat,0,0,(a+b)/2,cue);
+  const obj=mesh(new T.CylinderGeometry(r2,r1,b-a,16),mat.clone(),0,0,(a+b)/2,cue);
   obj.rotation.x=Math.PI/2;
  }
  part(phong(0x589ac1),0,.005,.0046,.0048);
@@ -235,23 +304,53 @@ function buildScene(renderer,camera){
  part(walnut,.93,1.415,.011,.014);
  part(gold,.945,.966,.0118,.0118);part(gold,1.39,1.402,.0144,.0144);
  const guide=new T.Group();scene.add(guide);
- const white=0xe6fff6,warning=0xff805d;
- function segment(colour,dash){
-  const geometry=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);
-  const material=new T.LineDashedMaterial({color:colour,dashSize:dash,gapSize:dash*.43,transparent:true,opacity:.95});
-  const l=new T.Line(geometry,material);
-  l.frustumCulled=false;guide.add(l);
-  return {line:l,set(a,b){
-   const pos=geometry.attributes.position;
-   pos.setXYZ(0,a.x,a.y,a.z);pos.setXYZ(1,b.x,b.y,b.z);pos.needsUpdate=true;
-   const length=a.distanceTo(b);
-   if(!geometry.attributes.lineDistance)geometry.setAttribute('lineDistance',new T.Float32BufferAttribute([0,length],1));
-   else{geometry.attributes.lineDistance.setX(1,length);geometry.attributes.lineDistance.needsUpdate=true;}
-  }};
+ const white=0xfffbea,warning=0xff805d;
+ // WebGL lines are a single hardware pixel on iPhones. Use camera-facing
+ // ribbons for the shot paths, keeping their thickness legible at distance.
+ const stripe=surface(32,2,ctx=>{ctx.fillStyle='white';ctx.fillRect(0,0,21,2);});
+ stripe.wrapS=T.RepeatWrapping;
+ const cameraAxis=V(0,0,0);
+ function trail(color,width){
+  const geom=new T.BufferGeometry(),indices=[];
+  const xyz=new T.BufferAttribute(new Float32Array(24*3),3);
+  const uv=new T.BufferAttribute(new Float32Array(24*2),2);
+  geom.setAttribute('position',xyz);geom.setAttribute('uv',uv);
+  for(let i=0;i<22;i+=2)indices.push(i,i+1,i+2,i+1,i+3,i+2);
+  geom.setIndex(indices);
+  const mat=new T.MeshBasicMaterial({map:stripe,color,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide});
+  const ribbon=mesh(geom,mat,0,0,0,guide);ribbon.frustumCulled=false;
+  return (points,height,ink=color)=>{
+   ribbon.visible=points.length>1;
+   if(!ribbon.visible)return;
+   mat.color.setHex(ink);
+   const length=points.length;
+   let pixels=0,previous;
+   for(let i=0;i<length;i++){
+    const a=points[Math.max(0,i-1)],b=points[Math.min(length-1,i+1)];
+    const p=V(points[i].x,R,points[i].z),sight=camera.position.clone().sub(p);
+    const depth=sight.dot(cameraAxis);
+    const offset=V(b.x-a.x,0,b.z-a.z).cross(sight).normalize()
+     .multiplyScalar(width*depth/(camera.projectionMatrix.elements[5]*height));
+    const s=p.clone().project(camera);
+    if(i)pixels+=Math.hypot((s.x-previous.x)*camera.aspect,s.y-previous.y)*height/2;
+    previous=s;
+    xyz.setXYZ(i*2,p.x-offset.x,p.y-offset.y,p.z-offset.z);
+    xyz.setXYZ(i*2+1,p.x+offset.x,p.y+offset.y,p.z+offset.z);
+    uv.setXY(i*2,pixels/12,0);uv.setXY(i*2+1,pixels/12,1);
+   }
+   xyz.needsUpdate=uv.needsUpdate=true;
+   geom.setDrawRange(0,6*(length-1));
+  };
  }
- const path=segment(white,.03),deflection=segment(0xffde90,.024);
- const ghost=mesh(new T.RingGeometry(R*.84,R,32),new T.MeshBasicMaterial({color:white,side:T.DoubleSide}),0,.003,0,guide);
- ghost.rotation.x=-Math.PI/2;
+ const aimPath=trail(white,1.9),objectPath=trail(0xffdf7f,2),cuePath=trail(0x92e4ff,1.9);
+ const beyond=new T.Line(new T.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,0)]),
+  new T.LineBasicMaterial({color:white,transparent:true,opacity:.5,depthWrite:false}));
+ beyond.frustumCulled=false;guide.add(beyond);
+ const ghost=mesh(new T.RingGeometry(R*.84,R,48),
+  new T.MeshBasicMaterial({color:white,side:T.DoubleSide,transparent:true,depthWrite:false}),0,R,0,guide);
+ const marker=mesh(new T.CircleGeometry(.0042,24),
+  new T.MeshBasicMaterial({color:0xb42328,transparent:true,depthWrite:false,depthTest:false}),0,R,0,guide);
+ marker.renderOrder=10;
  function update(frame,opts){
   while(balls.length<frame.balls.length)addBall(frame.balls[balls.length]);
   balls.forEach((o,i)=>{
@@ -266,21 +365,26 @@ function buildScene(renderer,camera){
   guide.visible=!opts.placing&&!opts.hideCue&&!frame.rolling&&!frame.over&&a.alive;
   cue.visible=guide.visible;
   if(guide.visible){
-   const dx=Math.sin(opts.angle),dz=-Math.cos(opts.angle);
-   const p=predict(frame,dx,dz),b=p.ball;
-   const colour=!b||legalTarget(frame,b)?white:warning;
-   path.line.material.color.setHex(colour);ghost.material.color.setHex(colour);
-   path.set(V(a.x,R,a.z),V(p.x,R,p.z));
-   ghost.position.set(p.x,.002,p.z);
-   deflection.line.visible=!!b;
-   if(b){
-    const from=V(b.x,R,b.z),dir=V(b.x-p.x,0,b.z-p.z).normalize();
-    const length=Math.min(.52,dir.x?(Math.sign(dir.x)*half-b.x)/dir.x:10,dir.z?(Math.sign(dir.z)*end-b.z)/dir.z:10);
-    deflection.set(from,from.clone().addScaledVector(dir,length));
+   const p=shotGuide(frame,opts),ink=!p.ball||legalTarget(frame,p.ball)?white:warning;
+   const height=renderer.domElement?.clientHeight||480;
+   camera.getWorldDirection(cameraAxis).negate();
+   aimPath([a,p.stop||p],height,ink);
+   objectPath(p.objectPath,height);cuePath(p.cuePath,height);
+   beyond.visible=!!p.stop;
+   if(p.stop){
+    const pos=beyond.geometry.attributes.position;
+    pos.setXYZ(0,p.stop.x,R,p.stop.z);pos.setXYZ(1,p.x,R,p.z);
+    pos.needsUpdate=true;
    }
-   const back=R+.004+opts.pull*.22;
-   cue.position.set(a.x-dx*back,R+.004,a.z-dz*back);
-   cue.rotation.order='YXZ';cue.rotation.y=-opts.angle;cue.rotation.x=-.055;
+   ghost.position.set(p.x,R,p.z);ghost.quaternion.copy(camera.quaternion);
+   ghost.material.color.setHex(ink);ghost.material.opacity=p.stop ? .45 : .92;
+   const {tip,slope,spot,rail}=shaftPose(camera.aspect,a,opts);
+   marker.visible=!!(opts.focus&&(opts.spin?.x||opts.spin?.y));
+   marker.position.copy(spot);marker.quaternion.copy(camera.quaternion);
+   // Keep the stick visible above the near cushion for a tight rail shot.
+   for(const part of cue.children)part.material.depthTest=!opts.focus||rail>.16;
+   cue.position.copy(tip);
+   cue.rotation.order='YXZ';cue.rotation.y=-opts.angle;cue.rotation.x=-Math.atan(slope);
   }
   renderer.render(scene,camera);
  }
@@ -295,10 +399,14 @@ export function createView(canvas){
  const ctx=renderer?null:canvas.getContext('2d');
  let w=0,h=0;
  function project(x,y,z){
-  const p=V(x,y,z).applyMatrix4(camera.matrixWorldInverse);
-  p.z=Math.min(-.06,p.z);
-  p.applyMatrix4(camera.projectionMatrix);
-  return {x:(1+p.x)*w/2,y:(1-p.y)*h/2};
+  const p=V(x,y,z).applyMatrix4(camera.matrixWorldInverse),depth=-p.z;
+  const m=camera.projectionMatrix.elements;
+  // Retain homogeneous screen coordinates for clipping polygons that
+  // cross behind the eye, common when looking along the cue.
+  const u=(p.x*m[0]+depth*(1-m[8]))*w/2;
+  const v=(depth*(1+m[9])-p.y*m[5])*h/2;
+  const d=Math.max(camera.near,depth);
+  return {x:u/d,y:v/d,depth,u,v,radius:R*m[5]*h/(2*d)};
  }
  function render(frame,opts){
   const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -322,8 +430,22 @@ function flatView(ctx,frame,opts,project,width,height){
   ctx.lineJoin=ctx.lineCap='round';
   const X=W/2,Z=L/2,point=(x,z,y=0)=>project(x,y,z);
   function path(points,fill,stroke,weight=1){
+    const near=.018;
     ctx.beginPath();
-    for(const [i,p] of points.entries())i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);
+    let prev=fill?points.at(-1):null;
+    for(const p of points){
+      let visible=prev&&prev.depth>=near;
+      if(prev&&visible!==(p.depth>=near)){
+        const t=(near-prev.depth)/(p.depth-prev.depth);
+        const x=lerp(prev.u,p.u,t)/near,y=lerp(prev.v,p.v,t)/near;
+        if(fill||visible)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+        visible=true;
+      }
+      if(p.depth>=near){
+        if(fill||visible)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
+      }
+      prev=p;
+    }
     if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
     if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}
   }
@@ -335,7 +457,8 @@ function flatView(ctx,frame,opts,project,width,height){
   const arc=(x,z,r,length=2*Math.PI)=>Array.from({length:33},(_,i)=>
     point(x+r*Math.cos(i*length/32),z+r*Math.sin(i*length/32)));
   const rim=(d,y=0)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>point(i*(X+d),j*(Z+d),y));
-  const centre=point(0,0),radius=Math.max(1,...rim(0).map(p=>Math.hypot(p.x-centre.x,p.y-centre.y)));
+  const centre=opts.focus?{x:width/2,y:height*.6}:point(0,0);
+  const radius=opts.focus?Math.max(width,height):Math.max(1,...rim(0).map(p=>Math.hypot(p.x-centre.x,p.y-centre.y)));
   function light(a,b){
     const g=ctx.createRadialGradient(centre.x,centre.y,0,centre.x,centre.y,radius);
     g.addColorStop(0,a);g.addColorStop(1,b);return g;
@@ -358,34 +481,32 @@ function flatView(ctx,frame,opts,project,width,height){
   path([point(-X,BAULK),point(X,BAULK)],null,chalk);
   path(arc(0,BAULK,D,Math.PI),opts.placing?'#fff39b35':null,opts.placing?'#ffeb9a':chalk,opts.placing?2:1);
   for(const z of [0,-L/4,-Z+.324]){
-    const p=point(0,z);disk(p.x,p.y,1.3,chalk);
+    const p=point(0,z);if(p.depth>0)disk(p.x,p.y,1.3,chalk);
   }
   for(const {x,z} of pockets){
     path(arc(x,z,.087),'#77543b','#e6bb7c');
     path(arc(x,z,.076),'#261811','#402921');
     path(arc(x,z,.067),'#060c0a','#0d0f09');
   }
-  // Estimate the apparent sphere radius along the screen's horizontal axis.
   const sphere=(x,z)=>{
     const p=point(x,z,R);
-    const r=Math.hypot(point(x+R,z,R).x-p.x,point(x,z+R,R).x-p.x);
-    return {x:p.x,y:p.y,r:Math.max(1.6,r)};
+    return {...p,r:Math.max(1.6,p.radius)};
   };
-  const balls=frame.balls.filter(b=>b.alive).map(b=>({...sphere(b.x,b.z),b})).sort((a,b)=>a.y-b.y);
+  const balls=frame.balls.filter(b=>b.alive).map(b=>({...sphere(b.x,b.z),b}))
+    .filter(p=>p.depth>0&&p.x>=-p.r&&p.y>=-p.r&&p.x<=width+p.r&&p.y<=height+p.r)
+    .sort((a,b)=>a.y-b.y);
   for(const {b} of balls)path(arc(b.x+.006,b.z+.003,R*1.14),'#00120f62');
-  const cue=frame.balls[0],dx=Math.sin(opts.angle),dz=-Math.cos(opts.angle);
+  const cue=frame.balls[0];
   const aiming=cue.alive&&!opts.hideCue&&!frame.rolling&&!frame.over&&!opts.placing;
   if(aiming){
-    const hit=predict(frame,dx,dz),ghost=sphere(hit.x,hit.z);
-    const ink=!hit.ball||legalTarget(frame,hit.ball)?'#fffbe9dc':'#ff9679';
-    ctx.setLineDash([6,4]);
-    path([point(cue.x,cue.z,R),ghost],null,ink,1.35);
-    if(hit.ball){
-      const b=hit.ball,ux=(b.x-hit.x)/(2*R),uz=(b.z-hit.z)/(2*R);
-      const t=Math.min(.48,(X-R-Math.sign(ux)*b.x)/(Math.abs(ux)||1e-8),(Z-R-Math.sign(uz)*b.z)/(Math.abs(uz)||1e-8));
-      path([point(b.x,b.z,R),point(b.x+ux*t,b.z+uz*t,R)],null,'#ffde90',1.6);
-    }
+    const hit=shotGuide(frame,opts),ghost=sphere(hit.x,hit.z);
+    const ink=!hit.ball||legalTarget(frame,hit.ball)?'#fffbe9f2':'#ff9679';
+    const line=(pathPoints,color)=>path(pathPoints.map(p=>point(p.x,p.z,R)),null,color,1.9);
+    ctx.setLineDash([8,4]);
+    line([cue,hit.stop||hit],ink);
+    line(hit.objectPath,'#ffdf7f');line(hit.cuePath,'#92e4ff');
     ctx.setLineDash([]);
+    if(hit.stop)path([point(hit.stop.x,hit.stop.z,R),ghost],null,'#ffffff80');
     disk(ghost.x,ghost.y,ghost.r,'#fff3',ink);
   }
   const palette={white:'#fffbeb',black:'#22252b',red:'#f41b34',blue:'#148bff',green:'#26ce64',pink:'#ff84ac',yellow:'#ffd62a',brown:'#ab5426'};
@@ -400,8 +521,8 @@ function flatView(ctx,frame,opts,project,width,height){
     if(opts.placing&&b===cue)disk(x,y,r+3,null,'#ffec9f');
   }
   if(aiming){
-    const pull=R+.015+.00055*opts.power+.15*(opts.pull||0);
-    const shaft=(d,w)=>point(cue.x-dx*(pull+d)-dz*w,cue.z-dz*(pull+d)+dx*w,R+d*.062);
+    const {tip,back,right,slope,spot}=shaftPose(width/height,cue,opts);
+    const shaft=(d,w)=>point(tip.x+d*back.x+w*right.x,tip.z+d*back.z+w*right.z,tip.y+d*slope);
     const band=(start,end,w1,w2,fill)=>path([shaft(start,w1),shaft(start,-w1),shaft(end,-w2),shaft(end,w2)],fill);
     band(0,1.39,.006,.017,'#382216');
     band(.012,.98,.006,.014,'#dfad66');
@@ -409,6 +530,9 @@ function flatView(ctx,frame,opts,project,width,height){
     band(.006,.026,.006,.006,'#fff4d9');
     band(0,.006,.006,.006,'#68abc2');
     band(1.04,1.058,.015,.015,'#e1bd7b');
+    if(opts.focus&&(opts.spin?.x||opts.spin?.y)){
+      const p=project(spot.x,spot.y,spot.z);disk(p.x,p.y,p.radius*.16,'#b42328');
+    }
   }
   ctx.restore();
 }

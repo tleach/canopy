@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import * as practice from '../dist/snooker-drills.js';
 import * as engine from '../dist/snooker-engine.js';
 
 const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
@@ -39,7 +40,7 @@ function start(storage=new Map(),reduced=false){
     point(x,y){this.tap=[x,y];return this.position}
   };
   vm.runInNewContext(source,{
-    ...engine,document,window,createView:()=>view,
+    ...engine,...practice,document,window,createView:()=>view,
     matchMedia:()=>({matches:reduced}),
     ResizeObserver:class {observe(){}},
     performance:{now:()=>time},
@@ -69,8 +70,8 @@ function start(storage=new Map(),reduced=false){
     for(const n of values){ids[id].value=String(n);ids[id].oninput()}
     ids[id].onchange();
   }
-  function pointer(type,x,y,id=1){
-    canvas.events[type]({type,pointerId:id,clientX:x,clientY:y,button:0,preventDefault(){}});
+  function pointer(type,x,y,id=1,target='table'){
+    ids[target].events[type]({type,pointerId:id,clientX:x,clientY:y,button:0,preventDefault(){}});
   }
   function hide(hidden){
     document.hidden=hidden;
@@ -136,6 +137,11 @@ test('Snooker · fine aim applies only the slider delta, re-centres, and saves a
 
 test('Snooker · cue view, orbit, pinch and camera reset preserve the shot',()=>{
   const ui=start(), initial=ui.saved(), camera=ui.view.options;
+  assert.equal(ui.ids.angle.textContent,'Cue');
+  assert.ok(camera.focus);
+  ui.press('view');
+  assert.equal(ui.ids.angle.textContent,'Table');
+  assert.equal(ui.view.options.focus,null);
   ui.press('view');
   assert.equal(ui.ids.angle.textContent,'Above');
   assert.ok(ui.view.options.pitch>camera.pitch);
@@ -155,7 +161,7 @@ test('Snooker · cue view, orbit, pinch and camera reset preserve the shot',()=>
   ui.pointer('pointerup',100,225);
   near(ui.view.options.zoom,1.5);
   ui.press('resetView');
-  assert.equal(ui.ids.angle.textContent,'Table');
+  assert.equal(ui.ids.angle.textContent,'Cue');
   assert.equal(ui.ids.orbit.attrs['aria-pressed'],'false');
   assert.ok(ui.ids.resetView.hidden);
   assert.deepEqual(ui.view.options,camera);
@@ -210,4 +216,171 @@ test('Snooker · mode selection, cancellation, and a 15-red two-player foul and 
   const resumed=start(ui.storage);
   assert.ok(resumed.ids.two.classes.has('active'));
   assert.deepEqual(resumed.saved(),ui.saved());
+});
+
+test('Snooker · the cue pulls with the finger and fires once on release, then the camera opens out',()=>{
+  const ui=start();
+  Object.assign(ui.ids.pull,{clientWidth:46,clientHeight:265});
+  const pull=(action,y)=>ui.pointer(action,30,y,4,'pull');
+  pull('pointerdown',95);
+  pull('pointermove',140);
+  const feel=ui.view.options.pull;
+  assert.ok(feel>0&&feel<.3);
+  assert.ok(ui.ids.strike.disabled&&ui.ids.power.disabled);
+  pull('pointermove',222);
+  const strength=ui.view.options.power;
+  assert.ok(strength>feel*100);
+  near(ui.view.options.pull,strength/100);
+  assert.ok(!ui.view.frame.rolling);
+  const origin={x:ui.view.frame.balls[0].x,z:ui.view.frame.balls[0].z};
+  pull('pointerup',222);
+  pull('lostpointercapture',222);
+  ui.tick(2);
+  assert.ok(ui.view.options.pull>0&&ui.view.options.pull<strength/100);
+  ui.tick(3);
+  assert.ok(ui.view.frame.rolling);
+  near(Math.hypot(ui.view.frame.balls[0].vx,ui.view.frame.balls[0].vz),.18+.0532*strength);
+  assert.deepEqual({...ui.view.options.origin},origin);
+  assert.equal(ui.view.options.overview,0);
+  ui.tick(24);
+  assert.ok(ui.view.options.overview>0&&ui.view.options.overview<1);
+  ui.tick(30);
+  assert.equal(ui.view.options.overview,1);
+  ui.settle();
+  assert.ok(ui.view.options.focus);
+  assert.equal(ui.saved().power,strength);
+  assert.equal(ui.ids.strike.disabled,false);
+});
+
+test('Snooker · tapping, returning or cancelling a pull never shoots or changes saved power',()=>{
+  for(const end of ['tap','retract','left','pointercancel','lostpointercapture','hidden']){
+    const ui=start(),before=ui.saved();
+    Object.assign(ui.ids.pull,{clientWidth:46,clientHeight:270});
+    ui.pointer('pointerdown',35,85,1,'pull');
+    if(end!=='tap')ui.pointer('pointermove',35,225,1,'pull');
+    if(end==='hidden'){ui.hide(true);ui.hide(false);}
+    if(end==='pointercancel'||end==='lostpointercapture')ui.pointer(end,35,225,1,'pull');
+    ui.pointer('pointerup',end==='left'?-40:35,end==='tap'||end==='retract'?87:225,1,'pull');
+    ui.tick(20);
+    assert.deepEqual(ui.saved(),before,end);
+    assert.equal(ui.view.options.power,before.power);
+    assert.equal(ui.view.options.pull,0);
+    assert.equal(ui.ids.strike.disabled,false);
+    assert.equal(ui.view.frame.rolling,false);
+  }
+});
+
+test('Snooker · cue-height drags, zoom, aim and tapped ball centres work independently',()=>{
+  const ui=start(),initial=ui.view.options;
+  const drag=(x,y)=>{
+    ui.pointer('pointerdown',130,250);
+    ui.pointer('pointermove',x,y);
+    ui.pointer('pointerup',x,y);
+  };
+  drag(132,140);
+  assert.ok(ui.view.options.pitch>initial.pitch);
+  near(ui.saved().aim,initial.angle);
+  const pitch=ui.view.options.pitch;
+  drag(240,260);
+  near(ui.view.options.pitch,pitch);
+  assert.ok(ui.saved().aim>initial.angle);
+  const angle=ui.saved().aim;
+  ui.pointer('pointerdown',50,140);
+  ui.pointer('pointerdown',100,140,2);
+  ui.pointer('pointermove',200,140,2);
+  ui.pointer('pointerup',200,140,2);
+  ui.pointer('pointerup',50,140);
+  near(ui.view.options.zoom,1.65);
+  near(ui.view.options.angle,angle);
+  assert.ok(ui.view.options.focus);
+  const cue=ui.view.frame.balls[0],red=ui.view.frame.balls[7];
+  ui.view.position={x:red.x+.01,z:red.z+.01};
+  ui.pointer('pointerdown',183,114);
+  ui.pointer('pointerup',183,114);
+  near(ui.view.options.angle,Math.atan2(red.x-cue.x,cue.z-red.z));
+});
+
+function applySpin(ui,x,y){
+  ui.press('spin');
+  Object.assign(ui.ids.contact,{clientWidth:200,clientHeight:200});
+  ui.pointer('pointerdown',110,160,1,'contact');
+  ui.pointer('pointermove',110+x*80,160-y*80,1,'contact');
+  ui.pointer('pointerup',110+x*80,160-y*80,1,'contact');
+  ui.press('done');
+}
+test('Snooker · spin touch targets are bounded, survive relaunch and reset after one shot',()=>{
+  let ui=start();
+  applySpin(ui,1,1);
+  near(Math.hypot(ui.saved().spin.x,ui.saved().spin.y),1);
+  assert.match(ui.ids.spinValue.textContent,/Topspin · Right/);
+  ui.press('spin');
+  ui.press('centre');ui.press('done');
+  assert.deepEqual(ui.saved().spin,{x:0,y:0});
+  applySpin(ui,-.4,-.8);
+  ui=start(ui.storage,true);
+  near(ui.view.options.spin.x,-.4);
+  near(ui.view.options.spin.y,-.8);
+  ui.press('strike');ui.tick();
+  assert.ok(ui.view.frame.shot.spin.side<0&&ui.view.frame.shot.spin.z>0);
+  ui.settle();
+  assert.deepEqual(ui.saved().spin,{x:0,y:0});
+  assert.ok(!ui.ids.spin.classes.has('active'));
+});
+
+test('Snooker · all six drills can be completed through the UI without altering the two-player frame',()=>{
+  let ui=start(new Map(),true);
+  ui.press('new');ui.press('duo');ui.press('full');ui.press('start');
+  ui.slider('power',65);ui.press('right');
+  applySpin(ui,.2,.3);
+  const before=ui.saved();
+  ui.press('drills');ui.press('drill0');
+  ui.slider('power',1);ui.press('strike');ui.settle();
+  assert.match(ui.ids.sheet.innerHTML,/Try again/);
+  assert.deepEqual(ui.saved().completed,[]);
+  ui.press('retry');
+  const shots=[[25,0],[35,-60],[30,51],[35,0,.8],[50,0,-.8],[50,-24]];
+  for(const [index,[power,fine,y]] of shots.entries()){
+    if(index)ui.press('advance');
+    ui.slider('power',power);ui.slider('adjust',fine);
+    if(y)applySpin(ui,0,y);
+    ui.press('strike');ui.tick(12);
+    if(index===4)ui=start(ui.storage,true);
+    ui.settle();
+    assert.match(ui.ids.sheet.innerHTML,/Shot made/);
+    assert.ok(ui.saved().completed.includes(index));
+    assert.deepEqual(ui.saved().frame,before.frame);
+  }
+  ui=start(ui.storage,true);
+  assert.equal(ui.saved().completed.length,shots.length);
+  assert.match(ui.ids.sheet.innerHTML,/Shot made/);
+  ui.press('back');
+  assert.deepEqual(ui.saved(),{...before,completed:[0,1,2,3,4,5]});
+  assert.equal(ui.view.frame.players,2);
+});
+
+test('Snooker · a pre-spin save keeps its position, aim, power and active player',()=>{
+  const frame=engine.createFrame(15,2);
+  engine.shoot(frame,1,-1,.3);engine.step(frame,30);
+  const old={frame,aim:1.08,power:84};
+  const ui=start(new Map([[storageKey,JSON.stringify(old)]]));
+  assert.deepEqual(ui.saved().frame,frame);
+  near(ui.view.options.angle,old.aim);
+  assert.equal(ui.view.options.power,84);
+  assert.deepEqual(ui.saved().spin,{x:0,y:0});
+  assert.equal(ui.ids.two.classes.has('active'),true);
+  assert.ok(ui.view.options.focus);
+});
+
+test('Snooker · suspended or reduced-motion cue shots do not run the camera during the roll',()=>{
+  const ui=start(new Map(),true);
+  ui.press('strike');ui.tick(20);
+  assert.equal(ui.view.options.focus,null);
+  assert.ok(ui.view.frame.rolling);
+  ui.hide(true);const mid=ui.saved();
+  ui.tick(50);
+  assert.deepEqual(ui.view.frame,mid.frame);
+  const reopened=start(ui.storage);
+  assert.equal(reopened.view.options.focus,null);
+  reopened.settle();
+  assert.ok(reopened.view.options.focus);
 });

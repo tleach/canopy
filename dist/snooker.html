@@ -22,33 +22,43 @@
     <header>
       <a href="./" class="round" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
       <h1>Snooker</h1>
-      <div>
-        <button id="new" class="round" aria-label="New frame" title="New frame"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg></button>
-        <button id="help" class="round" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
-      </div>
     </header>
-    <section id="stage" aria-label="Snooker table">
-      <canvas id="table" tabindex="0" aria-label="Aim by touching the table or use arrow keys to turn, then press Space to strike"></canvas>
-      <div id="aimNotice" hidden></div>
-      <button id="resetView" hidden>Reset view</button>
-    </section>
+    <nav aria-label="Frame controls">
+      <button id="drills" title="Shot drills"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 2v5m-4 1h8"/></svg>Drills</button>
+      <button id="sound" class="round" aria-label="Table sounds" title="Table sounds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+      <button id="new" class="round" aria-label="New frame" title="New frame"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg></button>
+      <button id="help" class="round" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </nav>
     <section id="scoreboard" aria-label="Scoreboard">
       <div id="one"><span id="oneLabel">Score</span><strong id="score1">0</strong></div>
-      <div id="on"><span>Ball on</span><strong><i id="ball"></i><span id="target">Red</span></strong></div>
+      <div id="on"><span id="onLabel">Ball on</span><strong><i id="ball"></i><span id="target">Red</span></strong></div>
       <div id="two"><span id="twoLabel">Break</span><strong id="score2">0</strong></div>
     </section>
-    <section id="controls">
-      <div id="state" role="status"></div>
+    <section id="stage" aria-label="Snooker table">
+      <canvas id="table" tabindex="0" aria-label="Tap to aim. Drag sideways to turn in Cue view, or use arrow keys and Space to strike."></canvas>
+      <div id="aimNotice" hidden></div>
+      <button id="resetView" hidden>Reset view</button>
+      <button id="pull" aria-label="Pull the cue down and release to shoot, or adjust Power below and press Strike" title="Pull down to shoot">
+        <span id="pullLabel">Pull</span>
+        <span id="track"><span id="gauge"></span><span id="shaft"></span></span>
+        <svg viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg>
+      </button>
+    </section>
+    <div id="state" role="status"></div>
+    <section id="controls" aria-label="Shot controls">
       <div id="tools">
-        <button id="view" aria-label="Change camera view" title="Change camera view"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg><span id="angle">View</span></button>
-        <button id="orbit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/><circle cx="12" cy="12" r="2"/></svg>Orbit</button>
-        <button id="place" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>Place</button>
+        <button id="view" aria-label="Change camera view" title="Change camera view"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg><span id="angle">Cue</span></button>
+        <button id="orbit" aria-label="Orbit" title="Orbit" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="3"/></svg><span>Orbit</span></button>
+        <button id="place" aria-label="Place cue ball" title="Place cue ball" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg><span>Place</span></button>
+        <button id="spin" aria-label="Cue ball spin"><i class="white"><i id="spot"></i></i><span>Spin</span></button>
       </div>
-      <div id="fine"><button id="left" aria-label="Aim slightly left">−</button><label>Fine aim<input id="adjust" aria-label="Fine aim" type="range" min="-100" max="100" step="1" value="0"></label><button id="right" aria-label="Aim slightly right">+</button></div>
-      <div id="shot">
-        <label><span>Power <output id="percent" for="power"></output></span><input id="power" type="range" value="72" min="1" max="100"></label>
-        <button id="strike">Strike</button>
+      <div id="fine">
+        <button id="left" aria-label="Aim slightly left"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+        <label>Fine aim<input id="adjust" aria-label="Fine aim" type="range" min="-100" max="100" step="1" value="0"></label>
+        <button id="right" aria-label="Aim slightly right"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       </div>
+      <label id="strength"><span>Power <output id="percent" for="power"></output></span><input id="power" type="range" value="72" min="1" max="100" aria-label="Power"></label>
+      <button id="strike">Strike</button>
     </section>
   </main>
   <dialog id="modal" aria-labelledby="heading"><section id="sheet"></section></dialog>
