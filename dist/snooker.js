@@ -361,7 +361,10 @@ handle.addEventListener('pointerdown',e=>{
  if(e.button!==0||touches.size||finger!==null||busy()||drag||finished()||modal.open||placing||orbit)return;
  e.preventDefault();handle.setPointerCapture(e.pointerId);
  const p=local(handle,e);
- drag={id:e.pointerId,x:p.x,y:p.y,before:power,value:0,travel:Math.max(58,Math.min(.67*p.h,p.h-p.y))};
+ // Leave room to reach full power even when grabbing the bottom chevrons
+ // on a phone. Keep the longer, finer travel when starting higher up.
+ const travel=clamp(p.h-p.y,40,.67*p.h);
+ drag={id:e.pointerId,x:p.x,y:p.y,before:power,value:0,travel};
  notice('');updateButtons();
 });
 function pullCue(e){
@@ -533,7 +536,7 @@ $('new').onclick=optionsPanel;
 $('help').onclick=()=>{
  panel('How to play',(drill===null?'':'<p><strong>'+drills[drill].title+'</strong> · '+drills[drill].tip+'</p>')+
   '<p><strong>Aim.</strong> Drag sideways in any view to move the butt of the cue around the white. In Table and Above you can drag the shaft itself. Use Fine aim for small corrections. Slide up in Cue view to look over the shot. Pinch to zoom.</p>'+
-  '<p><strong>Shoot.</strong> Pull the cue on the right down and release. A longer pull hits harder. Slide left or back to the start to cancel. On a keyboard, hold Space to pull back and release to shoot.</p>'+
+  '<p><strong>Shoot.</strong> Pull down on the cue at the right and release. Use short pulls for gentle shots. Power builds faster above 60%. Slide left or back to the start to cancel. On a keyboard, hold Space to pull back and release to shoot.</p>'+
   '<p><strong>Spin.</strong> Move the red dot on the white at the left. Tap the label beneath it to reset. High makes the white follow the ball. Low can draw it back. Left and right change the bounce off cushions.</p>'+
   '<p>Gold shows the likely direction of the object ball. It spreads out on thin cuts because a small aiming error matters more. Blue shows the white’s path after contact. Coral warns of a foul. A dim line means the white may stop short.</p>'+
   '<p>The camera cycles through Cue, Table and Above. Tap Orbit and drag to look around. Tap it again to aim. Place lets you move the white inside the D before a break or after potting the white.</p>'+

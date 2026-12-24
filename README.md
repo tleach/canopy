@@ -53,6 +53,8 @@ Topspin helps the white follow through. Backspin can draw it back, especially on
 
 ### Physics and calibration
 
+The club cut measures 92 mm across each corner at the fall of the slate. Both middle pockets have a 90 mm gap between their closest cushion faces. All six wells are 92 mm across. The displayed pull percentage controls the stroke. Above 60%, a quadratic boost brings a full centre strike to 7.2 m/s. Off-centre hits trade some launch speed for spin.
+
 The engine integrates sliding and rolling separately for every ball, including the angular velocity after a cut, cannon or rebound. It sweeps for the earliest ball, cushion or pocket contact in each 1/240 second step, resolves the impact, and checks the rest of the step again. The aiming guides run the same solver on a copy of the table. The visible pocket jaws use the same arcs as the collision model. The ball can stop on the shelf, rattle off both jaws or fall when its centre passes the lip.
 
 - [Mathavan, Jackson and Parkin, 2009](https://doi.org/10.1119/1.3157159) report snooker measurements from high-speed video. Rolling deceleration is 0.125 m/s². The sliding friction coefficient of 0.21 gives 2.06 m/s². The five recorded cut shots are regression cases in `tests/snooker-measurements.test.mjs`.

@@ -284,6 +284,35 @@ test('Snooker · the cue pulls with the finger and fires once on release, then t
   assert.equal(ui.ids.pullLabel.textContent,'Pull');
 });
 
+test('Snooker · drawing to 100% from the top or chevrons fires the same shot in either phone orientation',()=>{
+  for(const portrait of [false,true])for(const fromBottom of [false,true]){
+    const ui=start(new Map(),true,portrait);
+    const h=ui.ids.pull.clientHeight=240;
+    // Leave the bottom control strip available for the end of the drag.
+    ui.ids.pull.getBoundingClientRect=()=>portrait
+      ?{left:60,top:720,width:h,height:52}
+      :{left:720,top:90,width:52,height:h};
+    const startY=fromBottom?h-12:20;
+    const pull=(action,distance)=>{
+      const y=startY+distance;
+      if(portrait)ui.pointer(action,60+h-y,746,1,'pull');
+      else ui.pointer(action,746,90+y,1,'pull');
+    };
+    pull('pointerdown',0);
+    pull('pointermove',fromBottom?40:h*.67);
+    assert.equal(ui.ids.pullLabel.textContent,'100%');
+    assert.equal(ui.view.options.previewPower,100);
+    assert.equal(ui.view.options.pull,1);
+    assert.equal(ui.view.frame.rolling,false);
+    pull('pointerup',fromBottom?40:h*.7);
+    ui.tick();
+    const {vx,vz}=ui.view.frame.balls[0];
+    near(Math.hypot(vx,vz),7.2);
+    assert.ok(engine.validFrame(ui.saved().frame));
+    ui.settle();
+  }
+});
+
 test('Snooker · tapping, returning or cancelling a pull never shoots or changes saved power',()=>{
   for(const end of ['tap','retract','left','pointercancel','lostpointercapture','hidden']){
     const ui=start(),before=ui.saved();

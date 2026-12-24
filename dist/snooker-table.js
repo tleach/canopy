@@ -3,14 +3,17 @@ export const W=1.778,L=3.569,R=.02625,BAULK=L/2-.737,D=.292;
 const half=W/2,end=L/2,railX=half-R,railZ=end-R;
 export const pockets=[-end,0,end].flatMap(z=>[-half,half].map(x=>({x,z})));
 
-// Approximate full-size snooker cuts. The WPBSA specifies templates, so these
-// profile radii are modelling choices, not a claim to a particular maker's cut.
-// The opposing faces are 84 mm apart at the middle and 85 mm on a corner's
-// diagonal. The centre of a ball must clear a full ball radius on both sides.
-const middle={radius:.032,setback:.074};
-const corner={radius:.034,setback:.0742};
+// Club cut. Across the first edge of the fall, perpendicular to the corner
+// bisector, the two noses are 92 mm apart. In local coordinates one jaw
+// passes through (offset, offset - √2 * wellRadius) on that line.
+const wellRadius=.092/2,offset=.015,cornerRadius=.034;
+const corner={radius:cornerRadius,setback:Math.SQRT2*wellRadius-offset+
+ Math.sqrt(cornerRadius**2-(cornerRadius-offset)**2)};
+// Keep the middle jaws projecting 1 mm each into the well (90 mm throat).
+const middleRadius=.032;
+const middle={radius:middleRadius,setback:middleRadius+wellRadius-.001};
 export const holes=pockets.map(({x,z})=>({
- x:x+Math.sign(x)*(z ? .015 : .033),z:z+Math.sign(z)*.015,r:.043
+ x:x+Math.sign(x)*(z ? offset : .033),z:z+Math.sign(z)*offset,r:wellRadius
 }));
 export function nearestPocket(x,z){
  let nearest=null,best=Infinity;

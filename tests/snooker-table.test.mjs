@@ -52,12 +52,50 @@ test('Snooker table · centres reach the physical lip of each hole and can stop 
  }
 });
 
+test('Snooker table · the club cut is 92 mm at the corner fall and 90 mm between middle jaws',()=>{
+ for(const {x,z} of pockets){
+  close(2*nearestPocket(x,z).r,.092);
+  const sx=Math.sign(x),sz=Math.sign(z);
+  const jaws=rails.flatMap(r=>[r.slice(0,13),r.slice(-13)])
+   .filter(edge=>edge.every(p=>Math.hypot(p.x-x,p.z-z)<.1));
+  assert.equal(jaws.length,2);
+  if(!z){
+   for(const jaw of jaws)close(Math.min(...jaw.map(p=>Math.abs(p.z))),.045);
+   continue;
+  }
+  // Measure the rendered arcs where the solver drops a ball on the bisector.
+  const dx=sx*Math.SQRT1_2,dz=sz*Math.SQRT1_2;
+  const hit=tableHit(x-.2*dx,z-.2*dz,dx,dz);
+  assert.ok(hit.pocket);
+  const depth=p=>(p.x-x)*dx+(p.z-z)*dz+.2-hit.distance;
+  const across=p=>(p.x-x)*dz-(p.z-z)*dx;
+  const cuts=jaws.map(jaw=>{
+   const i=jaw.findIndex((p,i)=>i>0&&depth(p)*depth(jaw[i-1])<=0);
+   assert.ok(i>0);
+   const a=jaw[i-1],b=jaw[i],t=depth(a)/(depth(a)-depth(b));
+   return across(a)+t*(across(b)-across(a));
+  });
+  assert.ok(Math.abs(Math.abs(cuts[0]-cuts[1])-.092)<.0002,'within 0.2 mm including mesh facets');
+ }
+});
+
+test('Snooker table · clean entries extend on both sides of each pocket without removing the jaws',()=>{
+ for(const {x,z} of pockets){
+  const dx=z?Math.sign(x)*Math.SQRT1_2:Math.sign(x),dz=Math.sign(z)*Math.SQRT1_2;
+  for(const sign of [-1,1]){
+   const clean=off=>tableHit(x-.3*dx-sign*off*dz,z-.3*dz+sign*off*dx,dx,dz).pocket;
+   assert.ok(clean(z ? .019 : .029));
+   assert.ok(!clean(z ? .020 : .030));
+  }
+ }
+});
+
 test('Snooker table · near misses can rattle across the jaws or fall after a glance',()=>{
  for(const sx of [-1,1])for(const sz of [-1,1]){
-  const rattle=bounce(sx*.5,sz*.035,sx,0);
+  const rattle=bounce(sx*.5,sz*.038,sx,0);
   const second=tableHit(...rattle,.1);
   assert.ok(second&&!second.pocket&&second.nz*sz<0);
-  const glance=bounce(sx*.5,sz*.029,sx,0);
+  const glance=bounce(sx*.5,sz*.035,sx,0);
   assert.ok(tableHit(...glance,.1)?.pocket);
   const n=Math.SQRT1_2;
   const corner=bounce(sx*(half-.16),sz*(end-.2),sx*n,sz*n);
@@ -68,7 +106,7 @@ test('Snooker table · near misses can rattle across the jaws or fall after a gl
 
 test('Snooker table · angle of entry matters and passing along a side rail cannot suck a ball in',()=>{
  for(const sign of [-1,1]){
-  for(const [angle,drops] of [[45,true],[68,false],[75,false]]){
+  for(const [angle,drops] of [[45,true],[68,true],[70,false],[75,false]]){
    const t=angle*Math.PI/180,dx=sign*Math.cos(t),dz=Math.sin(t);
    const hit=tableHit(sign*half-.32*dx,-.32*dz,dx,dz);
    assert.equal(hit.pocket,drops);

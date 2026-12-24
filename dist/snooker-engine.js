@@ -3,10 +3,11 @@ import {W,L,R,BAULK,D,tableHit} from './snooker-table.js';
 export {W,L,R,BAULK,D,pockets} from './snooker-table.js';
 const halfW=W/2,halfL=L/2,railZ=halfL-R;
 const diameter=2*R,diameter2=diameter**2;
-const maxStrike=5.5;
+const baseStrike=5.5,maxStrike=7.2;
 // A glancing cushion can convert spin to speed. Bound the total energy of a
 // full strike, including the rotational term Iω² where I = 2/5 mR².
 const maxSpeed=maxStrike*Math.sqrt(1+.4*1.65**2);
+const maxSpin=maxSpeed/Math.sqrt(.4);
 const colours=['yellow','green','brown','blue','pink','black'];
 const value={white:0,red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7};
 const spots={
@@ -49,7 +50,7 @@ export function validFrame(state){
      !state.shot.potted.every(idOk)||!(state.shot.first===null||idOk(state.shot.first))))return false;
   // Earlier saved shots have neither angular motion nor recorded rebounds.
   const spin=state.shot?.spin,rails=state.shot?.cushions;
-  const angular=q=>q&&[q.x,q.z,q.side].every(n=>Number.isFinite(n)&&Math.abs(n)<=13);
+  const angular=q=>q&&[q.x,q.z,q.side].every(n=>Number.isFinite(n)&&Math.abs(n)<=maxSpin);
   if(spin!==undefined&&!angular(spin))return false;
   const {spins,drops}=state.shot||{};
   if(spins!==undefined&&(!Array.isArray(spins)||spins.length!==state.balls.length||
@@ -110,11 +111,12 @@ function respot(state,ball){
   }
 }
 
-// Power is cue speed, with extra travel on the control for delicate shots.
-// The same cue transfers less forward velocity when striking off centre.
+// Retain the soft-shot curve through 60% pull. The quadratic term starts
+// with zero slope there and adds 1.7 m/s at full pull, before spin losses.
 export function cueSpeed(power,spin){
  const k=Math.min(1,Math.max(0,power/100));
- const centre=.055+(maxStrike-.055)*(.4*k+.6*k**1.8);
+ const firm=Math.max(0,(k-.6)/.4);
+ const centre=.055+(baseStrike-.055)*(.4*k+.6*k**1.8)+(maxStrike-baseStrike)*firm**2;
  const offset2=.48**2*Math.min(1,(spin?.x||0)**2+(spin?.y||0)**2);
  return centre/(1+2.5*offset2/(1+.1406/.51));
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createFrame,validFrame,shoot,step,predict,guides,legalTarget,placeCue,W,L,R,BAULK,D,pockets
+  createFrame,validFrame,shoot,step,predict,guides,legalTarget,placeCue,cueSpeed,W,L,R,BAULK,D,pockets
 } from '../dist/snooker-engine.js';
 
 function finish(state){
@@ -49,12 +49,28 @@ test('standard baulk spots and six pockets, legal placement in the D only',()=>{
   assert.ok(!validFrame({...s,scores:[0,Infinity]}));
 });
 
+test('club pullback preserves gentle shots and accelerates smoothly to a 7.2 m/s centre strike',()=>{
+  const original=k=>.055+(5.5-.055)*(.4*k+.6*k**1.8);
+  for(let p=1;p<=60;p++)assert.equal(cueSpeed(p),original(p/100));
+  for(let p=1;p<100;p++)assert.ok(cueSpeed(p)<cueSpeed(p+1));
+  assert.ok(Math.abs(cueSpeed(60.01)+cueSpeed(59.99)-2*cueSpeed(60))<1e-6);
+  assert.ok(cueSpeed(90)>5.5);
+  assert.ok(cueSpeed(100)-cueSpeed(90)>cueSpeed(90)-cueSpeed(80));
+  assert.equal(cueSpeed(100),7.2);
+  assert.equal(cueSpeed(110),7.2);
+  assert.ok(cueSpeed(100,{x:1,y:0})<cueSpeed(100));
+  const s=createFrame();
+  shoot(s,0,-1,100);
+  assert.equal(s.balls[0].vz,-7.2);
+  assert.ok(validFrame(s));
+});
+
 test('ghost contact prediction matches a variety of full-power cuts, including a graze',()=>{
   for(const reds of [6,15])for(const dx of [-.155,-.15,-.08,-.06,-.045,.04]){
     const s=createFrame(reds,2);
     const ghost=predict(s,dx,-2.21);
     if(ghost.ball)assert.ok(Math.abs(Math.hypot(ghost.x-ghost.ball.x,ghost.z-ghost.ball.z)-R*2)<1e-10);
-    shoot(s,dx,-2.21,5.5);
+    shoot(s,dx,-2.21,cueSpeed(100));
     const shot=finish(s);
     if(ghost.ball)assert.equal(shot.first,ghost.ball.id);
     for(const a of s.balls){
@@ -318,10 +334,10 @@ test('rolling saves retain angular velocity, support older shots and reject brok
 test('running side off a glancing cushion can add speed without invalidating the save',()=>{
   const s=practice();
   Object.assign(s.balls[0],{x:W/2-R-.001,z:.6});
-  shoot(s,.25,.968,5.5,{x:1,y:0});
+  shoot(s,.25,.968,cueSpeed(100),{x:1,y:0});
   step(s,.01);
   const {vx,vz}=s.balls[0];
-  assert.ok(Math.hypot(vx,vz)>5.5);
+  assert.ok(Math.hypot(vx,vz)>cueSpeed(100));
   assert.ok(validFrame(s));
   assert.deepEqual(s.shot.cushions,[0]);
   finish(s);
@@ -342,7 +358,12 @@ test('pocket shelf, two-jaw rattle and rolling drop use the same physical openin
   assert.ok(lip.x>W/2-R&&lip.x<slow.preview.x);
   assert.equal(lip.x,slow.preview.stop.x);
   assert.ok(!slow.s.inHand);
-  const rattle=side(.034,1.3);
+  const glance=side(.034,1.3);
+  const events=[];
+  step(glance.s,.35,kind=>events.push(kind));
+  assert.deepEqual(events,['rail','pocket']);
+  assert.deepEqual(finish(glance.s).potted,[0]);
+  const rattle=side(.038,1.3);
   const sounds=[];
   step(rattle.s,.35,(kind)=>sounds.push(kind));
   assert.deepEqual(sounds,['rail','rail']);
