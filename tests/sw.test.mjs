@@ -597,3 +597,15 @@ test('v14 Snooker upgrades with the computer opponents and their portraits offli
   const art=await (await sw.get('snooker-portraits.svg')).text();
   for(const name of ['pip','ash','ivy','rowan'])assert.ok(art.includes('symbol id="'+name+'"'));
 });
+
+test('v16 offline Slipstream updates the maze generator and touch controls together',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'16';
+  await sw.caches.open(previous);
+  const old=await sw.caches.open(previous+':slip');
+  await old.put(sw.url('slip.html'),new Response('old maze'));
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['slip']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['slip.html','slip.js','slip.css','slip-engine.js']);
+  assert.match(await (await sw.get('slip')).text(),/id="zoom"/);
+});

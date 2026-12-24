@@ -79,3 +79,24 @@ test('Slipstream · each mode enforces its clock and restores only legal strike 
  assert.ok(valid({...state,gone,strikes:2},'drift'));
  assert.ok(!valid({...state,gone,strikes:3},'drift'));
 });
+
+test('Slipstream · each level grows until the phone limit, with fresh layouts thereafter',()=>{
+ let last=0;
+ for(let level=1;level<=175;level++){
+  const board=puzzle(level),{n,paths}=board;
+  assert.equal(paths.length,Math.min(176,level+6));
+  assert.ok(n>=last&&n<=28);
+  last=n;
+  if(level===1)assert.equal(n,6);
+  if(level===17)assert.equal(n,12);
+  if(level===103){
+   assert.equal(n,25);
+   assert.equal(paths.length,109);
+   assert.ok(paths.flat().length>=.85*n*n);
+   assert.ok(paths.filter((_,i)=>!block(board,[],i)).length<10);
+  }
+  if(level>=170)assert.equal(n,28);
+ }
+ assert.notDeepEqual(puzzle(500),puzzle(501));
+ assert.equal(valid({level:103,layout:3,gone:[],left:1}),false);
+});

@@ -9,10 +9,18 @@ try{raw=JSON.parse(localStorage.getItem(key));}catch{}
 const data={mode:raw?.mode==='rush'?'rush':'drift',games:{}};
 for(const mode of ['drift','rush']){
  const saved=raw?.games?.[mode];
+ if(!saved||typeof saved!=='object')continue;
+ const legacy=saved.layout===undefined;
+ if(legacy)saved.layout=1;
  if(!valid(saved,mode))continue;
  // Drift used to be untimed. Its saved clock was a placeholder.
- if(mode==='drift'&&saved.strikes===undefined)saved.left=budget(puzzle(saved.level),mode);
+ if(mode==='drift'&&saved.strikes===undefined)saved.left=budget(puzzle(saved.level,saved.layout),mode);
  saved.strikes??=0;
+ // Start untouched older levels on the larger board immediately. Never
+ // reinterpret a move, a loss or a completed board on a different layout.
+ if(legacy&&!saved.gone.length&&!saved.strikes&&saved.left>0){
+  saved.layout=2;saved.left=budget(puzzle(saved.level),mode);
+ }
  data.games[mode]=saved;
 }
 let game,maze,buttons=[],ticks=0,last=0;
@@ -40,6 +48,7 @@ function clock(){
 }
 function stats(){
  $('level').textContent=game.level;
+ $('size').textContent=maze.n+'×'+maze.n;
  $('left').textContent=maze.paths.length-game.gone.length;
  clock();
  $('strikes').setAttribute('aria-label',game.strikes+' of 3 strikes');
@@ -100,7 +109,10 @@ function stream(path,i){
 }
 function draw(){
  const side=maze.n*100;
- $('maze').setAttribute('viewBox','0 0 '+side+' '+side);
+ highlighted=null;
+ $('paper').setAttribute('width',side);
+ $('paper').setAttribute('height',side);
+ viewport();
  $('paths').innerHTML=maze.paths.map(stream).join('');
  $('cue').innerHTML='';
  $('keys').replaceChildren();
@@ -109,7 +121,7 @@ function draw(){
   const el=document.createElement('button');
   el.setAttribute('aria-label','Arrow pointing '+name+', row '+(Math.floor(end/maze.n)+1)+', column '+(end%maze.n+1));
   el.onclick=e=>{if(e.detail===0)play(i);};
-  el.onfocus=()=>$('stream'+i).classList.add('focus');
+  el.onfocus=()=>{reveal(end);$('stream'+i).classList.add('focus');};
   el.onblur=()=>$('stream'+i).classList.remove('focus');
   const gone=game.gone.includes(i);
   el.hidden=gone;
@@ -168,6 +180,7 @@ function moveArrow(id,obstacle){
 }
 function play(id){
  if(!maze.paths[id]||game.gone.includes(id)||!canPlay())return;
+ highlighted=null;
  const obstruction=block(maze,game.gone,id);
  if(obstruction){
   game.strikes++;
@@ -183,15 +196,88 @@ function play(id){
  $('cue').innerHTML='';
  buttons[id].hidden=true;
  moveArrow(id);
- if(won())endAttempt();
+ if(won()){resetZoom();endAttempt();}
  else{save();stats();message();}
  if(focus)(won()?$('next'):buttons.find(el=>!el.hidden)).focus({preventScroll:true});
 }
-board.onclick=e=>{
- if(!e.detail)return;
+// Keep the viewport and touch coordinates in cells. A pinch stays anchored
+// at the two fingers and a drag must never turn into a strike on release.
+const touches=new Map();
+let camera,gesture,moved=false,highlighted=null;
+const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
+function viewport(){
+ const {x,y,span}=camera;
+ $('maze').setAttribute('viewBox',[x,y,span,span].map(c=>c*100).join(' '));
+ if(span<maze.n){
+  const scale=100/maze.n;
+  $('region').setAttribute('x',x*scale);
+  $('region').setAttribute('y',y*scale);
+  $('region').setAttribute('width',span*scale);
+  $('region').setAttribute('height',span*scale);
+ }
+}
+function position(x,y,span){
+ const limit=maze.n-span,zoomed=limit>0;
+ const changed=!camera||zoomed!==board.classList.contains('zoomed');
+ camera={x:clamp(x,0,limit),y:clamp(y,0,limit),span};
+ viewport();
+ if(!changed)return;
+ board.classList.toggle('zoomed',zoomed);
+ if(zoomed)$('locator').removeAttribute('hidden');
+ else $('locator').setAttribute('hidden','');
+ $('zoomLabel').textContent=zoomed?'Fit':'Zoom';
+ $('zoom').setAttribute('aria-label',zoomed?'Fit whole maze':'Zoom in');
+ $('plus').style.setProperty('display',zoomed?'none':'inline');
+}
+function resetZoom(){
+ touches.clear();gesture=null;moved=false;
+ position(0,0,maze.n);
+}
+function reveal(cell){
+ const {span}=camera;
+ if(span<maze.n)position((cell%maze.n)+.5-span/2,Math.floor(cell/maze.n)+.5-span/2,span);
+}
+$('zoom').onclick=()=>{
+ if(camera.span<maze.n){resetZoom();return;}
+ const span=Math.min(9,maze.n*.6);
+ position((maze.n-span)/2,(maze.n-span)/2,span);
+ if(highlighted!==null)reveal(highlighted);
+};
+function point(e){
  const r=board.getBoundingClientRect();
- const col=Math.floor((e.clientX-r.left)*maze.n/r.width),row=Math.floor((e.clientY-r.top)*maze.n/r.height);
- if(col<0||row<0||col>=maze.n||row>=maze.n)return;
+ return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,width:r.width};
+}
+function fingers(){
+ const [a,b]=touches.values();
+ return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:a.width,d:Math.max(.01,Math.hypot(a.x-b.x,a.y-b.y))}:a;
+}
+board.addEventListener('pointerdown',e=>{
+ if(e.button!==0||touches.size>=2||modal.open)return;
+ board.setPointerCapture(e.pointerId);
+ touches.set(e.pointerId,point(e));
+ moved=touches.size>1;
+ gesture={start:fingers(),camera};
+});
+board.addEventListener('pointermove',e=>{
+ if(!touches.has(e.pointerId))return;
+ touches.set(e.pointerId,point(e));
+ const p=fingers(),{start,camera:from}=gesture;
+ if(!moved&&Math.hypot(p.x-start.x,p.y-start.y)*p.width<8)return;
+ moved=true;
+ const span=p.d?clamp(from.span*start.d/p.d,Math.min(5,maze.n/2),maze.n):from.span;
+ position(from.x+start.x*from.span-p.x*span,from.y+start.y*from.span-p.y*span,span);
+});
+function endTouch(e){
+ if(!touches.delete(e.pointerId))return;
+ if(e.type==='pointercancel')moved=true;
+ gesture=touches.size?{start:fingers(),camera}:null;
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(name,endTouch);
+board.onclick=e=>{
+ if(!e.detail||moved||touches.size)return;
+ const p=point(e);
+ if(p.x<0||p.y<0||p.x>=1||p.y>=1)return;
+ const col=Math.floor(camera.x+p.x*camera.span),row=Math.floor(camera.y+p.y*camera.span);
  const i=maze.paths.findIndex(path=>path.includes(row*maze.n+col));
  if(i!==-1)play(i);
 };
@@ -201,8 +287,10 @@ function load(mode,level){
  data.mode=mode;
  const previous=data.games[mode];
  const current=level||previous?.level||1;
- maze=puzzle(current);
- game=data.games[mode]=level||!previous?{level:current,gone:[],left:budget(maze,mode),strikes:0}:previous;
+ const layout=previous?.level===current?previous.layout:2;
+ maze=puzzle(current,layout);
+ game=data.games[mode]=level||!previous?{level:current,layout,gone:[],left:budget(maze,mode),strikes:0}:previous;
+ resetZoom();
  for(const id of ['drift','rush'])$(id).setAttribute('aria-pressed',String(mode===id));
  save();draw();
  if(lost())show(game.strikes===3?'strikes':'timeout');
@@ -232,6 +320,8 @@ $('hint').onclick=()=>{
  const id=hint(maze,game.gone);
  cue(id,null);
  const {name,end}=vector(maze.paths[id]);
+ highlighted=end;
+ reveal(end);
  message('Try '+name+' from row '+(Math.floor(end/maze.n)+1)+', column '+(end%maze.n+1)+'.');
 };
 $('undo').onclick=()=>{

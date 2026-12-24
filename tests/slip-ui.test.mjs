@@ -18,6 +18,7 @@ function start(storage=new Map(),hidden=false,reduced=true){
     events={}; children=[]; open=false; dataset={}; classes=new Set();
     style={setProperty(name,value){this[name]=value}};
     classList={
+      contains:name=>this.classes.has(name),
       add:name=>this.classes.add(name),
       remove:name=>this.classes.delete(name),
       toggle:(name,on)=>on?this.classes.add(name):this.classes.delete(name)
@@ -33,6 +34,7 @@ function start(storage=new Map(),hidden=false,reduced=true){
     getAttribute(k){return this[k]}
     removeAttribute(k){delete this[k]}
     addEventListener(name,fn){this.events[name]=fn}
+    setPointerCapture(){}
     focus(){document.activeElement=this}
     getBoundingClientRect(){return {width:600,height:600,left:24,top:65}}
     showModal(){this.open=true}
@@ -272,7 +274,7 @@ test('Slipstream · clocks pause while hidden or in a dialog and resume on retur
 });
 
 test('Slipstream · old saves without strikes keep their level, arrows and remaining trial time',()=>{
-  const maze=engine.puzzle(3),gone=[engine.hint(maze,[])];
+  const maze=engine.puzzle(3,1),gone=[engine.hint(maze,[])];
   const old={level:3,gone,left:1000*(14+maze.paths.length*2)};
   const ui=start(storageFor({drift:old,rush:{...old,left:12456}}));
   assert.equal(ui.game().left,engine.budget(maze,'drift'));
@@ -305,7 +307,7 @@ test('Slipstream · blocked storage still allows timed play',()=>{
 });
 
 test('Slipstream · invalid or truncated saves cannot skip blocked arrows',()=>{
-  const impossible={level:1,gone:[closed],left:engine.budget(board)};
+  const impossible={level:1,layout:2,gone:[closed],left:engine.budget(board)};
   for(const raw of ['{','null',JSON.stringify({mode:'drift',games:{drift:impossible}})]){
     const ui=start(new Map([[key,raw]]));
     assert.deepEqual(ui.game().gone,[]);
@@ -348,7 +350,7 @@ test('Slipstream · Sprint expires without input. Retry resets the clock and can
 test('Slipstream · a last exit after the deadline loses even before the next timer tick',()=>{
   let gone=[];
   while(gone.length<board.paths.length-1)gone=engine.release(board,gone,engine.hint(board,gone));
-  const ui=start(storageFor({drift:{level:1,gone,left:41,strikes:2}}));
+  const ui=start(storageFor({drift:{level:1,layout:2,gone,left:41,strikes:2}}));
   ui.advance(42);
   ui.tapCell(board.paths[engine.hint(board,gone)][0],board.n);
   assert.deepEqual(ui.game().gone,gone);
@@ -384,4 +386,85 @@ test('Slipstream · blocked arrows return to their exact path even after repeate
   assert.equal(head.transform,origin);
   assert.equal(group.display,'inline');
   assert.deepEqual(ui.game().gone,[]);
+});
+
+test('Slipstream · an old level 103 stays intact until cleared, then advances to a larger maze',()=>{
+  const old={level:103,gone:[7,2,1,9,6],left:23456,strikes:1};
+  const ui=start(storageFor({drift:old,rush:{level:103,gone:[],strikes:0,left:40000}}));
+  assert.deepEqual(ui.game(),{...old,layout:1});
+  assert.equal(ui.nodes.size.textContent,'9×9');
+  assert.equal(ui.nodes.left.textContent,8);
+  const maze=engine.puzzle(103,1);
+  let gone=old.gone;
+  while(gone.length<maze.paths.length){
+    const id=engine.hint(maze,gone);
+    ui.tapCell(maze.paths[id].at(-1),maze.n);
+    gone=engine.release(maze,gone,id);
+    assert.deepEqual(ui.game().gone,gone);
+  }
+  ui.press('next');
+  assert.equal(ui.game().layout,2);
+  assert.equal(ui.game().level,104);
+  assert.equal(ui.nodes.size.textContent,'25×25');
+  assert.equal(ui.nodes.left.textContent,110);
+  ui.press('rush');
+  assert.equal(ui.game().layout,2);
+  assert.equal(ui.nodes.size.textContent,'25×25');
+  assert.equal(ui.nodes.left.textContent,109);
+  assert.equal(ui.game().left,engine.budget(engine.puzzle(103),'rush'));
+});
+
+test('Slipstream · pinch and pan on a large board never play an arrow, hints and taps follow the viewport',()=>{
+  const maze=engine.puzzle(103);
+  const ui=start(storageFor({drift:{level:103,layout:2,gone:[],left:200000,strikes:0}}));
+  const {board,locator,region,zoomLabel}=ui.nodes;
+  function pointer(type,id,x,y){
+    const e={type,pointerId:id,button:0,detail:1,clientX:24+x*600,clientY:65+y*600};
+    if(type==='click')board.onclick(e);
+    else board.events[type](e);
+  }
+  const view=()=>ui.nodes.maze.viewBox.split(' ').map(v=>Number(v)/100);
+  assert.deepEqual(view(),[0,0,25,25]);
+  ui.press('zoom');
+  assert.deepEqual(view(),[8,8,9,9]);
+  assert.equal(zoomLabel.textContent,'Fit');
+  assert.equal(locator.hidden,undefined);
+  assert.equal(Number(region.width),36);
+  pointer('pointerdown',1,.5,.5);
+  pointer('pointermove',1,.9,.8);
+  pointer('pointerup',1,.9,.8);
+  pointer('click',1,.9,.8);
+  assert.ok(view()[0]<8&&view()[1]<8);
+  assert.ok(Number(region.x)<32);
+  pointer('pointerdown',1,.25,.5);
+  pointer('pointerdown',2,.75,.5);
+  pointer('pointermove',1,.125,.5);
+  pointer('pointermove',2,.875,.5);
+  pointer('pointerup',2,.875,.5);
+  pointer('pointerup',1,.125,.5);
+  pointer('click',1,.125,.5);
+  assert.equal(view()[2],6);
+  checkStrikes(ui,0);
+  assert.deepEqual(ui.game().gone,[]);
+  ui.press('hint');
+  const id=engine.hint(maze,[]),end=maze.paths[id].at(-1);
+  function tapPosition(){
+    const [x,y,span]=view();
+    const u=(end%maze.n+.5-x)/span,v=(Math.floor(end/maze.n)+.5-y)/span;
+    assert.ok(u>0&&u<1&&v>0&&v<1);
+    return [u,v];
+  }
+  tapPosition();
+  ui.press('zoom');
+  assert.deepEqual(view(),[0,0,25,25]);
+  assert.equal(locator.hidden,'');
+  ui.press('zoom');
+  const [u,v]=tapPosition();
+  for(const name of ['pointerdown','pointerup','click'])pointer(name,3,u,v);
+  assert.deepEqual(ui.game().gone,[id]);
+  checkStrikes(ui,0);
+  ui.press('zoom');
+  assert.equal(zoomLabel.textContent,'Zoom');
+  assert.deepEqual(view(),[0,0,25,25]);
+  assert.deepEqual(start(ui.storage).game(),ui.game());
 });

@@ -39,6 +39,8 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Endless puzzles
 
+Slipstream starts with seven arrows on a 6×6 board. Each new level adds one arrow through level 170. The grid reaches 12×12 at level 17 and 25×25 at level 100. The largest puzzles use 28×28 grids and 176 arrows. Later levels keep generating fresh layouts offline. Use Zoom or pinch to magnify the board, drag to pan, and tap Fit for the full view. Hint brings a free arrow into view. A partially played maze from a previous release stays intact until you move to the next level.
+
 In Tideways or Crosswind, tap **Endless** at the top. Mixed, Easy, Normal and Hard each retain one board, your progress and a solved count. Completing a puzzle unlocks the next one immediately. You can also skip with confirmation, replay the same puzzle, or go back to Levels or Summits at any time.
 
 The games generate puzzles on your device. Save each game offline once to keep generating without a connection. Tideways builds a complete set of routes before placing the endpoints and pearls. Crosswind draws from 1,187 letter sets in Mixed before reusing one. When a set returns, the generator changes how the words intersect. Both games can run indefinitely, though patterns and words can recur. The app keeps only the current endless board per difficulty to bound storage use.
