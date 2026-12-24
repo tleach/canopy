@@ -165,6 +165,47 @@ test('Snooker · fine aim applies only the slider delta, re-centres, and saves a
   assert.equal(reopened.ids.pullLabel.textContent,'Pull');
 });
 
+test('Snooker · aim warnings stay in the controls, then restore the latest status in every camera',()=>{
+  assert.doesNotMatch(markup,/id="aimNotice"/);
+  assert.match(markup,/<section id="controls"[^>]*>[\s\S]*id="state" role="status"/);
+  for(const portrait of [false,true])for(const mode of [2,0,1]){
+    const saved={frame:engine.createFrame(6,2),rival:'ivy',mode,aim:Math.PI/2};
+    const ui=start(new Map([[storageKey,JSON.stringify(saved)]]),false,portrait);
+    const status=ui.ids.state;
+    ui.press('right');
+    assert.equal(status.textContent,'Cushion first');
+    assert.ok(status.classes.has('notice'));
+    ui.tick(60);
+    ui.press('left');ui.tick(25);
+    assert.equal(status.textContent,'Cushion first');
+    ui.tick(56);
+    assert.equal(status.textContent,'You break first');
+    assert.ok(!status.classes.has('notice'));
+    ui.press('left');
+    ui.key('keydown','Space');
+    assert.match(status.textContent,/Release to shoot/);
+    ui.key('keydown','Escape');
+    assert.equal(status.textContent,'You break first');
+  }
+});
+
+test('Snooker · wrong-ball feedback clears on a legal aim or a pull, with no stale timer after release',()=>{
+  const frame=engine.createFrame();
+  for(const ball of frame.balls)ball.alive=[0,4,7].includes(ball.id);
+  Object.assign(frame.balls[0],{x:0,z:1});
+  Object.assign(frame.balls[7],{x:.074,z:0});
+  const ui=start(new Map([[storageKey,JSON.stringify({frame,aim:0})]]));
+  const status=ui.ids.state,original=status.textContent;
+  ui.press('right');
+  assert.equal(status.textContent,'Blue first · Foul');
+  ui.slider('adjust',99);
+  assert.equal(status.textContent,original);
+  ui.slider('adjust',-99);
+  assert.equal(status.textContent,'Blue first · Foul');
+  ui.shoot(65);ui.tick(85);
+  assert.equal(status.textContent,'Balls in motion');
+});
+
 test('Snooker · cue view, orbit, pinch and camera reset preserve the shot',()=>{
   const ui=start(), initial=ui.saved(), camera=ui.view.options;
   assert.equal(ui.ids.angle.textContent,'Cue');

@@ -72,10 +72,18 @@ function save(){
   stored=true;
  }catch{stored=false;}
 }
+// Keep shot feedback in the controls, clear of the far cushion in Cue view.
+// The underlying turn or drill can change while a notice is still visible.
+let statusText='',noticeText='';
+function showStatus(){
+ const state=$('state'),text=noticeText||statusText;
+ if(state.textContent!==text)state.textContent=text;
+ state.classList.toggle('notice',!!noticeText);
+}
 function notice(text,timeout=2100){
  clearTimeout(noticeTimer);
- $('aimNotice').hidden=!text;
- $('aimNotice').textContent=text;
+ noticeText=text;
+ showStatus();
  if(text&&timeout)noticeTimer=setTimeout(()=>notice(''),timeout);
 }
 
@@ -186,12 +194,13 @@ function updateButtons(){
  $('stage').classList.toggle('full',mode!==2);
  $('angle').textContent=cpu()?'Table':custom?'View':['Table','Above','Cue'][mode];
  $('resetView').hidden=busy()||(!custom&&zoom===1&&cuePitch===.32);
- $('state').textContent=!stored?'Storage unavailable · progress may be lost':finished()?training?'Shot complete':'Frame complete':
+ statusText=!stored?'Storage unavailable · progress may be lost':finished()?training?'Shot complete':'Frame complete':
   placing?'Tap inside the D to place the white':orbit?'Drag to orbit · Tap Orbit again to aim':
   rival&&frame.inHand&&frame.target==='black'&&!drag&&!striking?'Re-spotted black · '+(cpu()?rival.name:'Your turn'):
   cpu()?opponentStatus():busy()?'Balls in motion':drag?'Release to shoot · Slide left to cancel':
   rival?(frame.lastShot?.penalty?'Foul · +'+frame.lastShot.penalty+' to you':frame.breakScore?'Your break · '+frame.breakScore:frame.lastShot?'Your turn':'You break first'):
   training?drills[drill].goal:frame.message==='Break off on a red'?'Drag to turn the cue · Pull down to shoot':frame.message;
+ showStatus();
 }
 function opponentStatus(){
  if(frame.rolling)return rival.name+(frame.breakScore?' · Break '+frame.breakScore:' is playing');
@@ -215,7 +224,7 @@ function chooseAim(){
 }
 function aimFeedback(){
  const b=(spin.x?guides(frame,...direction(),cueSpeed(Math.max(power,60),spin),spin):predict(frame,...direction())).ball;
- if(!b||!legalTarget(frame,b))notice(!b?'Cushion first':'First contact · '+b.colour+' (foul)',1600);
+ if(!b||!legalTarget(frame,b))notice(!b?'Cushion first':capital(b.colour)+' first · Foul',1600);
  else notice('');
 }
 function tablePoint(p){
@@ -494,7 +503,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&!e.repeat&&!drag&&!touches.size&&finger===null&&!handle.disabled){
   e.preventDefault();
   drag={id:'keyboard',before:power,value:0,start:performance.now()};
-  updateButtons();requestAnimationFrame(keyboardPull);
+  notice('');updateButtons();requestAnimationFrame(keyboardPull);
  }
 });
 document.addEventListener('keyup',e=>{
