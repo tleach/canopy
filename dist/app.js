@@ -1,7 +1,7 @@
 import {deal,apply,legal,finish,hints,won} from './engine.js';
 import {checkOffline,checkForUpdate} from './offline.js';
 
-const build=8;
+const build=9;
 const $ = id=>document.getElementById(id);
 const table=$('board'), panel=$('modal'), sheet=$('sheet'), main=document.querySelector('main');
 const symbols={

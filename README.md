@@ -1,14 +1,18 @@
 # Canopy Games
 
-An ad-free, single-install game library. This private deployment lives at https://canopy-solitaire.dewyturtle8.chatgpt.site. ChatGPT Sites controls access to the private URL. The games run locally, have no account system, and store no player data on a game server.
+An ad-free, single-install game library at https://canopy-solitaire.dewyturtle8.chatgpt.site. Anyone with the link can play. Canopy requests that search engines skip its pages, but the link can be passed on. No game account or server-side profile is needed. See [Privacy and credits](https://canopy-solitaire.dewyturtle8.chatgpt.site/privacy.html).
 
-## Update your Canopy installation
+## Automatic updates
 
-Keep your existing Home Screen icon. While online, open Settings → Check for updates → Reload to update. Alternatively, launch the app online, leave it open while it downloads the update, then fully close and reopen it. The library displays Canopy v8 in Settings. Updating from v7 keeps your offline selections. The four new games can each be saved separately. The app keeps the original URL, manifest ID and local save keys.
+Keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once to move to v9. You can also close and reopen the app after the download finishes.
+
+From v9, Canopy checks for a new release on launch, on returning to the app and when the device reconnects. A complete new version refreshes the library automatically without reloading open games. It waits until a search, download or open dialogue has finished. The manual check remains available in Settings. On iOS, checks run when the app is in use. The browser may suspend an app in the background.
+
+Updates refresh the catalogue and your chosen offline games. New games appear in Discover and can be saved individually. An interrupted update leaves the last complete version in place. The URL, manifest ID and local save keys are unchanged.
 
 ## Install on iPhone
 
-1. Open the private link in Safari and sign in to ChatGPT if prompted.
+1. Open the Canopy link in Safari.
 2. Tap Share → Add to Home Screen. Leave Open as Web App enabled if shown, then tap Add.
 3. Launch Canopy from that icon while connected. Safari and the Home Screen app may have separate storage.
 4. Tap a game to play immediately. Tap Save offline on a featured game or the download arrow beside a title to keep it on this device. The Offline tab lists verified downloads.
@@ -18,7 +22,9 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Games
 
-- **Flower Room** lets you arrange five flowers in a vase at your own pace. Tap a poppy, sunflower or daisy, or tap anywhere on the picture to add a flower. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://canopy-solitaire.dewyturtle8.chatgpt.site/flowers.html) opens the activity on the private site. To use the offline copy, launch Canopy from the Home Screen, then select Flower Room in Offline.
+- **Flower Room** lets you arrange five flowers in a vase at your own pace. Tap a poppy, sunflower or daisy, or tap anywhere on the picture to add a flower. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://canopy-solitaire.dewyturtle8.chatgpt.site/flowers.html) opens the activity. To use the offline copy, launch Canopy from the Home Screen, then select Flower Room in Offline.
+- **Catnap** gives each cat a coloured patch of quilt. Place exactly one cat per patch, row and column. Cats cannot touch, even at corners. Use Cross for pencil marks, Moonlight for automatic dots and Hint for guidance. Four sizes from 5×5 to 8×8 save separately and generate unique-solution puzzles offline.
+- **Slipstream** lets you tap winding arrows to send them out of the maze. The arrow needs a clear path straight ahead of its tip. Use Hint or Undo as needed. Drift is untimed. Time trial starts the clock with your first arrow tap and pauses when the app is hidden. Each mode saves its own progress and can generate further puzzles offline.
 - **Summit** combines equal numbers on a four-by-four board. Swipe or press an arrow key to slide. Reach eight camps on the way to 2048 and keep playing beyond it. Lift swaps two squares without adding a tile. Reaching a new high tile from 16 onward restores a spent Lift. Undo remembers up to 20 turns.
 - **Jade Mahjong** is single-player Mahjong Solitaire. Match two identical bright tiles with no tile above and room to the left or right. Use New deal for layouts of 32, 56 or 80 tiles. Every deal starts with a solution. If a move leaves you stuck, Undo or Shuffle restores a way forward.
 - **Loose Ends** has a sequence of knot puzzles generated on your device. Drag a brass peg to a socket, or tap the peg and its destination. Two occupied sockets swap their pegs. Remove every rope crossing. Hint picks up a peg and marks a destination. Reset restores the same knot.
@@ -47,9 +53,9 @@ The table uses Three.js with WebGL 2 where supported. The question-mark menu rep
 
 This is a buildless static PWA. Serve the contents of `dist/` on an HTTPS static host with JavaScript module and service worker support. Use localhost for development. Opening the files directly does not install a PWA. All runtime assets are included.
 
-The catalogue and cover images share one versioned cache. Each game has a separate cache containing its code, full artwork and data. A release verifies the new catalogue and all previously chosen games before retiring the old caches. The service worker rejects sign-in responses. Progress lives in game-specific localStorage entries.
+The catalogue, cover images, privacy page and licence notices share one versioned cache. Each game has a separate cache containing its code, full artwork and data. A release verifies the new catalogue and all previously chosen games before retiring the old caches. The service worker rejects sign-in responses. Progress lives in game-specific localStorage entries.
 
-To add a game, create its HTML, scripts, artwork and styles in `dist/`. Give the page a matching `data-game` on its body and include `entry.js`, the shared manifest and a link back to `./`. Register the title, cover and feature in `library.js` and `library.css`. Add the complete game file list to `packs` and the small cover to `shell` in `sw.js`. Extend the service worker tests. Bump the build in `library.js`, `app.js` and `sw.js` together for a new release.
+To add a game, create its HTML, scripts, artwork and styles in `dist/`. Include the same noindex directive as the existing pages. Give the page a matching `data-game` on its body and include `entry.js`, the shared manifest and a link back to `./`. Register the title, cover and feature in `library.js` and `library.css`. Add the complete game file list to `packs` and the small cover to `shell` in `sw.js`. Extend the service worker tests. Bump the build in `library.js`, `app.js` and `sw.js` together for a new release.
 
 Run the automated checks from this folder using Node.js 24.
 
@@ -57,7 +63,7 @@ Run the automated checks from this folder using Node.js 24.
 node --test --test-isolation=none tests/*.mjs
 ```
 
-The tests include game engines, simulated input, a mocked catalogue, service worker messaging, offline navigation and failed updates. Real device testing is still needed for iOS Home Screen behaviour, haptics and private site authentication.
+The tests include game engines, simulated input, a mocked catalogue, service worker messaging, offline navigation and failed updates. Real device testing is still needed for iOS Home Screen behaviour, haptics and update timing.
 
 ## Credits
 

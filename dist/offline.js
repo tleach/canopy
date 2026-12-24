@@ -24,9 +24,19 @@ function when(target,name,condition){
   check();
  });
 }
+// The startup check, status refresh and Settings can run at the same time.
+// Share registration and installation without making play wait on the network.
+let registrationTask,updateTask;
+function register(){
+ if(!registrationTask){
+  registrationTask=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+   .finally(()=>{registrationTask=null;});
+ }
+ return registrationTask;
+}
 async function watchUpdate(){
  const sw=navigator.serviceWorker;
- const registration=await sw.register('./sw.js',{updateViaCache:'none'});
+ const registration=await register();
  // update() can resolve before installation and activation have finished.
  if(!registration.installing&&!registration.waiting)await registration.update();
  const next=registration.installing||registration.waiting||registration.active;
@@ -39,18 +49,17 @@ async function watchUpdate(){
  return info.build;
 }
 export function checkForUpdate(){
- return limit(watchUpdate());
+ if(!updateTask)updateTask=limit(watchUpdate()).finally(()=>{updateTask=null;});
+ return updateTask;
 }
 
 async function controller(){
  if(!isSecureContext||!('serviceWorker' in navigator))throw Error('Offline storage unavailable');
  const sw=navigator.serviceWorker;
  if(!sw.controller){
-  await sw.register('./sw.js',{updateViaCache:'none'});
+  await register();
   await sw.ready;
   await when(sw,'controllerchange',()=>!!sw.controller);
- }else{
-  sw.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
  }
  return sw.controller;
 }

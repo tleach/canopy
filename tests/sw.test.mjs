@@ -10,17 +10,18 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const additions = {
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js'],
-  orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[]
+  orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const shell = [
   'index.html','library.css','library.js','offline.js','entry.js','Canopy.woff2',
+  'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'manifest.webmanifest','tile.svg','icon-180.png','icon-192.png','icon-512.png',
   ...games.map(id => id + '-cover.webp')
 ];
-const files = readdirSync(dist).filter(name => !['sw.js','Outfit-OFL.txt','Three-LICENSE.txt'].includes(name));
+const files = readdirSync(dist).filter(name => name!=='sw.js');
 const mime = {
-  '.html':'text/html', '.css':'text/css', '.js':'text/javascript; charset=utf-8',
+  '.txt':'text/plain', '.html':'text/html', '.css':'text/css', '.js':'text/javascript; charset=utf-8',
   '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml',
   '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2'
 };
@@ -32,6 +33,7 @@ function setup(path = '/', overrides = {}) {
   const url = file => new URL(file,scope).href;
   const events = {}, buckets = new Map(), requests = [], calls = [];
   const navigator = {onLine:true};
+  let servingBuild=build;
   const address = request => request.url || String(request);
   function newCache() {
     const saved = new Map();
@@ -72,15 +74,19 @@ function setup(path = '/', overrides = {}) {
     }
     const file = target.pathname.slice(path.length);
     if (Object.hasOwn(overrides,file)) return overrides[file]();
-    const name = !file ? 'index.html' : games.includes(file) ? file + '.html' : file;
-    return new Response(read(name),{headers:{
+    const name = !file ? 'index.html' : (games.includes(file)||file==='privacy') ? file + '.html' : file;
+    const body=name==='library.js'?read(name).toString().replace('const build='+build+';', 'const build='+servingBuild+';'):read(name);
+    return new Response(body,{headers:{
       'content-type':mime[extname(name)],'content-security-policy':"default-src 'self'",
       'content-encoding':'gzip','vary':'Cookie'
     }});
   }
   const load = code => vm.runInNewContext(code,{self,navigator,caches,fetch,URL,Request,Response,Headers,TextDecoder,setTimeout,clearTimeout});
   load(worker);
-  const upgrade = () => load(worker.replace('const build='+build+';', 'const build='+(build+1)+';'));
+  const upgrade = () => {
+    servingBuild=build+1;
+    load(worker.replace('const build='+build+';', 'const build='+servingBuild+';'));
+  };
   function fire(name, params = {}) {
     let promise;
     const setter = p => {promise = p;};
@@ -453,4 +459,66 @@ test('upgrading from v7 keeps a saved Orchard Rush but offers all four new games
   await checkOfflineFiles(sw,['flowers.html','flowers-engine.js','orchard.html','orchard-engine.js']);
   assert.deepEqual((await sw.remove('flowers')).games,['orchard']);
   await checkOfflineFiles(sw,['orchard.html','orchard.js','orchard.webp']);
+});
+
+test('v8 upgrade keeps existing downloads, includes offline privacy and offers the new games separately',async()=>{
+  const sw=setup('/library/');
+  const previous=sw.prefix+'8';
+  await sw.caches.open(previous);
+  for(const id of ['jade','flowers'])await sw.caches.open(previous+':'+id);
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['flowers','jade']);
+  assert.ok(!sw.requests.some(path=>/\/(cats|slip)(\.|-engine)/.test(path)));
+  sw.navigator.onLine=false;
+  const privacy=await sw.get('privacy');
+  assert.match(await privacy.text(),/id="privacy"/);
+  await checkOfflineFiles(sw,['privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt','jade.html','flowers.html']);
+  const pages=files.filter(name=>name.endsWith('.html'));
+  for(const file of pages)assert.match(read(file).toString(),/name="robots" content="noindex,\s*nofollow"/,file);
+  assert.match(read('index.html').toString(),/href=".\/privacy.html"/);
+  assert.doesNotMatch(read('library.js').toString(),/private site/i);
+  assert.match(read('Wordnik-LICENSE.txt').toString(),/Copyright \(c\) 2020 Wordnik/);
+});
+
+test('a mismatched release cannot replace the old catalogue or install a reload loop',async()=>{
+  const network={};
+  const sw=setup('/',network);await sw.start();
+  await sw.save('cats');
+  const keys=await sw.caches.keys();
+  sw.upgrade();
+  network['library.js']=()=>new Response(read('library.js'),{headers:{'Content-Type':'text/javascript'}});
+  await assert.rejects(sw.fire('install'),/Unexpected game asset/);
+  assert.deepEqual(await sw.caches.keys(),keys);
+});
+
+test('changing offline choices during an update preserves the newer choice for the retry',async()=>{
+  const network={};
+  const sw=setup('/',network);await sw.start();
+  await sw.save('tide');sw.upgrade();
+  network['tide.js']=async()=>{
+    await sw.caches.delete(sw.version+':tide');
+    return new Response(read('tide.js'),{headers:{'Content-Type':'text/javascript'}});
+  };
+  await assert.rejects(sw.fire('install'),/selection changed/);
+  assert.deepEqual(await sw.caches.keys(),[sw.version]);
+  await sw.fire('install');await sw.fire('activate');
+  assert.deepEqual((await sw.message()).games,[]);
+});
+
+test('concurrent automatic and manual checks use one registration and one update',async()=>{
+  let registrations=0,updates=0;
+  const worker=Object.assign(new EventTarget(),{state:'activated',postMessage(_,ports){
+    ports[0].postMessage({build,ready:true,games:[]});ports[0].close();
+  }});
+  const sw=Object.assign(new EventTarget(),{controller:worker,async register(){
+    registrations++;
+    return {active:worker,async update(){updates++;}};
+  }});
+  const code=read('offline.js').toString().replace(/^export /gm,'');
+  const check=vm.runInNewContext(code+'\ncheckForUpdate',{navigator:{serviceWorker:sw},MessageChannel,setTimeout,clearTimeout});
+  assert.deepEqual(await Promise.all([check(),check(),check()]),[build,build,build]);
+  assert.equal(registrations,1);
+  assert.equal(updates,1);
+  await check();
+  assert.equal(updates,2);
 });

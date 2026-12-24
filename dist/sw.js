@@ -1,15 +1,16 @@
 // Increase all build numbers together when shipping changes.
-const build=8;
+const build=9;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
 const index = 'index.html';
 const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
+  'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
-  'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp'
+  'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
 ];
 // Keep common mode controls in either pack so each download is self-contained.
 const endless = ['endless.js','endless.css'];
@@ -26,7 +27,9 @@ const packs = {
   flowers:['flowers.html','flowers.css','flowers.js','flowers-engine.js','flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'],
   summit:['summit.html','summit.css','summit.js','summit-engine.js'],
   jade:['jade.html','jade.css','jade.js','jade-engine.js'],
-  loose:['loose.html','loose.css','loose.js','loose-engine.js']
+  loose:['loose.html','loose.css','loose.js','loose-engine.js'],
+  cats:['cats.html','cats.css','cats.js','cats-engine.js'],
+  slip:['slip.html','slip.css','slip.js','slip-engine.js']
 };
 const games=Object.keys(packs);
 const url = file => new URL(file, scope).href;
@@ -46,12 +49,15 @@ async function download(file, path = file) {
   let valid = bytes.byteLength > 0;
   if (file.endsWith('.html')) {
     const html = new TextDecoder().decode(bytes);
-    const marker=file===index ? 'id="featured"' : 'data-game="'+file.split('.')[0]+'"';
+    const marker=file===index ? 'id="featured"' : file==='privacy.html' ? 'id="privacy"' : 'data-game="'+file.split('.')[0]+'"';
     valid = type.includes('text/html') && html.includes(marker) && html.includes('Canopy');
   } else if (type.includes('text/html')) {
     valid = false;
   } else if (file.endsWith('.js')) {
     valid = valid && /(?:java|ecma)script/.test(type) && !head.startsWith('<');
+    if(file==='library.js')valid=valid&&head.includes('const build='+build+';');
+  } else if (file.endsWith('.txt')) {
+    valid=valid&&!head.startsWith('<');
   } else if (file.endsWith('.css')) {
     valid = valid && type.includes('text/css') && !head.startsWith('<');
   } else if (file.endsWith('.webmanifest')) {
@@ -111,6 +117,13 @@ self.addEventListener('install', event => {
     try {
       await store('');
       for(const id of chosen)await store(id);
+      // A player can save or remove a game while the new files are downloading.
+      // Keep the installed version if its selection changed, and retry next time.
+      if(prior>4){
+        const current=await caches.keys();
+        if(games.some(id=>current.includes(prefix+prior+':'+id)!==chosen.includes(id)))
+          throw Error('Offline selection changed during installation');
+      }
       await self.skipWaiting();
     }catch(error){
       await Promise.all(['',...chosen].filter(id=>!keys.includes(key(id))).map(id=>caches.delete(key(id))));
@@ -133,7 +146,7 @@ self.addEventListener('fetch', event => {
   const target = new URL(request.url);
   if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
   const path = target.pathname.slice(scope.pathname.length);
-  const file = !path ? index : games.includes(path) ? path+'.html' : path;
+  const file = !path ? index : games.includes(path)||path==='privacy' ? path+'.html' : path;
   const owners = games.filter(game=>packs[game].includes(file));
   const id = owners[0];
   if (!id&&!shell.includes(file)) return;

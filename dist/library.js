@@ -1,7 +1,9 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=8;
+const build=9;
 const games = [
   {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
+  {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},
+  {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer', copy:'Free the glowing arrows one by one to clear the maze.'},
   {id:'summit', name:'Summit', category:'Logic', type:'Merge', tags:'number sliding swipe puzzle doubles powers of two', copy:'Slide matching numbers together and climb to 2048.'},
   {id:'jade', name:'Jade Mahjong', category:'Logic', type:'Tile pairs', tags:'mahjongg solitaire match tiles bamboo pairs', copy:'Match free pairs to clear the layers of ivory tiles.'},
   {id:'loose', name:'Loose Ends', category:'Logic', type:'Knots', tags:'untie untangle untying ropes pegs knots string tangle', copy:'Move the pegs to untangle a knot of coloured ropes.'},
@@ -14,7 +16,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades apples oranges lemons pears grapes blueberries', copy:'Match fruit, fill harvest orders and earn sunlight.'}
 ];
-const slides = ['flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-2.8 6.2-6.2 2.8 2.8-6.2z"/>',
@@ -102,7 +104,7 @@ function show(){
  if(active.length)return;
  $('emptySign').innerHTML=icon(q?'search':!checked?'loading':'download');
  $('reason').textContent=q?'No matches':!checked?'Checking downloads…':problem?'Offline storage unavailable':'No saved games yet';
- $('advice').textContent=q?'Try a game name or category.':!checked?'':problem?'Open the private site in Safari while online and check again.':'Tap the download button beside a game to play it without an internet connection.';
+ $('advice').textContent=q?'Try a game name or category.':!checked?'':problem?'Open Canopy in Safari while online and check again.':'Tap the download button beside a game to play it without an internet connection.';
  $('reset').hidden=!checked&&!q;
  $('reset').textContent=q?'Clear search':problem?'Check again':'Discover games';
 }
@@ -117,6 +119,7 @@ function navigate(offline){
  document.body.classList.remove('searching');
  if(offlineTab!==(location.hash==='#offline'))history.pushState(null,'',offlineTab?'#offline':location.pathname);
  show();
+ applyUpdate();
 }
 const categories=[...new Set(games.map(g=>g.category))].sort();
 $('filters').innerHTML=['All',...categories].map(cat=>'<button data-category="'+cat+'">'+cat+'</button>').join('');
@@ -137,6 +140,27 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'&&document.activeElement!==$('query')){e.preventDefault();search();}
  if(e.key==='Escape'){navigate(offlineTab);$('query').blur();}
 });
+// Only refresh a visible, idle library. Keep an active search, download or
+// dialogue intact. A suspended iOS Home Screen app can return via pageshow.
+let readyBuild=0,reloading=false,leaving=false;
+const reloadKey='canopy.library.reload';
+function applyUpdate(){
+ if(readyBuild<=build||reloading||leaving||document.hidden||pending.size||$('modal').open||
+    $('query').value||document.activeElement===$('query')||document.body.classList.contains('searching'))return;
+ // Avoid an automatic refresh loop if a host serves stale HTML after activation.
+ try{
+  if(sessionStorage.getItem(reloadKey)===String(readyBuild))return;
+  sessionStorage.setItem(reloadKey,String(readyBuild));
+ }catch{}
+ reloading=true;
+ location.reload();
+}
+function automaticCheck(){
+ if(document.hidden||leaving||!navigator.onLine||!navigator.serviceWorker)return;
+ checkForUpdate().then(version=>{
+  if(version>build){readyBuild=version;applyUpdate();}
+ }).catch(()=>{}); // A weak connection leaves the previous complete release usable.
+}
 let syncId=0;
 async function sync(){
  const id=++syncId;
@@ -144,11 +168,12 @@ async function sync(){
   const result=await libraryStatus();
   if(id!==syncId)return;
   if(!result.ready||!result.games)throw Error('Storage unavailable');
+  if(Number.isSafeInteger(result.build))readyBuild=result.build;
   saved=new Set(result.games);
   problem=false;
  }catch{if(id===syncId)problem=true;}
  checked=true;
- restore();
+ restore();applyUpdate();
 }
 async function change(g,remove){
  if(pending.has(g.id))return;
@@ -172,6 +197,7 @@ document.addEventListener('click',e=>{
  if(play&&!navigator.onLine&&!saved.has(play.dataset.play)){
   e.preventDefault();toast('Connect to the internet to play this game or save it offline.');return;
  }
+ if(play&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)leaving=true;
  const button=e.target.closest('[data-save]');
  if(!button)return;
  const g=games.find(game=>game.id===button.dataset.save);
@@ -183,7 +209,7 @@ document.addEventListener('click',e=>{
 $('close').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close();};
 $('settings').onclick=()=>{
- modal('<h2 id="dialogName">Settings</h2><h3>'+icon('share')+' Add Canopy to your iPhone</h3><p>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Open Canopy from that icon while online and sign in to this private site if prompted.</p><h3>'+icon('download')+' Offline play</h3><p>Tap the download icon on a game to save it. Check the Offline tab before you disconnect. To remove a download, tap its checkmark.</p><p>Progress and downloads stay on this device. Safari and the Home Screen app can have separate saves. Clearing site data or running low on storage can remove them.</p><div class="version"><span>Canopy v'+build+'</span><button class="action" id="update">Check for updates</button></div><p id="result" role="status" hidden></p>');
+ modal('<h2 id="dialogName">Settings</h2><h3>'+icon('share')+' Add Canopy to your iPhone</h3><p>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Open Canopy from that icon while online.</p><h3>'+icon('download')+' Offline play</h3><p>Tap the download icon on a game to save it. Check the Offline tab before you disconnect. To remove a download, tap its checkmark.</p><p>Progress and downloads stay on this device. Safari and the Home Screen app can have separate saves. Clearing site data or running low on storage can remove them.</p><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a><h3>Automatic updates</h3><p>Canopy checks when you open the library or reconnect. Updates include your saved games and take effect in the library without interrupting play.</p><div class="version"><span>Canopy v'+build+'</span><button class="action" id="update">Check for updates</button></div><p id="result" role="status" hidden></p>');
  const button=$('update'),result=$('result');
  button.onclick=async()=>{
   button.disabled=true;button.textContent='Checking…';result.hidden=true;
@@ -199,8 +225,16 @@ $('settings').onclick=()=>{
   button.disabled=false;result.hidden=false;
  };
 };
-window.addEventListener('pageshow',e=>{if(e.persisted){restore();sync();}});
-window.addEventListener('online',()=>{show();sync();});
+$('modal').addEventListener('close',applyUpdate);
+window.addEventListener('pagehide',()=>{leaving=true;});
+window.addEventListener('pageshow',e=>{
+ leaving=false;
+ if(e.persisted){restore();sync();automaticCheck();}
+});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!leaving){sync();automaticCheck();}
+});
+window.addEventListener('online',()=>{show();sync();automaticCheck();});
 window.addEventListener('offline',()=>{show();sync();});
 navigator.serviceWorker?.addEventListener('controllerchange',sync);
 if(new URLSearchParams(location.search).has('unavailable')){
@@ -208,3 +242,4 @@ if(new URLSearchParams(location.search).has('unavailable')){
  history.replaceState(null,'',location.pathname+'#offline');offlineTab=true;
 }
 restore();sync();
+automaticCheck();
