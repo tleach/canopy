@@ -11,6 +11,22 @@ function pattern(cells){
   for(const i of cells)board[i]=2;
   return board;
 }
+function cornerMatch(){
+  const board=plain();
+  board[7]=board[14]=1; // 0 ↔ 1 makes a line at 0, 7 and 14.
+  return board;
+}
+
+// Check the swapped fruit in each direction without relying on the engine.
+function makesLine(board,a,b){
+  const kinds=board.map(tile=>tile%6);
+  [kinds[a],kinds[b]]=[kinds[b],kinds[a]];
+  return [a,b].some(i=>[ids.filter(j=>j%7===i%7),ids.filter(j=>Math.floor(i/7)===Math.floor(j/7))]
+    .some(line=>line.some((_,k)=>{
+      const triple=line.slice(k,k+3);
+      return triple.length===3&&triple.includes(i)&&triple.every(j=>kinds[j]===kinds[i]);
+    })));
+}
 
 test('Orchard Rush · starts stable, with at least one valid swap on each board',()=>{
   const keys=new Set();
@@ -66,8 +82,25 @@ test('Orchard Rush · three, four, crossed runs and five create the correct harv
   }
 });
 
+test('Orchard Rush · powers never allow a swap, a hint or a playable board without a line',()=>{
+  const noDraw=()=>assert.fail('Illegal moves cannot consume randomness');
+  for(let a=0;a<=4;a++)for(let b=0;b<=4;b++){
+    const board=plain();
+    board[0]+=6*a;board[1]+=6*b;
+    Object.freeze(board);
+    assert.equal(validBoard(board),false);
+    assert.equal(hint(board),null);
+    assert.equal(play(board,0,1,noDraw),null);
+    assert.equal(play(board,1,0,noDraw),null);
+  }
+  const same=cornerMatch();
+  same[7]+=24;same[14]+=18;
+  assert.equal(play(same,7,14,noDraw),null);
+  assert.ok(makesLine(same,...hint(same)));
+});
+
 test('Orchard Rush · powers trigger in chains once per tile and clip at the edges',()=>{
-  const board=plain();
+  const board=cornerMatch();
   board[0]+=6; // Ends up at 1, clearing row zero.
   board[1]+=12; // Ends up at 0, clearing column zero.
   board[6]+=18; // Burst in the top-right reaches 12 and 13 as well.
@@ -82,7 +115,7 @@ test('Orchard Rush · powers trigger in chains once per tile and clip at the edg
 });
 
 test('Orchard Rush · a wild harvests the selected kind, two wilds sweep the board',()=>{
-  const board=plain();
+  const board=cornerMatch();
   board[0]+=24;
   const targets=ids.filter(i=>i===0||board[i]===board[1]);
   for(const [a,b] of [[0,1],[1,0]]){
@@ -131,6 +164,7 @@ test('Orchard Rush · 1,000 moves keep stable boards, correct falls, scores and 
     for(let turn=0;turn<50;turn++){
       Object.freeze(board);
       const [a,b]=hint(board);
+      assert.ok(makesLine(board,a,b));
       const result=play(board,a,b,rng);
       const {waves,counts,score,reshuffled}=result;
       const expected=Array(6).fill(0);

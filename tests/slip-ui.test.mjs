@@ -11,7 +11,7 @@ const key='canopy.slip.v1';
 
 // The game runs offline with a virtual monotonic clock. For a restart,
 // transfer only the JSON that the real event handlers saved on the device.
-function start(storage=new Map()){
+function start(storage=new Map(),hidden=false,reduced=true){
   const nodes={},timers=new Map();
   let time=0,serial=0;
   class Element{
@@ -30,6 +30,7 @@ function start(storage=new Map()){
     append(...children){this.children.push(...children)}
     replaceChildren(...children){this.children=children}
     setAttribute(k,v){this[k]=String(v)}
+    getAttribute(k){return this[k]}
     removeAttribute(k){delete this[k]}
     addEventListener(name,fn){this.events[name]=fn}
     focus(){document.activeElement=this}
@@ -38,6 +39,8 @@ function start(storage=new Map()){
     close(){this.open=false;this.onclose?.()}
   }
   const document=new Element(),window=new Element();
+  document.hidden=hidden;
+  const location=window.location={assign(url){this.href=url}};
   document.innerHTML=markup;
   document.getElementById=k=>nodes[k];
   document.createElement=()=>new Element();
@@ -58,7 +61,8 @@ function start(storage=new Map()){
     time=until;
   }
   vm.runInNewContext(source,{
-    ...engine,document,window,navigator:{onLine:false},matchMedia:()=>({matches:true}),
+    ...engine,document,window,location,navigator:{onLine:false},matchMedia:()=>({matches:reduced}),
+    requestAnimationFrame:fn=>timer(()=>fn(time),16),
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))},
     performance:{now:()=>time},setTimeout:timer,setInterval:(fn,delay)=>timer(fn,delay,true),
     clearTimeout:id=>timers.delete(id),clearInterval:id=>timers.delete(id)
@@ -81,36 +85,94 @@ function start(storage=new Map()){
     document.hidden=hidden;
     document.events.visibilitychange();
   }
-  return {nodes,storage,saved,game,advance,press,tapCell,hide,leave:window.events.pagehide};
+  return {nodes,storage,saved,game,advance,press,tapCell,hide,location,
+    leave:window.events.pagehide,show:window.events.pageshow};
 }
 
-test('Slipstream · taps on a shaft release only clear paths. Reload and undo restore the board',()=>{
+const board=engine.puzzle(1);
+const closed=board.paths.findIndex((_,i)=>engine.block(board,[],i));
+const open=engine.hint(board,[]);
+const empty=Array.from({length:board.n**2},(_,i)=>i).find(i=>!board.paths.some(path=>path.includes(i)));
+const standard=engine.budget(board,'drift'),sprint=engine.budget(board,'rush');
+function clock(ms){
+  const seconds=Math.ceil(ms/1000);
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+}
+const storageFor=(games,mode='drift')=>new Map([[key,JSON.stringify({mode,games})]]);
+
+function checkStrikes(ui,n){
+  assert.equal(ui.game().strikes,n);
+  assert.equal(ui.nodes.strikes['aria-label'],n+' of 3 strikes');
+  for(let i=1;i<=3;i++)assert.equal(ui.nodes['strike'+i].classes.has('hit'),i<=n);
+}
+
+test('Slipstream · only blocked arrows earn strikes. Reload and undo preserve time and strikes',()=>{
   let ui=start();
-  const first=engine.puzzle(1);
   assert.equal(ui.saved().mode,'drift');
   assert.equal(ui.game().level,1);
-  const closed=first.paths.findIndex((_,i)=>engine.block(first,[],i));
-  const open=engine.hint(first,[]);
-  ui.tapCell(first.paths[closed].at(-1),first.n);
-  assert.deepEqual(ui.game().gone,[]);
+  checkStrikes(ui,0);
+  assert.ok(Number.isInteger(empty));
+  ui.tapCell(empty,board.n);
+  checkStrikes(ui,0);
   ui.advance(750);
-  ui.tapCell(first.paths[open][0],first.n);
+  ui.tapCell(board.paths[closed].at(-1),board.n);
+  assert.match(ui.nodes.note.textContent,/Blocked/);
+  assert.deepEqual(ui.game().gone,[]);
+  checkStrikes(ui,1);
+  ui.advance(525);
+  ui.tapCell(board.paths[open][0],board.n);
+  ui.tapCell(board.paths[open].at(-1),board.n);
   assert.deepEqual(ui.game().gone,[open]);
-  ui.tapCell(first.paths[open].at(-1),first.n);
-  assert.deepEqual(ui.game().gone,[open]);
-  ui.advance(90000);
-  assert.equal(ui.game().left,engine.budget(first));
+  checkStrikes(ui,1);
   ui=start(ui.storage);
   assert.deepEqual(ui.game().gone,[open]);
+  checkStrikes(ui,1);
+  ui.advance(357);
   ui.press('undo');
   assert.deepEqual(ui.game().gone,[]);
+  assert.equal(ui.game().left,standard-750-525-357);
+  checkStrikes(ui,1);
   assert.ok(ui.nodes.undo.disabled);
-  assert.deepEqual(start(ui.storage).game(),ui.game());
+});
+
+test('Slipstream · third blocked move immediately ends the level and only a fresh attempt can continue',()=>{
+  let ui=start();
+  ui.tapCell(board.paths[open][0],board.n);
+  const blocked=board.paths.findIndex((_,i)=>engine.block(board,[open],i));
+  for(let i=1;i<=3;i++){
+    ui.advance(551);
+    ui.tapCell(board.paths[blocked][0],board.n);
+    checkStrikes(ui,i);
+    assert.equal(ui.nodes.modal.open,i===3);
+  }
+  assert.equal(ui.nodes.heading.textContent,'Three strikes');
+  let prevented=false;
+  ui.nodes.modal.oncancel({preventDefault(){prevented=true}});
+  assert.ok(prevented,'Escape cannot dismiss a failed attempt');
+  assert.ok(ui.nodes.hint.disabled&&ui.nodes.undo.disabled);
+  const lost=ui.game();
+  assert.equal(lost.left,standard-3*551);
+  ui.advance(standard);
+  ui.tapCell(board.paths[engine.hint(board,[open])][0],board.n);
+  assert.deepEqual(ui.game(),lost);
+  ui=start(ui.storage);
+  assert.ok(ui.nodes.modal.open);
+  assert.equal(ui.nodes.heading.textContent,'Three strikes');
+  assert.deepEqual(ui.game(),lost);
+  ui.press('accept');
+  assert.equal(ui.nodes.modal.open,false);
+  assert.equal(ui.game().level,lost.level);
+  assert.deepEqual(ui.game().gone,[]);
+  checkStrikes(ui,0);
+  assert.equal(ui.game().left,standard);
+  ui.advance(1000);
+  assert.equal(ui.nodes.counter.textContent,clock(standard-1000));
 });
 
 test('Slipstream · hint, keyboard activation, final exit and next level survive interruption',()=>{
   let ui=start();
-  const board=engine.puzzle(1);
+  ui.nodes.keys.children[closed].onclick({detail:0});
+  checkStrikes(ui,1);
   let gone=[];
   for(let turn=0;turn<board.paths.length;turn++){
     const id=engine.hint(board,gone);
@@ -121,88 +183,128 @@ test('Slipstream · hint, keyboard activation, final exit and next level survive
     assert.deepEqual(ui.game().gone,gone);
     ui.advance(300);
   }
+  const won=ui.game();
+  assert.ok(ui.nodes.undo.disabled&&ui.nodes.hint.disabled);
+  ui.advance(standard);
+  assert.deepEqual(ui.game(),won);
   ui=start(ui.storage);
+  ui.advance(standard);
+  assert.deepEqual(ui.game(),won);
+  assert.equal(ui.nodes.modal.open,false);
   assert.equal(ui.nodes.next.hidden,false);
   ui.press('next');
   assert.equal(ui.game().level,2);
   assert.deepEqual(ui.game().gone,[]);
+  checkStrikes(ui,0);
+  assert.equal(ui.game().left,engine.budget(engine.puzzle(2),'drift'));
   assert.equal(start(ui.storage).game().level,2);
 });
 
-test('Slipstream · Time trial uses active time only and each mode keeps a separate run',()=>{
+test('Slipstream · both clocks start immediately and modes save independent attempts',()=>{
   let ui=start();
-  const board=engine.puzzle(1),budget=engine.budget(board);
-  const first=engine.hint(board,[]),second=engine.hint(board,[first]);
-  ui.tapCell(board.paths[first].at(-1),board.n);
-  const drift=ui.game();
-  ui.press('rush');
-  assert.deepEqual(ui.game().gone,[]);
-  ui.advance(70000);
-  assert.equal(ui.game().left,budget);
-  ui.tapCell(board.paths[first].at(-1),board.n);
-  ui.advance(2435);
-  ui.hide(true);
-  assert.equal(ui.game().left,budget-2435);
-  ui.advance(90000);
-  ui.hide(false);
-  assert.equal(ui.game().left,budget-2435);
+  assert.ok(standard>sprint&&sprint>0);
+  assert.equal(ui.nodes.counter.textContent,clock(standard));
   ui.advance(1000);
-  ui.tapCell(board.paths[second].at(-1),board.n);
-  ui.advance(1678);
+  assert.equal(ui.nodes.counter.textContent,clock(standard-1000));
+  ui.tapCell(board.paths[closed][0],board.n);
+  ui.tapCell(board.paths[open][0],board.n);
+  ui.advance(413);
+  ui.press('rush');
+  const drift=ui.saved().games.drift;
+  assert.equal(drift.left,standard-1413);
+  assert.equal(drift.strikes,1);
+  assert.deepEqual(drift.gone,[open]);
+  assert.deepEqual(ui.game().gone,[]);
+  checkStrikes(ui,0);
+  assert.equal(ui.nodes.counter.textContent,clock(sprint));
+  ui.advance(2000);
+  assert.equal(ui.nodes.counter.textContent,clock(sprint-2000));
   ui.leave();
-  const rush=ui.game();
-  assert.deepEqual(rush.gone,[first,second]);
-  assert.equal(rush.left,budget-2435-1678);
   ui=start(ui.storage);
   assert.equal(ui.saved().mode,'rush');
-  ui.advance(90000);
-  assert.deepEqual(ui.game(),rush);
+  ui.advance(467);
   ui.press('drift');
   assert.deepEqual(ui.game(),drift);
   ui.press('rush');
-  assert.deepEqual(ui.game(),rush);
+  assert.equal(ui.game().left,sprint-2467);
+  checkStrikes(ui,0);
 });
 
-test('Slipstream · Time trial pauses during instructions. Undo does not refund elapsed time',()=>{
-  const ui=start();
-  const board=engine.puzzle(1),budget=engine.budget(board);
-  const first=engine.hint(board,[]);
-  ui.press('rush');
-  ui.press('hint');
-  ui.advance(40000);
-  assert.equal(ui.game().left,budget);
-  ui.tapCell(board.paths[first][1],board.n);
-  ui.advance(1750);
+test('Slipstream · clocks pause while hidden or in a dialog and resume on return',()=>{
+  const ui=start(new Map(),true);
+  ui.advance(standard);
+  assert.equal(ui.game().left,standard);
+  ui.hide(false);
+  ui.advance(2435);
+  ui.hide(true);
+  assert.equal(ui.game().left,standard-2435);
+  ui.advance(standard);
+  ui.hide(false);
+  ui.show();
+  ui.advance(1000);
+  ui.leave();
+  assert.equal(ui.game().left,standard-3435);
+  ui.advance(standard);
+  ui.show();
+  ui.advance(423);
   ui.press('help');
   assert.ok(ui.nodes.modal.open);
-  ui.advance(60000);
+  ui.hide(true);
+  ui.hide(false);
+  ui.advance(standard);
   ui.press('accept');
-  ui.press('undo');
-  assert.equal(ui.game().left,budget-1750);
+  assert.equal(ui.game().left,standard-3858);
+  ui.advance(321);
+  ui.tapCell(board.paths[closed][0],board.n);
+  ui.tapCell(board.paths[open][1],board.n);
+  ui.press('restart');
+  ui.advance(standard);
+  ui.press('cancel');
+  assert.deepEqual(ui.game().gone,[open]);
+  checkStrikes(ui,1);
+  ui.advance(301);
+  ui.press('restart');
+  assert.equal(ui.game().left,standard-3858-321-301);
+  ui.press('accept');
   assert.deepEqual(ui.game().gone,[]);
-  ui.tapCell(board.paths[first].at(-1),board.n);
-  ui.advance(300);
-  ui.press('restart');ui.press('cancel');
-  assert.deepEqual(ui.game().gone,[first]);
-  ui.press('restart');ui.press('accept');
-  assert.deepEqual(ui.game().gone,[]);
-  assert.equal(ui.game().left,budget);
+  checkStrikes(ui,0);
+  assert.equal(ui.game().left,standard);
 });
 
-test('Slipstream · blocked storage still allows untimed play',()=>{
+test('Slipstream · old saves without strikes keep their level, arrows and remaining trial time',()=>{
+  const maze=engine.puzzle(3),gone=[engine.hint(maze,[])];
+  const old={level:3,gone,left:1000*(14+maze.paths.length*2)};
+  const ui=start(storageFor({drift:old,rush:{...old,left:12456}}));
+  assert.equal(ui.game().left,engine.budget(maze,'drift'));
+  assert.equal(ui.game().level,3);
+  assert.deepEqual(ui.game().gone,gone);
+  checkStrikes(ui,0);
+  ui.press('rush');
+  assert.equal(ui.game().level,3);
+  assert.deepEqual(ui.game().gone,gone);
+  assert.equal(ui.game().left,12456);
+  checkStrikes(ui,0);
+  ui.advance(12500);
+  assert.equal(ui.nodes.heading.textContent,'Time’s up');
+  ui.press('accept');
+  assert.equal(ui.game().level,3);
+  assert.deepEqual(ui.game().gone,[]);
+  assert.equal(ui.game().left,engine.budget(maze,'rush'));
+});
+
+test('Slipstream · blocked storage still allows timed play',()=>{
   const unavailable=()=>{throw Error('Storage disabled')};
   const ui=start({get:unavailable,set:unavailable});
-  const board=engine.puzzle(1);
-  ui.tapCell(board.paths[engine.hint(board,[])][0],board.n);
+  ui.tapCell(board.paths[open][0],board.n);
   assert.equal(ui.nodes.storage.hidden,false);
   assert.equal(Number(ui.nodes.left.textContent),board.paths.length-1);
   ui.press('undo');
   assert.equal(Number(ui.nodes.left.textContent),board.paths.length);
+  ui.advance(standard);
+  assert.equal(ui.nodes.heading.textContent,'Time’s up');
 });
 
 test('Slipstream · invalid or truncated saves cannot skip blocked arrows',()=>{
-  const board=engine.puzzle(1);
-  const closed=board.paths.findIndex((_,i)=>engine.block(board,[],i));
   const impossible={level:1,gone:[closed],left:engine.budget(board)};
   for(const raw of ['{','null',JSON.stringify({mode:'drift',games:{drift:impossible}})]){
     const ui=start(new Map([[key,raw]]));
@@ -212,32 +314,74 @@ test('Slipstream · invalid or truncated saves cannot skip blocked arrows',()=>{
   }
 });
 
-test('Slipstream · a blocked tap starts the trial. Timeouts persist until a retry or mode change',()=>{
+test('Slipstream · Sprint expires without input. Retry resets the clock and cancel returns to Canopy',()=>{
   let ui=start();
-  const board=engine.puzzle(1),budget=engine.budget(board);
-  const closed=board.paths.findIndex((_,i)=>engine.block(board,[],i));
-  const open=engine.hint(board,[]);
   ui.press('rush');
-  ui.tapCell(board.paths[closed][0],board.n);
-  assert.match(ui.nodes.note.textContent,/Blocked/);
-  assert.deepEqual(ui.game().gone,[]);
-  ui.advance(budget-100);
+  assert.equal(ui.nodes.timeBar.style.transform,'scaleX(1)');
+  ui.advance(sprint/2);
+  assert.equal(ui.nodes.timeBar.style.transform,'scaleX(0.5)');
+  ui.advance(sprint/2-100);
   assert.equal(ui.nodes.modal.open,false);
+  assert.equal(ui.nodes.counter.textContent,'0:01');
+  assert.ok(ui.nodes.timeBar.classes.has('urgent'));
   ui.advance(100);
   assert.equal(ui.game().left,0);
+  assert.equal(ui.nodes.counter.textContent,'0:00');
+  assert.equal(ui.nodes.timeBar.style.transform,'scaleX(0)');
   assert.ok(ui.nodes.modal.open);
+  assert.equal(ui.nodes.heading.textContent,'Time’s up');
   assert.ok(ui.nodes.hint.disabled);
   ui.tapCell(board.paths[open][0],board.n);
   assert.deepEqual(ui.game().gone,[]);
   ui=start(ui.storage);
   assert.ok(ui.nodes.modal.open);
   ui.press('cancel');
-  assert.equal(ui.saved().mode,'drift');
-  ui.press('rush');
-  assert.ok(ui.nodes.modal.open);
+  assert.equal(ui.location.href,'./');
+  ui=start(ui.storage);
   ui.press('accept');
-  assert.equal(ui.game().left,budget);
+  assert.equal(ui.game().left,sprint);
   assert.equal(ui.nodes.modal.open,false);
   ui.tapCell(board.paths[open][0],board.n);
   assert.deepEqual(ui.game().gone,[open]);
+});
+
+test('Slipstream · a last exit after the deadline loses even before the next timer tick',()=>{
+  let gone=[];
+  while(gone.length<board.paths.length-1)gone=engine.release(board,gone,engine.hint(board,gone));
+  const ui=start(storageFor({drift:{level:1,gone,left:41,strikes:2}}));
+  ui.advance(42);
+  ui.tapCell(board.paths[engine.hint(board,gone)][0],board.n);
+  assert.deepEqual(ui.game().gone,gone);
+  assert.equal(ui.game().left,0);
+  checkStrikes(ui,2);
+  assert.equal(ui.nodes.heading.textContent,'Time’s up');
+  assert.ok(ui.nodes.modal.open);
+});
+
+test('Slipstream · blocked arrows return to their exact path even after repeated taps',()=>{
+  const ui=start(new Map(),false,false);
+  // Supply the three SVG children for the animated arrow in the minimal DOM.
+  const group=ui.nodes['stream'+closed],Element=group.constructor;
+  const line=new Element(),shine=new Element(),head=new Element();
+  group.children=[line,shine,head];
+  group.isConnected=true;
+  group.firstElementChild=line;
+  line.getTotalLength=()=>300;
+  const curve=line.d=shine.d='M50,50 L350,50',origin=head.transform='translate(350,50)';
+  for(let n=1;n<=2;n++){
+    ui.tapCell(board.paths[closed][0],board.n);
+    ui.advance(64);
+    assert.notEqual(head.transform,origin);
+    assert.notEqual(line.d,curve);
+    checkStrikes(ui,n);
+  }
+  ui.advance(600);
+  for(const item of [line,shine]){
+    assert.equal(item.d,curve);
+    assert.equal(item['stroke-dasharray'],undefined);
+    assert.equal(item['stroke-dashoffset'],undefined);
+  }
+  assert.equal(head.transform,origin);
+  assert.equal(group.display,'inline');
+  assert.deepEqual(ui.game().gone,[]);
 });

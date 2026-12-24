@@ -33,20 +33,20 @@ function wellFormed(board){
     ids.every(i=>Number.isInteger(board[i])&&board[i]>=0&&board[i]<fruits*5);
 }
 
-function stable(board){
+export function stable(board){
   return wellFormed(board)&&!matches(board).length;
 }
 
-// Start from a stable board, so any new run must involve a swapped fruit.
+// Powers affect the harvest only after the swap makes a new line.
 function swap(board,from,to){
-  const a=power(board[from]),b=power(board[to]);
-  const direct=a===4||b===4||(a>0&&b>0);
-  if(!direct&&fruit(board[from])===fruit(board[to]))return null;
+  if(fruit(board[from])===fruit(board[to]))return null;
   const before=board.slice();
   before[from]=board[to];before[to]=board[from];
   const runs=matches(before);
-  if(!direct&&!runs.length)return null;
-  return {before,runs,direct,from,to};
+  if(!runs.some(run=>run.cells.includes(from)||run.cells.includes(to)))return null;
+  const a=power(board[from]),b=power(board[to]);
+  const combo=a===4||b===4||(a>0&&b>0);
+  return {before,runs,from,to,combo};
 }
 
 function playable(board){
@@ -107,12 +107,12 @@ function creations(before,runs,from,to){
   return created;
 }
 
-function harvest({before,runs,from,to,direct}){
-  const created=direct?new Map():creations(before,runs,from,to);
+function harvest({before,runs,from,to,combo}){
+  const created=combo?new Map():creations(before,runs,from,to);
   const cleared=new Set();
   const add=i=>{if(!created.has(i))cleared.add(i);};
   for(const run of runs)run.cells.forEach(add);
-  if(direct){
+  if(combo){
     cleared.add(from);cleared.add(to);
     if(power(before[from])===4&&power(before[to])===4)ids.forEach(add);
   }
@@ -129,7 +129,7 @@ function harvest({before,runs,from,to,direct}){
       for(const k of ids)if(Math.abs(col(i)-col(k))<=1&&Math.abs(row(i)-row(k))<=1)add(k);
     }
     if(type===4){
-      const target=direct&&i===from?to:direct&&i===to?from:i;
+      const target=combo&&i===from?to:combo&&i===to?from:i;
       for(const k of ids)if(fruit(before[k])===fruit(before[target]))add(k);
     }
   }

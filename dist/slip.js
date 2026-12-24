@@ -9,12 +9,15 @@ try{raw=JSON.parse(localStorage.getItem(key));}catch{}
 const data={mode:raw?.mode==='rush'?'rush':'drift',games:{}};
 for(const mode of ['drift','rush']){
  const saved=raw?.games?.[mode];
- if(valid(saved))data.games[mode]=saved;
+ if(!valid(saved,mode))continue;
+ // Drift used to be untimed. Its saved clock was a placeholder.
+ if(mode==='drift'&&saved.strikes===undefined)saved.left=budget(puzzle(saved.level),mode);
+ saved.strikes??=0;
+ data.games[mode]=saved;
 }
 let game,maze,buttons=[],ticks=0,last=0;
-const timed=()=>data.mode==='rush';
 const won=()=>maze.paths.length===game.gone.length;
-const lost=()=>timed()&&!game.left&&!won();
+const lost=()=>!won()&&(game.left===0||game.strikes===3);
 const x=cell=>cell%maze.n*100+50,y=cell=>Math.floor(cell/maze.n)*100+50;
 const pt=cell=>[x(cell),y(cell)];
 function vector(path){
@@ -26,39 +29,58 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(data));$('storage').hidden=true;}
  catch{$('storage').hidden=false;}
 }
+function clock(){
+ const seconds=Math.ceil(game.left/1000);
+ const value=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ if($('counter').textContent!==value)$('counter').textContent=value;
+ const urgent=seconds<=8&&!won();
+ $('counter').classList.toggle('urgent',urgent);
+ $('timeBar').classList.toggle('urgent',urgent);
+ $('timeBar').style.setProperty('transform','scaleX('+(game.left/budget(maze,data.mode))+')');
+}
 function stats(){
  $('level').textContent=game.level;
  $('left').textContent=maze.paths.length-game.gone.length;
- $('counter').textContent=timed()?Math.ceil(game.left/1000)+'s':game.gone.length;
- $('counter').classList.toggle('urgent',timed()&&game.left<=8000&&!won());
- $('undo').disabled=!game.gone.length||lost();
+ clock();
+ $('strikes').setAttribute('aria-label',game.strikes+' of 3 strikes');
+ for(let i=1;i<=3;i++)$('strike'+i).classList.toggle('hit',game.strikes>=i);
+ $('undo').disabled=!game.gone.length||lost()||won();
  $('hint').disabled=won()||lost();
  $('next').hidden=!won();
 }
-function message(text){
- $('note').textContent=text||(won()?'Clear skies!':lost()?'Time’s up. Restart to try again.':timed()&&!ticks?'Tap an arrow to start the clock.':
+function message(text,blocked=false){
+ $('note').classList.toggle('blocked',blocked);
+ $('note').textContent=text||(won()?'Clear skies!':lost()?'Restart to try again.':
   game.gone.length?'Clear the way for the other arrows.':'Tap an arrow with a clear path out.');
+}
+function stopTimer(){
+ clearInterval(ticks);ticks=0;
+}
+function endAttempt(){
+ stopTimer();save();stats();message();
+ if(lost())show(game.strikes===3?'strikes':'timeout');
 }
 function tick(){
  if(!ticks)return;
  const now=performance.now(),before=Math.ceil(game.left/1000);
  game.left=Math.max(0,game.left-(now-last));last=now;
- if(Math.ceil(game.left/1000)!==before){stats();save();}
- if(lost()){
-  clearInterval(ticks);ticks=0;
-  message();show('timeout');
- }
+ if(!game.left)return endAttempt();
+ clock();
+ if(Math.ceil(game.left/1000)!==before)save();
 }
 function pause(){
- if(ticks){
-  tick();clearInterval(ticks);ticks=0;save();
-  if(!lost()&&!won())message();
- }
+ if(!ticks)return;
+ tick();stopTimer();save();
 }
 function startTimer(){
- if(timed()&&!ticks&&!lost()&&!won()&&!document.hidden){
+ if(!ticks&&!lost()&&!won()&&!modal.open&&!document.hidden){
   last=performance.now();ticks=setInterval(tick,100);
  }
+}
+// Check the exact deadline before processing input between display ticks.
+function canPlay(){
+ if(modal.open||document.hidden||won()||lost())return false;
+ tick();return !lost();
 }
 function stream(path,i){
  const {end,dx,dy}=vector(path);
@@ -105,47 +127,64 @@ function cue(id,obstacle){
   (obstacle?'<g transform="translate('+stop+')"><circle r="33" fill="#821636" stroke="#fff" stroke-width="5"/><path d="M-12 -12 12 12M-12 12 12 -12" stroke="white" stroke-width="8" stroke-linecap="round"/></g>':
    '<circle cx="'+x(end)+'" cy="'+y(end)+'" r="44" stroke="white" stroke-width="6" fill="none"/>');
 }
-function escapeArrow(id){
+function moveArrow(id,obstacle){
  const group=$('stream'+id);
+ group.finishMotion?.();
  if(reduced.matches||!group.firstElementChild?.getTotalLength){
-  group.setAttribute('display','none');return;
+  if(!obstacle)group.setAttribute('display','none');
+  return;
  }
- const path=maze.paths[id],{end,dx,dy}=vector(path),line=group.firstElementChild;
- const length=line.getTotalLength(),distance=length+(ray(path,maze.n).length+1)*100;
+ const path=maze.paths[id],{end,dx,dy}=vector(path);
  const [body,shine,head]=group.children,origin=head.getAttribute('transform');
+ const curve=body.getAttribute('d'),length=body.getTotalLength();
+ const distance=obstacle?Math.hypot(x(obstacle.cell)-x(end),y(obstacle.cell)-y(end))-55:
+  length+(ray(path,maze.n).length+1)*100;
  for(const item of [body,shine]){
-  item.setAttribute('d',item.getAttribute('d')+' l'+[dx*distance,dy*distance]);
+  item.setAttribute('d',curve+' l'+[dx*distance,dy*distance]);
   item.setAttribute('stroke-dasharray',length+' '+(length+distance+100));
  }
  const start=performance.now();
+ function restore(){
+  group.finishMotion=null;
+  for(const item of [body,shine]){
+   item.setAttribute('d',curve);
+   item.removeAttribute('stroke-dasharray');
+   item.removeAttribute('stroke-dashoffset');
+  }
+  head.setAttribute('transform',origin);
+  if(!obstacle)group.setAttribute('display','none');
+ }
+ group.finishMotion=restore;
  function frame(now){
-  if(!group.isConnected)return;
+  if(!group.isConnected||group.finishMotion!==restore)return;
   const t=Math.max(0,Math.min(1,(now-start)/Math.min(550,210+distance*.22)));
-  const shift=distance*(.45*t+.55*t*t);
+  const shift=distance*(obstacle?Math.sin(t*Math.PI):.45*t+.55*t*t);
   for(const item of [body,shine])item.setAttribute('stroke-dashoffset',-shift);
   head.setAttribute('transform','translate('+[dx*shift,dy*shift]+') '+origin);
   if(t<1)requestAnimationFrame(frame);
-  else group.setAttribute('display','none');
+  else restore();
  }
  requestAnimationFrame(frame);
 }
 function play(id){
- if(modal.open||won()||lost()||game.gone.includes(id))return;
- tick();if(lost())return;
- startTimer();
+ if(!maze.paths[id]||game.gone.includes(id)||!canPlay())return;
  const obstruction=block(maze,game.gone,id);
  if(obstruction){
-  cue(id,obstruction);message('Blocked at the cross. Free that arrow first.');return;
+  game.strikes++;
+  cue(id,obstruction);moveArrow(id,obstruction);
+  if(lost())return endAttempt();
+  save();stats();message('Blocked. Strike '+game.strikes+' of 3.',true);
+  return;
  }
  const next=release(maze,game.gone,id);
  if(!next)return;
  const focus=document.activeElement===buttons[id];
  game.gone=next;
- if(won())pause();
- save();
  $('cue').innerHTML='';
  buttons[id].hidden=true;
- escapeArrow(id);stats();message();
+ moveArrow(id);
+ if(won())endAttempt();
+ else{save();stats();message();}
  if(focus)(won()?$('next'):buttons.find(el=>!el.hidden)).focus({preventScroll:true});
 }
 board.onclick=e=>{
@@ -158,46 +197,48 @@ board.onclick=e=>{
 };
 function load(mode,level){
  pause();
- if(modal.open)modal.close();
+ if(modal.open)return;
  data.mode=mode;
  const previous=data.games[mode];
  const current=level||previous?.level||1;
  maze=puzzle(current);
- game=data.games[mode]=level||!previous?{level:current,gone:[],left:budget(maze)}:previous;
+ game=data.games[mode]=level||!previous?{level:current,gone:[],left:budget(maze,mode),strikes:0}:previous;
  for(const id of ['drift','rush'])$(id).setAttribute('aria-pressed',String(mode===id));
- $('label').textContent=timed()?'Time left':'Released';
  save();draw();
- if(lost())show('timeout');
+ if(lost())show(game.strikes===3?'strikes':'timeout');
+ else startTimer();
 }
 function show(kind){
- const help=kind==='help',timeout=kind==='timeout';
- $('heading').textContent=help?'How to play':timeout?'Time’s up':'Restart level '+game.level+'?';
+ const help=kind==='help',failed=lost();
+ $('heading').textContent=help?'How to play':kind==='strikes'?'Three strikes':kind==='timeout'?'Time’s up':'Restart level '+game.level+'?';
  $('detail').hidden=help;
- $('detail').textContent=timeout?'Try this maze again, or switch to Drift for untimed play.':'This resets the maze to its original position.';
+ $('detail').textContent=failed?'Try level '+game.level+' again with a full clock and no strikes.':'This resets the maze, time and strikes.';
  $('rules').hidden=!help;
- $('accept').textContent=help?'Got it':timeout?'Try again':'Restart level';
+ $('accept').textContent=help?'Got it':'Restart level';
  $('cancel').hidden=help;
- $('cancel').textContent=timeout?'Play Drift':'Keep playing';
- $('accept').onclick=()=>{modal.close();if(!help)load(data.mode,game.level);};
- $('cancel').onclick=()=>{modal.close();if(timeout)load('drift');};
+ $('cancel').textContent=failed?'Back to Canopy':'Keep playing';
+ $('accept').onclick=()=>{modal.close();if(help)startTimer();else load(data.mode,game.level);};
+ $('cancel').onclick=()=>{if(failed)location.assign('./');else{modal.close();startTimer();}};
  if(!modal.open)modal.showModal();
 }
+modal.oncancel=e=>{if(lost())e.preventDefault();};
+modal.onclose=startTimer;
 for(const mode of ['drift','rush'])$(mode).onclick=()=>{if(mode!==data.mode)load(mode);};
 $('next').onclick=()=>{if(won())load(data.mode,game.level+1);};
 $('help').onclick=()=>{pause();if(!modal.open)show('help');};
 $('restart').onclick=()=>{pause();if(!modal.open)show('restart');};
 $('hint').onclick=()=>{
- if(won()||lost())return;
+ if(!canPlay())return;
  const id=hint(maze,game.gone);
  cue(id,null);
  const {name,end}=vector(maze.paths[id]);
  message('Try '+name+' from row '+(Math.floor(end/maze.n)+1)+', column '+(end%maze.n+1)+'.');
 };
 $('undo').onclick=()=>{
- if(!game.gone.length||lost())return;
- tick();if(lost())return;
+ if(!game.gone.length||!canPlay())return;
  game.gone.pop();save();draw();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else startTimer();});
 window.addEventListener('pagehide',pause);
+window.addEventListener('pageshow',startTimer);
 load(data.mode);

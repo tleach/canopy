@@ -540,3 +540,19 @@ test('upgrading a v9 Catnap download installs the new controls and large quilts 
   assert.match(html,/Double-tap/);
   assert.doesNotMatch(html,/Moonlight/);
 });
+
+test('v10 downloads receive the timed maze and new swap rules together for offline play',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'10';
+  await sw.caches.open(previous);
+  for(const id of ['slip','orchard']){
+    const prior=await sw.caches.open(previous+':'+id);
+    await prior.put(sw.url(id+'-engine.js'),new Response('old rules'));
+  }
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['orchard','slip']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['slip.html','slip.js','slip.css','slip-engine.js',
+    'orchard.html','orchard.js','orchard-engine.js','orchard-fruit.js']);
+  assert.match(await (await sw.get('slip')).text(),/id="strikes"/);
+  assert.match(await (await sw.get('orchard.js')).text(),/No match. No move used./);
+});

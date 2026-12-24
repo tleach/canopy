@@ -1,4 +1,4 @@
-import {createBoard, validBoard, hint, play, reshuffle} from './orchard-engine.js';
+import {createBoard, stable, validBoard, hint, play, reshuffle} from './orchard-engine.js';
 import {fruitArt} from './orchard-fruit.js';
 
 const $=id=>document.getElementById(id);
@@ -29,14 +29,19 @@ function fresh(level){
  return {board:createBoard(),level,score:0,turns:0,left:level<3?20:22,counts:Array(6).fill(0),sun:0,shuffled:false};
 }
 function valid(g){
- return g&&validBoard(g.board)&&[g.level,g.score,g.turns,g.left,g.sun].every(count)&&g.level>0&&g.sun<3
+ return g&&stable(g.board)&&[g.level,g.score,g.turns,g.left,g.sun].every(count)&&g.level>0&&g.sun<3
   &&Array.isArray(g.counts)&&g.counts.length===6&&g.counts.every(count)&&typeof g.shuffled==='boolean';
 }
 let raw;
 try{raw=JSON.parse(localStorage.getItem(storage));}catch{}
 const data={mode:raw?.mode==='relaxed'?'relaxed':'harvest',sound:raw?.sound===true,games:{},best:{}};
 for(const id of modes){
- if(valid(raw?.games?.[id]))data.games[id]=raw.games[id];
+ const saved=raw?.games?.[id];
+ if(valid(saved)){
+  // An older board might have allowed only a power swap with no match.
+  if(!validBoard(saved.board))saved.board=reshuffle(saved.board);
+  data.games[id]=saved;
+ }
  data.best[id]=count(raw?.best?.[id])?raw.best[id]:0;
 }
 let game,goals,selected=-1,gesture=null,busy=false,stored=true,clue=[],noteTimer,audio;
@@ -129,17 +134,24 @@ function load(mode,level){
 
 // Animate only the fruit inside each stationary grid square. Input, focus
 // and layout stay fixed for the entire swap and its automatic cascades.
-function motion(el,frames,duration,easing='ease-out'){
- if(reduce.matches||document.hidden||!el.animate)return Promise.resolve();
- try{return el.animate(frames,{duration,easing}).finished?.catch(()=>{})??Promise.resolve();}
- catch{return Promise.resolve();}
+async function motion(el,frames,duration,easing='ease-out'){
+ if(reduce.matches||document.hidden||!el.animate)return;
+ let animation;
+ try{
+  animation=el.animate(frames,{duration,easing});
+  await animation.finished;
+ }catch{}finally{
+  // Release the transform before the next gesture, even if interrupted.
+  animation?.cancel?.();
+ }
 }
 function swapMotion(a,b,invalid){
  return Promise.all([[a,b],[b,a]].map(([i,j])=>{
   const dx=(col(j)-col(i))*116.28,dy=(row(j)-row(i))*116.28;
   const moved={transform:'translate('+dx+'%,'+dy+'%) scale(1.05)'};
   const rest={transform:'translate(0,0)'};
-  return motion(cells[i].firstElementChild,invalid?[rest,moved,rest]:[rest,moved],invalid?245:128,'ease-in-out');
+  const frames=invalid?[rest,{...moved,offset:.4},{...moved,offset:.55},rest]:[rest,moved];
+  return motion(cells[i].firstElementChild,frames,invalid?310:128,'ease-in-out');
  }));
 }
 function burst(wave,n){
@@ -186,8 +198,9 @@ async function swap(a,b){
  const outcome=play(game.board,a,b);
  if(!outcome){
   chime([185,150],.11);
-  await swapMotion(a,b,true);
-  lock(false);message('Make a line of three. No move used.',2400);return;
+  try{await swapMotion(a,b,true);}
+  finally{lock(false);message('No match. No move used.',2400);}
+  return;
  }
  const {waves,counts,score,board:finalBoard}=outcome;
  // Save the final, playable board before starting the first animation.
@@ -292,9 +305,9 @@ function finish(){
 modal.oncancel=e=>{if(ended())e.preventDefault();};
 $('help').onclick=()=>{
  if(gesture||busy)return;
- show('How to play','<p>Swap neighbours to line up three matching fruits across or down. Swipe or tap two fruits. Collect the quantities shown above the board.</p>'+
-  '<div class="rules"><b>↔</b><span>Four in a line clears a row or column when matched again.</span><b>✹</b><span>A T or L creates a burst that clears the surrounding squares.</span><b>★</b><span>Five in a line creates a wild fruit. Swap it to collect one whole type.</span></div>'+
-  '<p>Swap two special fruits to activate both. Each move with a cascade earns a sun. Three suns give you two extra moves in Harvest or 100 points in Relaxed.</p>'+
+ show('How to play','<p>Swipe or tap two neighbours to line up three or more of the same fruit across or down. Without a match, even special fruits swap back for free. Collect the quantities shown above the board.</p>'+
+  '<div class="rules"><b>↔</b><span>Four in a line clears a row or column when matched again.</span><b>✹</b><span>A T or L creates a burst that clears the surrounding squares.</span><b>★</b><span>Five in a line creates a wild fruit. Make a match by swapping it to collect every fruit of the other kind.</span></div>'+
+  '<p>Make a match by swapping two special fruits to activate both. Each move with a cascade earns a sun. Three suns give you two extra moves in Harvest or 100 points in Relaxed.</p>'+
   '<p>Relaxed has unlimited moves. Both modes save separately. You get one free shuffle per level.</p>',[['Got it']]);
 };
 $('hint').onclick=()=>{

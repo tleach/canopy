@@ -81,12 +81,17 @@ export function puzzle(level){
  return {n,paths:best.paths};
 }
 
-export const budget=board=>1000*(14+board.paths.length*2);
-export function valid(state){
+// Sprint keeps the original time-trial budget. Larger mazes get more time.
+export function budget(board,mode='rush'){
+ return 1000*(mode==='drift'?20+board.paths.length*3:14+board.paths.length*2);
+}
+export function valid(state,mode='rush'){
  if(!Number.isSafeInteger(state?.level)||state.level<1||state.level>=Number.MAX_SAFE_INTEGER||
     !Array.isArray(state.gone)||!Number.isFinite(state.left)||state.left<0)return false;
  const board=puzzle(state.level);
- if(state.left>budget(board)||state.gone.length>board.paths.length)return false;
+ if(state.left>budget(board,mode)||state.gone.length>board.paths.length)return false;
+ if(state.strikes!==undefined&&(!Number.isInteger(state.strikes)||state.strikes<0||state.strikes>3))return false;
+ if(state.gone.length===board.paths.length&&state.strikes===3)return false;
  let gone=[];
  for(const id of state.gone){
   gone=release(board,gone,id);

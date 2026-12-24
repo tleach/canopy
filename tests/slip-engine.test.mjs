@@ -64,3 +64,18 @@ test('Slipstream · restores exactly the same board and rejects corrupt or impos
  for(const bad of [{level:0},{left:-1},{left:left+1},{level:'1'},{gone:[id,id]},{gone:[board.paths.findIndex((_,i)=>block(board,[],i))]},{gone:['0']},{gone:null}])
   assert.equal(valid({...state,...bad}),false);
 });
+
+test('Slipstream · each mode enforces its clock and restores only legal strike counts',()=>{
+ const level=4,board=puzzle(level),n=board.paths.length;
+ const standard=budget(board,'drift'),sprint=budget(board,'rush');
+ assert.equal(standard,20000+3000*n);
+ assert.equal(sprint,14000+2000*n);
+ const state={level,gone:[],left:standard};
+ assert.ok(!valid(state,'rush'));
+ assert.ok(!valid({...state,left:standard+1},'drift'));
+ for(const strikes of [0,1,2,3])assert.ok(valid({...state,strikes},'drift'));
+ for(const strikes of [null,'1',-1,2.1,4])assert.ok(!valid({...state,strikes},'drift'));
+ const gone=board.paths.map((_,i)=>n-1-i);
+ assert.ok(valid({...state,gone,strikes:2},'drift'));
+ assert.ok(!valid({...state,gone,strikes:3},'drift'));
+});

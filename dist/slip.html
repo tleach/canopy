@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Canopy">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Release winding arrows and clear each maze at your own pace or against the clock.">
+  <meta name="description" content="Release winding arrows before time runs out. Three blocked arrows end the attempt.">
   <title>Slipstream · Canopy</title>
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -40,11 +40,19 @@
       <h1>Slip<em>stream</em></h1>
       <button id="help" class="round" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4c-2 1-3 2-3 4m0 4h.1"/></svg></button>
     </header>
-    <div id="modes" role="group" aria-label="Play mode"><button id="drift">Drift</button><button id="rush">Time trial</button></div>
+    <div id="modes" role="group" aria-label="Play mode"><button id="drift">Standard</button><button id="rush">Sprint</button></div>
     <div id="stats">
       <div>Level<strong id="level"></strong></div>
       <div>Arrows left<strong id="left"></strong></div>
-      <div><span id="label">Released</span><strong id="counter"></strong></div>
+      <div>Time left<strong id="counter" role="timer"></strong></div>
+      <div>Strikes
+        <span id="strikes" role="img">
+          <svg id="strike1" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+          <svg id="strike2" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+          <svg id="strike3" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+        </span>
+      </div>
+      <span class="track" aria-hidden="true"><span id="timeBar"></span></span>
     </div>
     <section id="tray" aria-label="Arrow maze">
       <div id="board">
@@ -71,8 +79,9 @@
     <h2 id="heading"></h2>
     <div id="rules">
       <p>Tap anywhere on an arrow to send it out of the maze. Look straight ahead from its tip. If another arrow blocks the way, a cross shows where they meet.</p>
-      <p>Clear every arrow. A hint lights a clear route, and undo returns the last arrow.</p>
-      <p>Drift has no clock. Time trial starts on your first arrow tap. It pauses when you leave or open help. Undo keeps the time spent. Each mode saves separately.</p>
+      <p>Clear the board before time runs out. Each blocked arrow costs one strike. On the third strike or at zero time, restart the same level.</p>
+      <p>Standard gives you more time than Sprint. Both clocks start when the maze opens and pause while you’re away or reading these rules. Each mode saves separately.</p>
+      <p>Hint lights a clear route. Undo returns the last arrow and keeps your strikes and time spent.</p>
     </div>
     <p id="detail"></p>
     <button class="primary" id="accept">Got it</button>

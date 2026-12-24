@@ -33,7 +33,11 @@ function start(storage=new Map(),reduced=false){
     focus(){document.activeElement=this}
     setPointerCapture(id){this.pointer=id}
     getBoundingClientRect(){return {width:323,height:323,left:31,top:209}}
-    animate(){animations++;return {finished:Promise.resolve()}}
+    animate(frames){
+      animations++;
+      this.frames=frames;this.animating=true;
+      return {finished:Promise.resolve(),cancel:()=>{this.animating=false;}};
+    }
     showModal(){this.open=true}
     close(){this.open=false}
   }
@@ -122,6 +126,59 @@ test('Orchard Rush · invalid moves and cancelled touches are free, keyboard and
   assert.equal(ui.animations(),0);
 });
 
+test('Orchard Rush · nonmatching taps and swipes reverse both animated fruits without saving',async()=>{
+  for(const [x,y] of [[4,0],[1,2],[4,4],[0,0]]){
+    const {saved,storage}=start(),data=saved(),board=data.games.harvest.board;
+    const a=board.findIndex((kind,i)=>i%7!==6&&kind!==board[i+1]&&!engine.play(board,i,i+1,random(1)));
+    assert.ok(a>=0);
+    const b=a+1;
+    board[a]+=6*x;board[b]+=6*y;
+    storage.set(storageKey,JSON.stringify(data));
+    const ui=start(storage);
+    for(const move of [()=>{ui.tap(a);ui.tap(b);},()=>ui.swipe(b,a)]){
+      move();
+      assert.equal(ui.board['aria-busy'],'true');
+      assert.deepEqual(ui.saved(),data);
+      ui.swipe(...engine.hint(board)); // A valid swap must wait until both pieces return.
+      await settle();
+      for(const i of [a,b]){
+        const piece=ui.cells[i].firstElementChild;
+        assert.equal(piece.frames[0].transform,'translate(0,0)');
+        assert.notEqual(piece.frames[1].transform,piece.frames[0].transform);
+        assert.equal(piece.frames.at(-1).transform,piece.frames[0].transform);
+        assert.equal(piece.animating,false);
+      }
+      assert.equal(ui.board['aria-busy'],'false');
+      assert.match(ui.nodes.note.textContent,/No match/);
+      assert.deepEqual(ui.cells.map(c=>c.valueId),board);
+      assert.deepEqual(ui.saved(),data);
+    }
+  }
+});
+
+test('Orchard Rush · legacy boards with only power swaps are repaired for free in both modes',()=>{
+  let ui=start();
+  ui.press('relaxed');
+  const data=ui.saved();
+  for(const game of Object.values(data.games)){
+    const board=Array.from({length:49},(_,i)=>(i%7+2*Math.floor(i/7))%6);
+    board[0]+=24;board[1]+=18;
+    assert.equal(engine.hint(board),null);
+    Object.assign(game,{board,score:340,level:4,turns:9,left:13,sun:2,counts:[1,2,3,4,5,6]});
+  }
+  data.games.relaxed.shuffled=true;
+  ui.storage.set(storageKey,JSON.stringify(data));
+  ui=start(ui.storage);
+  const repaired=ui.saved();
+  for(const [mode,game] of Object.entries(repaired.games)){
+    const previous=data.games[mode],powers=b=>b.map(tile=>Math.floor(tile/6)).sort();
+    assert.ok(engine.validBoard(game.board));
+    assert.deepEqual(powers(game.board),powers(previous.board));
+    assert.deepEqual(game,{...previous,board:game.board});
+  }
+  assert.deepEqual(start(ui.storage).saved(),repaired);
+});
+
 test('Orchard Rush · shuffle, sound, restart and both modes are persisted independently',async()=>{
   let ui=start();
   ui.press('sound');
@@ -160,12 +217,13 @@ test('Orchard Rush · shuffle, sound, restart and both modes are persisted indep
 test('Orchard Rush · a completed order survives a reload and advances to a fresh level',async()=>{
   let ui=start();
   const data=ui.saved(),g=data.games.harvest;
-  g.board[0]+=24;g.board[1]+=24;
+  const [a,b]=engine.hint(g.board);
+  g.board[a]+=24;g.board[b]+=24;
   g.counts=[7,7,0,0,0,0];
   g.left=1;
   ui.storage.set(storageKey,JSON.stringify(data));
   ui=start(ui.storage);
-  ui.swipe(0,1);await settle();
+  ui.swipe(a,b);await settle();
   assert.ok(ui.nodes.modal.open);
   assert.match(ui.nodes.sheet.innerHTML,/Harvest complete/);
   assert.ok(ui.game().score>=550);
