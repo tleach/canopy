@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=9;
+const build=10;
 const games = [
   {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
   {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},

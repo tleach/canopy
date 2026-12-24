@@ -522,3 +522,21 @@ test('concurrent automatic and manual checks use one registration and one update
   await check();
   assert.equal(updates,2);
 });
+
+test('upgrading a v9 Catnap download installs the new controls and large quilts together offline',async()=>{
+  const sw=setup('/library/');
+  const previous=sw.prefix+'9';
+  await sw.caches.open(previous);
+  const old=await sw.caches.open(previous+':cats');
+  await old.put(sw.url('cats.js'),new Response('old controls'));
+  await sw.start();
+  const info=await sw.message();
+  assert.equal(info.build,build);
+  assert.deepEqual(info.games,['cats']);
+  assert.ok(!(await sw.caches.keys()).includes(previous+':cats'));
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['cats.html','cats.js','cats.css','cats-engine.js','entry.js','offline.js']);
+  const html=await (await sw.get('cats')).text();
+  assert.match(html,/Double-tap/);
+  assert.doesNotMatch(html,/Moonlight/);
+});

@@ -4,7 +4,7 @@ An ad-free, single-install game library at https://canopy-solitaire.dewyturtle8.
 
 ## Automatic updates
 
-Keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once to move to v9. You can also close and reopen the app after the download finishes.
+Keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once to move to the latest version. You can also close and reopen the app after the download finishes.
 
 From v9, Canopy checks for a new release on launch, on returning to the app and when the device reconnects. A complete new version refreshes the library automatically without reloading open games. It waits until a search, download or open dialogue has finished. The manual check remains available in Settings. On iOS, checks run when the app is in use. The browser may suspend an app in the background.
 
@@ -23,7 +23,7 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 ## Games
 
 - **Flower Room** lets you arrange five flowers in a vase at your own pace. Tap a poppy, sunflower or daisy, or tap anywhere on the picture to add a flower. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://canopy-solitaire.dewyturtle8.chatgpt.site/flowers.html) opens the activity. To use the offline copy, launch Canopy from the Home Screen, then select Flower Room in Offline.
-- **Catnap** gives each cat a coloured patch of quilt. Place exactly one cat per patch, row and column. Cats cannot touch, even at corners. Use Cross for pencil marks, Moonlight for automatic dots and Hint for guidance. Four sizes from 5×5 to 8×8 save separately and generate unique-solution puzzles offline.
+- **Catnap** has six sizes from 5×5 to 10×10, with separate progress and fresh puzzles generated offline. Place one cat per patch, row and column. Cats cannot touch, even at corners. Tap to add or remove a cross. Swipe to cross out several squares at once, leaving existing cats alone. Undo reverses a whole swipe. Double-tap to place or remove a cat. A wrong guess gets a red outline immediately and leaves your marks unchanged. You can request a Hint at any time. The first new quilt in each size and every third quilt after it include a one-square patch. Saved quilts from v9 keep their original layout.
 - **Slipstream** lets you tap winding arrows to send them out of the maze. The arrow needs a clear path straight ahead of its tip. Use Hint or Undo as needed. Drift is untimed. Time trial starts the clock with your first arrow tap and pauses when the app is hidden. Each mode saves its own progress and can generate further puzzles offline.
 - **Summit** combines equal numbers on a four-by-four board. Swipe or press an arrow key to slide. Reach eight camps on the way to 2048 and keep playing beyond it. Lift swaps two squares without adding a tile. Reaching a new high tile from 16 onward restores a spent Lift. Undo remembers up to 20 turns.
 - **Jade Mahjong** is single-player Mahjong Solitaire. Match two identical bright tiles with no tile above and room to the left or right. Use New deal for layouts of 32, 56 or 80 tiles. Every deal starts with a solution. If a move leaves you stuck, Undo or Shuffle restores a way forward.
