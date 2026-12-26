@@ -103,7 +103,7 @@ test('Slipstream · each level grows until the phone limit, with fresh layouts t
   if(level>=170)assert.equal(n,28);
  }
  assert.notDeepEqual(puzzle(500),puzzle(501));
- assert.equal(valid({level:103,layout:4,gone:[],left:1}),false);
+ assert.equal(valid({level:103,layout:5,gone:[],left:1}),false);
 });
 
 test('Slipstream · linked pipes turn both ways and only a successful exit consumes a use',()=>{
@@ -132,7 +132,7 @@ test('Slipstream · both patches have independent lower decks and restore exactl
  assert.deepEqual([maze.n,maze.h],[26,30]);
  assert.equal(visible(maze,[]).arrows.filter(Boolean).length,115);
  assert.deepEqual(visible(maze,[]).layers,[true,true]);
- assert.equal(visible(maze,[]).pipes.filter(Boolean).length,4);
+ assert.equal(visible(maze,[]).pipes.filter(Boolean).length,3);
  const [first,second]=maze.layers;
  let gone=[];
  for(const id of first.top.slice().reverse()){
@@ -147,13 +147,13 @@ test('Slipstream · both patches have independent lower decks and restore exactl
  assert.ok(second.under.every(i=>!visible(maze,gone).arrows[i]));
  const step=gone.slice(0,-1);
  assert.deepEqual(visible(maze,step).layers,[true,true]);
- assert.ok(valid({layout:3,level:109,left:10,gone}));
- assert.equal(valid({layout:3,level:109,left:10,gone:[second.under.at(-1)]}),false);
+ assert.ok(valid({layout:4,level:109,left:10,gone}));
+ assert.equal(valid({layout:4,level:109,left:10,gone:[second.under.at(-1)]}),false);
 });
 
-test('Slipstream · new features arrive in stages and hard boards can be solved in a different order',()=>{
+test('Slipstream · v19 milestones and alternative solutions remain intact',()=>{
  for(const [level,tubes,layers] of [[9,0,0],[10,1,0],[24,2,0],[40,2,1],[65,2,2],[85,4,2],[109,4,2],[3000,4,2]]){
-  const board=puzzle(level),initial=visible(board,[]);
+  const board=puzzle(level,3),initial=visible(board,[]);
   assert.equal(initial.layers.length,layers);
   assert.equal(initial.pipes.filter(Boolean).length,tubes);
   let gone=[],chains=0;
@@ -166,5 +166,94 @@ test('Slipstream · new features arrive in stages and hard boards can be solved 
   }
   if(tubes>=2)assert.ok(chains>0);
   assert.ok(counts(board,gone).every(left=>left===0));
+ }
+});
+
+test('Slipstream · early lessons and fresh pipe sequences across levels 24–39',()=>{
+ for(const [level,pipes,locks,decks] of [[9,0,0,0],[10,1,0,0],[15,2,0,0],[18,1,1,0],[24,2,0,0],
+    [27,2,1,0],[30,3,0,0],[39,3,1,0],[40,2,0,1],[57,2,2,1],[65,3,0,2],[85,4,1,2]]){
+  const b=puzzle(level),initial=visible(b,[]);
+  assert.equal(initial.layers.length,decks);
+  assert.equal(initial.locks.length,locks);
+  assert.equal(initial.pipes.filter(Boolean).length,pipes);
+  assert.deepEqual(b,puzzle(level,4));
+ }
+ const patterns=new Set();
+ let previous;
+ for(let level=24;level<=39;level++){
+  const b=puzzle(level),moves=[];
+  let gone=[];
+  for(let i=b.paths.length-1;i>=0;i--){
+   const move=route(b,gone,i);
+   if(move.through.length)moves.push(move.through.join(''));
+   gone=release(b,gone,i);
+  }
+  // Compare actual successful trips independently of the visual arrangement.
+  const pattern=moves.sort().join('.');
+  assert.notEqual(pattern,previous);
+  patterns.add(pattern);previous=pattern;
+  if(level===24)assert.ok(moves.some(p=>p.length===2));
+  if(level===28)assert.deepEqual(moves,['1','1','10']);
+  if(level===30)assert.ok(moves.some(p=>p.length===3));
+ }
+ assert.ok(patterns.size>=10);
+});
+
+test('Slipstream · level 39 requires draining a pipe and clearing a locked outlet before the double bend',()=>{
+ const b=puzzle(39),[lock]=b.locks;
+ const id=b.paths.findIndex((_,i)=>route(b,[],i).through.length===2);
+ assert.ok(id>=0);
+ assert.equal(block(b,[],id).pipe,0);
+ const first=b.paths.length-1;
+ const gone=release(b,release(b,[],first),first-1);
+ assert.equal(block(b,gone,id).lock,0);
+ assert.deepEqual(counts(b,gone),[0,1,1]);
+ assert.equal(release(b,gone,id),null);
+ const threshold=Array.from({length:lock.need},(_,i)=>first-i);
+ assert.equal(visible(b,threshold).locks[0],0);
+ assert.ok(lock.ids.includes(block(b,threshold,id).by));
+ let moves=threshold;
+ for(const i of lock.ids.slice().reverse())moves=release(b,moves,i);
+ assert.deepEqual(counts(b,release(b,moves,id)),[0,0,0]);
+ assert.equal(visible(b,threshold.slice(0,-1)).locks[0],1);
+ assert.equal(valid({layout:4,level:39,left:5000,gone:[lock.ids.at(-1)]}),false);
+});
+
+test('Slipstream · locked regions have reachable, staggered thresholds with multiple solving orders',()=>{
+ let doubles=0;
+ for(const level of [18,27,39,57,63,69,85,99,103,109,135,171,207,500,3000]){
+  const b=puzzle(level);
+  if(b.locks.length===2){
+   doubles++;
+   assert.ok(b.locks[0].need<b.locks[1].need);
+  }
+  for(const l of b.locks){
+   assert.ok(l.ids.length>=2&&l.need>=3&&l.need<=b.paths.length-l.ids.length);
+   for(const i of l.ids)assert.ok(b.paths[i].every(c=>c%b.n>=l.x&&c%b.n<l.x+l.w&&Math.floor(c/b.n)>=l.y&&Math.floor(c/b.n)<l.y+l.h));
+  }
+  for(let variant=0;variant<3;variant++){
+   let gone=[];
+   while(gone.length<b.paths.length){
+    const open=b.paths.flatMap((_,i)=>!gone.includes(i)&&!block(b,gone,i)?[i]:[]);
+    assert.ok(open.length,'Dead end at '+level+' after '+gone.length);
+    assert.deepEqual(visible(b,gone).locks,b.locks.map(l=>Math.max(0,l.need-gone.length)));
+    const id=open[(gone.length*7+variant*13)%open.length];
+    gone=release(b,gone,id);
+   }
+   assert.ok(counts(b,gone).every(n=>n===0));
+  }
+ }
+ assert.ok(doubles>=4);
+});
+
+test('Slipstream · the two clocks account for the hidden arrows, with more reading time at high levels',()=>{
+ for(const level of [39,57,109,170,171]){
+  const b=puzzle(level),old=puzzle(level,3);
+  assert.ok(budget(b,'rush')<budget(b,'drift'));
+  for(const mode of ['drift','rush'])assert.ok(budget(b,mode)>budget(old,mode));
+  if(level>=109){
+   assert.ok(budget(b,'rush')>=1450*b.paths.length);
+   assert.ok(budget(b,'drift')>=2000*b.paths.length);
+  }
  }
 });

@@ -75,19 +75,23 @@ function start(storage=new Map(),hidden=false,reduced=true){
     assert.ok(nodes[id]?.onclick&&!nodes[id].disabled,'Button available: '+id);
     nodes[id].onclick();
   }
-  function tapCell(cell,n,h=n){
+  function cellEvent(cell,n,h=n){
     const rect=nodes.board.getBoundingClientRect();
-    nodes.board.onclick({
+    return {
+      pointerId:1,button:0,
       detail:1,pointerType:'touch',preventDefault(){},
       clientX:rect.left+(cell%n+.5)*rect.width/n,
       clientY:rect.top+(Math.floor(cell/n)+.5)*rect.height/h
-    });
+    };
+  }
+  function tapCell(cell,n,h=n){
+    nodes.board.onclick(cellEvent(cell,n,h));
   }
   function hide(hidden){
     document.hidden=hidden;
     document.events.visibilitychange();
   }
-  return {nodes,storage,saved,game,advance,press,tapCell,hide,location,
+  return {nodes,storage,saved,game,advance,press,cellEvent,tapCell,hide,location,
     leave:window.events.pagehide,show:window.events.pageshow};
 }
 
@@ -112,6 +116,7 @@ test('Slipstream · only blocked arrows earn strikes. Reload and undo preserve t
   let ui=start();
   assert.equal(ui.saved().mode,'drift');
   assert.equal(ui.game().level,1);
+  assert.equal(ui.game().layout,4);
   checkStrikes(ui,0);
   assert.ok(Number.isInteger(empty));
   ui.tapCell(empty,board.n);
@@ -403,20 +408,20 @@ test('Slipstream · an old level 103 stays intact until cleared, then advances t
     assert.deepEqual(ui.game().gone,gone);
   }
   ui.press('next');
-  assert.equal(ui.game().layout,3);
+  assert.equal(ui.game().layout,4);
   assert.equal(ui.game().level,104);
   assert.equal(ui.nodes.size.textContent,'25×28');
   assert.equal(ui.nodes.left.textContent,engine.puzzle(104).paths.length);
   ui.press('rush');
-  assert.equal(ui.game().layout,3);
+  assert.equal(ui.game().layout,4);
   assert.equal(ui.nodes.size.textContent,'25×28');
-  assert.equal(ui.nodes.left.textContent,139);
+  assert.equal(ui.nodes.left.textContent,engine.puzzle(103).paths.length);
   assert.equal(ui.game().left,engine.budget(engine.puzzle(103),'rush'));
 });
 
 test('Slipstream · pinch and pan on a large board never play an arrow, hints and taps follow the viewport',()=>{
   const maze=engine.puzzle(103);
-  const ui=start(storageFor({drift:{level:103,layout:3,gone:[],left:200000,strikes:0}}));
+  const ui=start(storageFor({drift:{level:103,layout:4,gone:[],left:200000,strikes:0}}));
   const {board,locator,region,zoomLabel}=ui.nodes;
   function pointer(type,id,x,y){
     const e={type,pointerId:id,button:0,detail:1,clientX:24+x*600,clientY:65+y*600};
@@ -500,7 +505,7 @@ test('Slipstream · freezing, pausing and switching modes preserve the active cl
 });
 
 test('Slipstream · the coastal board keeps direct controls and coloured paths on both layers',()=>{
- const ui=start(storageFor({drift:{level:109,layout:3,gone:[],left:120000,strikes:0}}));
+ const ui=start(storageFor({drift:{level:109,layout:4,gone:[],left:120000,strikes:0}}));
  const {nodes}=ui;
  const main=markup.split('<dialog')[0];
  for(const id of ['coast','drift','rush','pause','freeze','undo','hint','zoom','restart']){
@@ -522,8 +527,7 @@ test('Slipstream · the coastal board keeps direct controls and coloured paths o
 
 test('Slipstream · holding a blocked arrow previews it safely, a tap marks the mistake red across reloads',()=>{
  let ui=start();
- const cell=board.paths[closed].at(-1);
- const event={pointerId:1,detail:1,button:0,clientX:24+(cell%board.n+.5)*600/board.n,clientY:65+(Math.floor(cell/board.n)+.5)*600/board.n};
+ const event=ui.cellEvent(board.paths[closed].at(-1),board.n);
  const b=ui.nodes.board;
  b.events.pointerdown(event);
  ui.advance(400);
@@ -540,7 +544,7 @@ test('Slipstream · holding a blocked arrow previews it safely, a tap marks the 
 
 test('Slipstream · tapping a revealed layer, undo and restoring the same offline board work together',()=>{
  const level=109,maze=engine.puzzle(level),layer=maze.layers[0];
- let ui=start(storageFor({drift:{level,layout:3,gone:[],strikes:0,left:180000}}));
+ let ui=start(storageFor({drift:{level,layout:4,gone:[],strikes:0,left:180000}}));
  const tap=id=>ui.tapCell(maze.paths[id].at(-1),maze.n,maze.h);
  const hidden=layer.under.at(-1),tube='tube'+layer.pipes[0];
  assert.equal(ui.nodes[tube].display,'none');
@@ -574,7 +578,166 @@ test('Slipstream · v17 partial saves finish their original board before switchi
   gone=engine.release(maze,gone,id);
  }
  ui.press('next');
- assert.equal(ui.game().layout,3);
+ assert.equal(ui.game().layout,4);
  assert.equal(ui.game().level,110);
  assert.equal(ui.nodes.size.textContent,'26×30');
+});
+
+test('Slipstream · a v19 level 39 mid-pipe survives while the untouched mode upgrades immediately',()=>{
+ const old={level:39,layout:3,gone:[44,43,42],strikes:0,left:58600};
+ let ui=start(storageFor({drift:old,rush:{...old,gone:[]}}));
+ assert.deepEqual(ui.game(),old);
+ assert.equal(ui.nodes.size.textContent,'16×17');
+ assert.equal(ui.nodes.locks.innerHTML,'');
+ assert.equal(ui.nodes.count0.textContent,2);
+ assert.equal(ui.nodes.count1.textContent,2);
+ ui.press('rush');
+ assert.deepEqual(ui.game(),{...old,layout:4,gone:[],left:engine.budget(engine.puzzle(39),'rush')});
+ ui.press('drift');
+ // Cell 57 fed both pipes in the original 16×17 puzzle.
+ ui.tapCell(57,16,17);
+ ui=start(ui.storage);
+ assert.deepEqual(ui.game(),{...old,gone:[44,43,42,41]});
+ assert.equal(ui.nodes.count0.textContent,1);
+ assert.equal(ui.nodes.count1.textContent,1);
+ const maze=engine.puzzle(39,3);
+ while(ui.game().gone.length<maze.paths.length){
+  const id=engine.hint(maze,ui.game().gone);
+  ui.tapCell(maze.paths[id].at(-1),maze.n,maze.h);
+  assert.equal(ui.game().gone.at(-1),id);
+ }
+ ui=start(ui.storage);
+ assert.equal(ui.game().layout,3);
+ ui.press('next');
+ assert.equal(ui.game().level,40);
+ assert.equal(ui.game().layout,4);
+});
+
+test('Slipstream · v19 freezes, strikes and failed attempts still count before the first exit',()=>{
+ const old={level:39,layout:3,gone:[],left:43210,strikes:0};
+ for(const progress of [{charges:2,freezeLeft:3200},{charges:2,freezeLeft:0},{strikes:1},{strikes:3},{left:0}]){
+  const game={...old,...progress};
+  const ui=start(storageFor({drift:game,rush:game},'rush'));
+  assert.deepEqual(ui.saved().games,{drift:game,rush:game});
+  assert.equal(ui.nodes.modal.open,game.strikes===3||!game.left);
+ }
+});
+
+test('Slipstream · tapping or holding a gold region is safe, even on an arrow, and keyboard play respects the lock',()=>{
+ const level=18,maze=engine.puzzle(level),[lock]=maze.locks;
+ const ui=start(storageFor({drift:{level,layout:4,gone:[],strikes:0,left:engine.budget(maze,'drift')}}));
+ const {board,keys,note}=ui.nodes;
+ assert.equal(ui.nodes.lock0.display,'inline');
+ assert.equal(ui.nodes.lockCount0.textContent,lock.need);
+ const explanation=new RegExp(lock.need+'.*unlock','i');
+ for(const id of lock.ids){
+  assert.equal(ui.nodes['stream'+id].display,'inline');
+  assert.ok(keys.children[id].disabled);
+  keys.children[id].onclick({detail:0});
+ }
+ for(let y=lock.y;y<lock.y+lock.h;y++)for(let x=lock.x;x<lock.x+lock.w;x++){
+  note.textContent='';
+  ui.tapCell(y*maze.n+x,maze.n,maze.h);
+  assert.match(note.textContent,explanation);
+ }
+ const event=ui.cellEvent(maze.paths[lock.ids[0]].at(-1),maze.n,maze.h);
+ note.textContent='';
+ board.events.pointerdown(event);
+ ui.advance(400);
+ assert.match(note.textContent,explanation);
+ assert.equal(ui.nodes.cue.innerHTML,'');
+ board.events.pointerup(event);
+ board.onclick(event);
+ assert.deepEqual(ui.game().gone,[]);
+ checkStrikes(ui,0);
+});
+
+test('Slipstream · the gold countdown and keyboard access follow clears, reload and undo in both directions',()=>{
+ const level=18,maze=engine.puzzle(level),[lock]=maze.locks;
+ let ui=start(storageFor({rush:{level,layout:4,gone:[],strikes:0,left:engine.budget(maze,'rush')}},'rush'));
+ function check(left){
+  assert.equal(ui.nodes.lock0.display,left?'inline':'none');
+  assert.equal(ui.nodes.lockCount0.textContent,left);
+  for(const id of lock.ids)assert.equal(ui.nodes.keys.children[id].disabled,!!left);
+  checkStrikes(ui,0);
+ }
+ function clear(){
+  const id=engine.hint(maze,ui.game().gone);
+  ui.tapCell(maze.paths[id].at(-1),maze.n,maze.h);
+  assert.equal(ui.game().gone.at(-1),id);
+ }
+ for(let left=lock.need;left>1;left--){check(left);clear();}
+ ui=start(ui.storage);
+ check(1);
+ clear();
+ check(0);
+ assert.match(ui.nodes.note.textContent,/unlocked/i);
+ ui=start(ui.storage);
+ check(0);
+ ui.press('undo');
+ check(1);
+ ui=start(ui.storage);
+ check(1);
+ clear();
+ check(0);
+ while(!ui.game().gone.some(id=>lock.ids.includes(id)))clear();
+ checkStrikes(ui,0);
+});
+
+function findLockBoard(from,to,matches){
+ for(let level=from;level<=to;level++){
+  const maze=engine.puzzle(level);
+  if(maze.locks?.length&&matches(maze))return maze;
+ }
+ assert.fail('No matching lock board from '+from+' to '+to);
+}
+
+test('Slipstream · firing into a lock costs one strike without lowering its countdown',()=>{
+ // Find a collision from outside. An arrow inside the region also reports
+ // a lock obstacle, but tapping that arrow should only explain the lock.
+ const outside=maze=>maze.paths.findIndex((_,i)=>!maze.locks[0].ids.includes(i)&&engine.block(maze,[],i)?.lock===0);
+ const maze=findLockBoard(18,39,board=>outside(board)>=0),id=outside(maze);
+ const {level,locks:[lock]}=maze;
+ let ui=start(storageFor({drift:{level,layout:4,gone:[],strikes:0,left:engine.budget(maze,'drift')}}));
+ ui.tapCell(maze.paths[id].at(-1),maze.n,maze.h);
+ assert.match(ui.nodes.note.textContent,/lock/i);
+ checkStrikes(ui,1);
+ ui=start(ui.storage);
+ assert.deepEqual(ui.game().gone,[]);
+ assert.equal(ui.nodes.lockCount0.textContent,lock.need);
+ assert.ok(ui.nodes['stream'+id].classes.has('wrong'));
+ checkStrikes(ui,1);
+});
+
+test('Slipstream · two locks open separately, and tapping the second reports its own remaining count',()=>{
+ const maze=findLockBoard(57,99,board=>board.locks.length>1);
+ const {level,locks:[first,second]}=maze;
+ assert.ok(second.need>first.need);
+ const ui=start(storageFor({drift:{level,layout:4,gone:[],strikes:0,left:engine.budget(maze,'drift')}}));
+ for(let turn=1;turn<=second.need;turn++){
+  const id=engine.hint(maze,ui.game().gone);
+  ui.tapCell(maze.paths[id].at(-1),maze.n,maze.h);
+  assert.equal(ui.nodes.lock0.display,turn>=first.need?'none':'inline');
+  assert.equal(ui.nodes.lock1.display,turn>=second.need?'none':'inline');
+  assert.equal(ui.nodes.lockCount1.textContent,second.need-turn);
+  if(turn===first.need){
+   ui.tapCell(maze.paths[second.ids[0]].at(-1),maze.n,maze.h);
+   assert.ok(ui.nodes.note.textContent.includes(String(second.need-turn)));
+   assert.equal(ui.game().gone.length,turn);
+  }
+ }
+ checkStrikes(ui,0);
+});
+
+test('Slipstream · early lessons explain previews and count down to the first unlock',()=>{
+ const lesson=level=>start(storageFor({drift:{level,layout:4,gone:[],strikes:0,left:30000}}));
+ assert.match(lesson(2).nodes.note.textContent,/Hold an arrow/);
+ assert.match(lesson(15).nodes.note.textContent,/pipe wall/);
+ assert.match(lesson(24).nodes.note.textContent,/two pipes/);
+ const ui=lesson(18),b=engine.puzzle(18);
+ assert.match(ui.nodes.note.textContent,/three arrows/);
+ for(const expected of [/Two more/,/One more/,/unlocked/]){
+  ui.tapCell(b.paths[engine.hint(b,ui.game().gone)].at(-1),b.n,b.h);
+  assert.match(ui.nodes.note.textContent,expected);
+ }
 });

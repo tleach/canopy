@@ -638,3 +638,17 @@ test('v18 offline Slipstream regains the coastal theme with working layer and pi
   const html=await (await sw.get('slip')).text();
   for(const id of ['coast','decks','pipes','freeze','pause'])assert.ok(html.includes('id="'+id+'"'));
 });
+
+test('v19 offline Slipstream upgrades the lock controls and engine together',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'19';
+  await sw.caches.open(previous);
+  const old=await sw.caches.open(previous+':slip');
+  await old.put(sw.url('slip.html'),new Response('old boards'));
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['slip']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['slip.html','slip-engine.js','slip.js','slip.css']);
+  assert.match(await (await sw.get('slip')).text(),/id="locks"/);
+  assert.match(await (await sw.get('slip-engine.js')).text(),/board\.locks/);
+  assert.match(await (await sw.get('slip.js')).text(),/lockArt/);
+});

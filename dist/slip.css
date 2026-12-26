@@ -51,6 +51,7 @@ h1 em{font-weight:480;font-style:normal;color:var(--aqua)}
 @media(prefers-reduced-motion:no-preference){
  #timeBar{transition:transform .1s linear}
  #strikes .hit{animation:bump .26s ease-out}
+ #effects .shackle{transform:translateY(-16px)}
  @keyframes bump{50%{transform:scale(1.23)}}
 }
 #left{color:var(--aqua)}

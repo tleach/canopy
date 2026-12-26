@@ -1,9 +1,9 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=19;
+const build=20;
 const games = [
   {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
   {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},
-  {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer strikes standard sprint tubes bends pipes hidden', copy:'Send arrows through pipes and uncover hidden layers before time runs out.'},
+  {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer strikes standard sprint tubes bends pipes hidden locks regions', copy:'Send arrows through pipes, unlock regions and uncover hidden layers.'},
   {id:'summit', name:'Summit', category:'Logic', type:'Merge', tags:'number sliding swipe puzzle doubles powers of two', copy:'Slide matching numbers together and climb to 2048.'},
   {id:'jade', name:'Jade Mahjong', category:'Logic', type:'Tile pairs', tags:'mahjongg solitaire match tiles bamboo pairs', copy:'Match free pairs to clear the layers of ivory tiles.'},
   {id:'loose', name:'Loose Ends', category:'Logic', type:'Knots', tags:'untie untangle untying ropes pegs knots string tangle', copy:'Move the pegs to untangle a knot of coloured ropes.'},

@@ -68,12 +68,14 @@
           <defs>
             <pattern id="dots" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="5" fill="#7998bd" opacity=".6"/></pattern>
             <linearGradient id="shelf" x2=".6" y2="1"><stop stop-color="#343464"/><stop offset="1" stop-color="#222d55"/></linearGradient>
+            <linearGradient id="lockShade" x2=".45" y2="1"><stop stop-color="#272641" stop-opacity=".68"/><stop offset="1" stop-color="#071329" stop-opacity=".8"/></linearGradient>
+            <linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#ffebac"/><stop offset="1" stop-color="#ffbf60"/></linearGradient>
           </defs>
           <g id="decks"></g>
           <rect id="paper" width="100%" height="100%" fill="url(#dots)"/>
-          <g id="paths"></g><g id="pipes"></g><g id="cue"></g><g id="effects"></g>
+          <g id="paths"></g><g id="pipes"></g><g id="locks"></g><g id="cue"></g><g id="effects"></g>
         </svg>
-        <div id="keys"></div>
+        <div id="keys" role="group" aria-label="Arrows"></div>
       </div>
     </section>
     <section id="status">
@@ -101,12 +103,13 @@
     <div id="rules" hidden>
       <p>Tap anywhere on an arrow to send it out. Hold it to preview its route. A blocked arrow turns red and a cross marks the collision.</p>
       <p>Enter a pipe through either open end to turn the corner. Each successful trip lowers its number by one. At zero, the pipe disappears.</p>
+      <p>Gold locks count down as you clear arrows elsewhere. At zero, the area opens. Tap a lock to check it safely. Sending an arrow into it costs a strike.</p>
       <p>Clear every arrow on a shaded patch to reveal the arrows and pipes underneath. Until then, the entire patch blocks arrows coming from outside.</p>
       <p>Each level adds an arrow until you reach 176 visible arrows. The grid grows from 6×6 to 28×32. After that, new mazes keep coming.</p>
       <p>Tap Zoom or pinch to look closer. Drag to move around. The small square shows which part of the maze you can see. Tap Fit for the whole grid.</p>
       <p>Clear the board before time runs out. Each blocked arrow costs one strike. On the third strike or at zero time, restart the same level.</p>
       <p>Standard gives you more time than Sprint. Both clocks start when the maze opens and pause while you’re away or reading these rules. Each mode saves separately.</p>
-      <p>Tap the hourglass to freeze time for 10 seconds, up to three times per attempt. Hint lights a clear route. Undo restores the previous arrow, pipes and layers. Your strikes and time spent stay the same.</p>
+      <p>Tap the hourglass to freeze time for 10 seconds, up to three times per attempt. Hint lights a clear route. Undo restores the previous arrow, pipes, locks and layers. Your strikes and time spent stay the same.</p>
     </div>
     <p id="detail"></p>
     <button class="primary" id="accept">Got it</button>

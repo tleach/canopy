@@ -2,6 +2,7 @@ import {puzzle,budget,valid,release,hint,route,visible} from './slip-engine.js';
 
 const $=id=>document.getElementById(id);
 const board=$('board'),modal=$('modal'),key='canopy.slip.v1';
+const currentLayout=4;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const palette=['#66f8ec','#ff907d','#ffdc6b','#c9a1ff','#5fbaff','#ff93c2','#b6ef86'];
 let raw;
@@ -12,11 +13,11 @@ for(const mode of ['drift','rush']){
  if(!saved||typeof saved!=='object')continue;
  if(saved.layout===undefined)saved.layout=1;
  if(!valid(saved,mode))continue;
- if(mode==='drift'&&saved.strikes===undefined)saved.left=budget(puzzle(saved.level,saved.layout),mode);
+ if(mode==='drift'&&saved.layout===1&&saved.strikes===undefined&&saved.left>0)saved.left=budget(puzzle(saved.level,saved.layout),mode);
  saved.strikes??=0;
  // An unfinished older puzzle must keep its exact geometry and time budget.
- if(saved.layout<3&&!saved.gone.length&&!saved.strikes&&saved.left>0&&saved.charges===undefined){
-  saved.layout=3;saved.left=budget(puzzle(saved.level),mode);
+ if(saved.layout<currentLayout&&!saved.gone.length&&!saved.strikes&&saved.left>0&&!saved.freezeLeft&&(saved.charges??3)===3){
+  saved.layout=currentLayout;saved.left=budget(puzzle(saved.level,currentLayout),mode);
  }
  data.games[mode]=saved;
 }
@@ -68,8 +69,19 @@ function stats(){
 }
 function message(text,blocked=false){
  $('note').classList.toggle('blocked',blocked);
- const start=shown.layers.some(Boolean)?'Clear a shaded patch to uncover its next layer.':
-  shown.pipes.some(Boolean)?'Aim through an open pipe end to turn the corner.':'Tap an arrow with a clear path out.';
+ const lesson=game.layout===4&&{
+  2:'Hold an arrow to preview its route safely.',
+  10:'Enter the open end. The pipe vanishes at zero.',
+  15:'A pipe wall blocks arrows until it vanishes.',
+  18:'Clear three arrows to open the gold lock.',
+  24:'One arrow can travel through two pipes.',
+  28:'When a bend disappears, check the route again.',
+  39:'Check what lies beyond the pipe outlet.',
+  57:'Each clear counts towards both locks.'
+ }[game.level];
+ const start=lesson||(shown.locks?.some(Boolean)?'Clear arrows elsewhere to unlock gold regions.':
+  shown.layers.some(Boolean)?'Clear a shaded patch to uncover its next layer.':
+  shown.pipes.some(Boolean)?'Aim through an open pipe end to turn the corner.':'Tap an arrow with a clear path out.');
  $('note').textContent=text||(won()?'Clear skies!':lost()?'Restart to try again.':game.gone.length?'Clear the way for the other arrows.':start);
 }
 function stopTimer(){
@@ -151,13 +163,27 @@ function deckArt(l,k){
   '<rect width="'+w+'" height="'+h+'" rx="31" fill="url(#shelf)" stroke="#a9a9fc" stroke-width="7"/>'+
   '<rect x="11" y="11" width="'+(w-22)+'" height="'+(h-22)+'" rx="24" fill="none" stroke="#c3c4ff" stroke-opacity=".33" stroke-width="5"/></g>';
 }
+function lockArt(l,k){
+ const w=l.w*100,h=l.h*100;
+ // Reserve both digits until the lock opens so the badge never jumps at ten.
+ const width=l.need>9?304:232,scale=Math.min(1,(w-22)/width,(h-22)/154);
+ return '<g id="lock'+k+'" transform="translate('+l.x*100+' '+l.y*100+')">'+
+  '<rect x="5" y="5" width="'+(w-10)+'" height="'+(h-10)+'" rx="32" fill="url(#lockShade)" stroke="url(#gold)" stroke-width="7"/>'+
+  '<g transform="translate('+w/2+' '+h/2+') scale('+scale+')">'+
+  '<rect x="'+(-width/2)+'" y="-75" width="'+width+'" height="150" rx="75" fill="#0c1d39" stroke="#ffcd78" stroke-width="6"/>'+
+  '<g transform="translate('+(70-width/2)+' 0)">'+
+  '<path class="shackle" d="M-25 -5V-22a25 25 0 0 1 50 0V-5" fill="none" stroke="#ffe4a2" stroke-width="15"/>'+
+  '<rect x="-42" y="-12" width="84" height="62" rx="13" fill="url(#gold)"/>'+
+  '<path d="M0 12V27" stroke="#0c1d39" stroke-width="11" stroke-linecap="round"/><circle cy="14" r="10" fill="#0c1d39"/></g>'+
+  '<text id="lockCount'+k+'" x="54" y="43" text-anchor="middle" style="fill:#ffe6a6;font:760 120px Outfit,sans-serif;font-variant-numeric:tabular-nums">'+shown.locks[k]+'</text></g></g>';
+}
 function pop(el){
  if(!reduced.matches)el.animate?.([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});
 }
 function syncBoard(move){
  const before=shown;
  shown=visible(maze,game.gone);
- let lifted=false;
+ let lifted=false,unlocked=false;
  for(const [k,up] of shown.layers.entries()){
   const deck=$('deck'+k);
   if(!up&&before?.layers[k]){
@@ -175,6 +201,19 @@ function syncBoard(move){
    if(before)pop(pipe);
   }
  }
+ for(const [k,region] of (maze.locks||[]).entries()){
+  const cover=$('lock'+k),count=$('lockCount'+k),left=shown.locks[k];
+  if(before?.locks[k]===left)continue;
+  count.textContent=left;
+  if(before&&left&&!reduced.matches)count.animate?.([{opacity:.55},{opacity:1}],{duration:160});
+  if(before&&!left){unlocked=true;burst(cover,46);}
+  cover.setAttribute('display',left?'inline':'none');
+  for(const id of region.ids)buttons[id].disabled=!!left;
+ }
+ if(maze.locks?.length){
+  const counts=shown.locks.filter(Boolean);
+  $('keys').setAttribute('aria-label',counts.length?'Arrows. Gold lock countdown, '+counts.join(', ')+'.':'Arrows');
+ }else if(!before)$('keys').setAttribute('aria-label','Arrows');
  for(const [i,show] of shown.arrows.entries()){
   const line=$('stream'+i);
   buttons[i].hidden=!show;
@@ -184,7 +223,7 @@ function syncBoard(move){
   line.classList.toggle('wrong',!!game.misses?.includes(i));
   if(before&&show)pop(line);
  }
- return lifted;
+ return unlocked?'Region unlocked!':lifted?'Layer cleared! A new route is open.':'';
 }
 function draw(){
  highlighted=null;shown=null;
@@ -198,6 +237,7 @@ function draw(){
  $('decks').innerHTML=(maze.layers||[]).map(deckArt).join('');
  shown=visible(maze,game.gone);
  $('pipes').innerHTML=(maze.pipes||[]).map(pipeArt).join('');
+ $('locks').innerHTML=(maze.locks||[]).map(lockArt).join('');
  shown=null;
  $('cue').innerHTML='';
  $('effects').replaceChildren();
@@ -301,7 +341,7 @@ function spark(x,y,colour){
  animation.onfinish=()=>dot.remove();
 }
 function play(id){
- if(!shown.arrows[id]||!canPlay())return;
+ if(!shown.arrows[id]||buttons[id].disabled||!canPlay())return;
  highlighted=null;
  const move=route(maze,game.gone,id);
  if(move.obstacle){
@@ -310,8 +350,10 @@ function play(id){
   $('stream'+id).classList.add('wrong');
   cue(id,move);moveArrow(id,move);
   if(lost())return endAttempt();
-  save();stats();message(move.obstacle.layer!=null?'Clear the shaded layer first.':move.obstacle.pipe!=null?
-   'Blocked. Enter a pipe at an open end.':'Blocked. Strike '+game.strikes+' of 3.',true);
+  save();stats();message(move.obstacle.lock!=null?'Blocked by a locked region. Strike '+game.strikes+' of 3.':
+   move.obstacle.layer!=null?'Clear the shaded layer first.':move.obstacle.pipe!=null?
+   'Blocked by the pipe wall. Strike '+game.strikes+' of 3.':game.strikes===1?
+   'Blocked. Hold an arrow to preview its route.':'Blocked. Strike '+game.strikes+' of 3.',true);
   return;
  }
  const next=release(maze,game.gone,id);
@@ -321,16 +363,19 @@ function play(id){
  const focus=document.activeElement===buttons[id];
  game.gone=next;
  $('cue').innerHTML='';
- const lifted=syncBoard(id);
+ const notice=syncBoard(id);
  $('stream'+id).classList.remove('wrong');
  moveArrow(id,move);
  if(won()){resetZoom();endAttempt();}
  else{
   save();stats();
-  message(lifted?'Layer cleared! A new route is open.':move.through.length>1?'Double bend!':
-   streak>=3?streak+' in a row!':move.through.length?'Through the pipe!':'');
+  const stillLocked=shown.locks.some(Boolean);
+  const followUp=game.layout===4&&game.level===18&&stillLocked?
+   (shown.locks[0]===1?'One more clear opens the lock.':'Two more clears open the lock.'):'';
+  message(notice||followUp||(move.through.length>2?move.through.length+' linked pipes!':move.through.length===2?'Double bend!':
+   streak>=3?streak+' in a row!':move.through.length?'Through the pipe!':''));
  }
- if(focus)(won()?$('next'):buttons.find(el=>!el.hidden)).focus({preventScroll:true});
+ if(focus)(won()?$('next'):buttons.find(el=>!el.hidden&&!el.disabled)).focus({preventScroll:true});
 }
 
 // Viewport coordinates are cells. The camera scales both dimensions by
@@ -381,9 +426,16 @@ function point(e){
  return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,width:r.width};
 }
 function at(p){
- if(p.x<0||p.y<0||p.x>=1||p.y>=1)return -1;
+ if(p.x<0||p.y<0||p.x>=1||p.y>=1)return {};
  const col=Math.floor(camera.x+p.x*camera.span),row=Math.floor(camera.y+p.y*height(camera.span));
- return maze.paths.findIndex((path,i)=>shown.arrows[i]&&path.includes(row*maze.n+col));
+ const lock=maze.locks?.findIndex((l,k)=>shown.locks[k]&&col>=l.x&&col<l.x+l.w&&row>=l.y&&row<l.y+l.h);
+ if(lock>=0)return {lock};
+ return {id:maze.paths.findIndex((path,i)=>shown.arrows[i]&&path.includes(row*maze.n+col))};
+}
+function explainLock(k){
+ const left=shown.locks[k];
+ highlighted=null;$('cue').innerHTML='';
+ message('Clear '+left+' more arrow'+(left===1?'':'s')+' elsewhere to unlock.');
 }
 function fingers(){
  const [a,b]=touches.values();
@@ -402,11 +454,12 @@ board.addEventListener('pointerdown',e=>{
  moved=touches.size>1;
  gesture={start:fingers(),camera};
  if(moved)return;
- const id=at(gesture.start);
- if(id>=0)hold=setTimeout(()=>{
-  if(!canPlay()||!shown.arrows[id])return;
+ const {id,lock}=at(gesture.start);
+ if(lock!=null||id>=0)hold=setTimeout(()=>{
+  if(!canPlay())return;
   moved=true;previewing=true;
-  cue(id,route(maze,game.gone,id),true);
+  if(lock!=null&&shown.locks[lock])explainLock(lock);
+  else if(shown.arrows[id])cue(id,route(maze,game.gone,id),true);
  },320);
 });
 board.addEventListener('pointermove',e=>{
@@ -427,7 +480,9 @@ function endTouch(e){
 for(const name of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(name,endTouch);
 board.onclick=e=>{
  if(!e.detail||moved||touches.size)return;
- play(at(point(e)));
+ const {id,lock}=at(point(e));
+ if(lock!=null){if(canPlay())explainLock(lock);}
+ else if(id>=0)play(id);
 };
 function load(mode,level){
  pause();
@@ -435,7 +490,7 @@ function load(mode,level){
  data.mode=mode;
  const previous=data.games[mode];
  const current=level||previous?.level||1;
- const layout=previous?.level===current?previous.layout:3;
+ const layout=previous?.level===current?previous.layout:currentLayout;
  maze=puzzle(current,layout);rows=maze.h||maze.n;
  game=data.games[mode]=level||!previous?{level:current,layout,gone:[],left:budget(maze,mode),strikes:0}:previous;
  streak=0;resetZoom();
