@@ -478,10 +478,13 @@ test('Slipstream · freezing, pausing and switching modes preserve the active cl
  assert.equal(ui.game().left,standard);
  assert.equal(ui.game().freezeLeft,6800);
  ui.advance(13000);
- ui.press('rush');
+ assert.equal(ui.nodes.otherMode.textContent,'Switch to Sprint');
+ ui.press('otherMode');
  assert.equal(ui.nodes.modal.open,false);
  assert.equal(ui.nodes.charges.textContent,'3');
- ui.press('pause');ui.press('drift');
+ ui.press('pause');
+ assert.equal(ui.nodes.otherMode.textContent,'Switch to Standard');
+ ui.press('otherMode');
  ui=start(ui.storage);
  assert.equal(ui.game().charges,2);
  ui.advance(7800);
@@ -491,9 +494,30 @@ test('Slipstream · freezing, pausing and switching modes preserve the active cl
   ui.advance(10000);
  }
  assert.equal(ui.nodes.freeze.disabled,true);
- ui.press('pause');ui.press('restart');ui.press('accept');
+ ui.press('pause');ui.press('retry');ui.press('accept');
  assert.equal(ui.nodes.charges.textContent,'3');
  assert.equal(ui.game().left,standard);
+});
+
+test('Slipstream · the coastal board keeps direct controls and coloured paths on both layers',()=>{
+ const ui=start(storageFor({drift:{level:109,layout:3,gone:[],left:120000,strikes:0}}));
+ const {nodes}=ui;
+ const main=markup.split('<dialog')[0];
+ for(const id of ['coast','drift','rush','pause','freeze','undo','hint','zoom','restart']){
+  assert.ok(main.includes('id="'+id+'"'));
+  assert.equal(markup.split('id="'+id+'"').length,2);
+ }
+ const colours=[...nodes.paths.innerHTML.matchAll(/class="stream" color="(#[0-9a-f]+)"/g)].map(m=>m[1]);
+ assert.equal(colours.length,engine.puzzle(109).paths.length);
+ assert.equal(new Set(colours).size,7);
+ assert.equal(nodes.tray.style['--ratio'],26/30);
+ assert.match(nodes.decks.innerHTML,/url\(#shelf\)/);
+ ui.press('rush');
+ assert.equal(ui.saved().mode,'rush');
+ ui.press('drift');
+ assert.equal(ui.game().level,109);
+ ui.press('restart');ui.press('cancel');
+ assert.equal(ui.game().left,120000);
 });
 
 test('Slipstream · holding a blocked arrow previews it safely, a tap marks the mistake red across reloads',()=>{

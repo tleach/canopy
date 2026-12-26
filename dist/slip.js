@@ -3,6 +3,7 @@ import {puzzle,budget,valid,release,hint,route,visible} from './slip-engine.js';
 const $=id=>document.getElementById(id);
 const board=$('board'),modal=$('modal'),key='canopy.slip.v1';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const palette=['#66f8ec','#ff907d','#ffdc6b','#c9a1ff','#5fbaff','#ff93c2','#b6ef86'];
 let raw;
 try{raw=JSON.parse(localStorage.getItem(key));}catch{}
 const data={mode:raw?.mode==='rush'?'rush':'drift',games:{}};
@@ -69,7 +70,7 @@ function message(text,blocked=false){
  $('note').classList.toggle('blocked',blocked);
  const start=shown.layers.some(Boolean)?'Clear a shaded patch to uncover its next layer.':
   shown.pipes.some(Boolean)?'Aim through an open pipe end to turn the corner.':'Tap an arrow with a clear path out.';
- $('note').textContent=text||(won()?'Clear skies!':lost()?'Restart to try again.':game.gone.length?'':start);
+ $('note').textContent=text||(won()?'Clear skies!':lost()?'Restart to try again.':game.gone.length?'Clear the way for the other arrows.':start);
 }
 function stopTimer(){
  clearInterval(ticks);ticks=0;
@@ -121,33 +122,34 @@ function curve(points,r=.17){
  return d+' L'+points.at(-1);
 }
 function stream(path,i){
- const {end,dx,dy}=vector(path),line=curve(path.map(pt));
+ const {end,dx,dy}=vector(path),line=curve(path.map(pt),.3);
  const angle=Math.atan2(dy,dx)*180/Math.PI;
- return '<g id="stream'+i+'" class="stream">'+
+ return '<g id="stream'+i+'" class="stream" color="'+palette[i%palette.length]+'">'+
   '<path class="line" d="'+line+'"/><path class="shine" d="'+line+'"/>'+
-  '<g transform="translate('+pt(end)+') rotate('+angle+')"><path d="M37 0L-14 -26Q-20 -28 -20 -21V21Q-20 28 -14 26Z" fill="currentColor"/></g></g>';
+  '<g transform="translate('+pt(end)+') rotate('+angle+')"><path d="M37 0L-16 -27L-8 0L-16 27Z" fill="currentColor"/>'+
+  '<path d="M26 0L-9 -19L-5 -7Z" stroke="none" fill="white" fill-opacity=".52"/></g></g>';
 }
 function pipeArt(pipe,i){
  const path=pipe.cells,d=curve(path.map(pt),.22),back=path.slice().reverse();
  const collar=points=>{
   const {end,dx,dy}=vector(points),angle=Math.atan2(dy,dx)*180/Math.PI;
   return '<g transform="translate('+pt(end)+') rotate('+angle+')">'+
-   '<rect x="-9" y="-49" width="38" height="98" rx="10" fill="url(#clockGold)" stroke="#b3610f" stroke-width="5"/>'+
-   '<ellipse cx="27" rx="11" ry="43" fill="#82521c" stroke="#ffe27a" stroke-width="6"/></g>';
+   '<rect x="-8" y="-42" width="29" height="84" rx="9" fill="#387aaa" stroke="#93eaff" stroke-width="6"/>'+
+   '<ellipse cx="23" rx="11" ry="38" fill="#08203c" stroke="#bbfaff" stroke-width="6"/></g>';
  };
  const bend=path.find((c,j)=>j>0&&j<path.length-1&&c-path[j-1]!==path[j+1]-c);
  return '<g id="tube'+i+'"><g fill="none" stroke-linejoin="round">'+
-  '<path d="'+d+'" stroke="#0f83bf" stroke-width="85"/><path d="'+d+'" stroke="#25c8fb" stroke-width="69"/>'+
-  '<path d="'+d+'" transform="translate(-9 -10)" stroke="#9cf4ff" stroke-width="20"/></g>'+
+  '<path d="'+d+'" stroke="#77d9fc" stroke-width="73"/><path d="'+d+'" stroke="#2b658f" stroke-width="60"/>'+
+  '<path d="'+d+'" stroke="#102b4c" stroke-width="33"/></g>'+
   collar(path)+collar(back)+'<g transform="translate('+pt(bend)+')">'+
-  '<rect x="-53" y="-53" width="106" height="106" rx="22" fill="#ab430a" stroke="#ffba25" stroke-width="10"/>'+
-  '<text id="count'+i+'" text-anchor="middle" y="31" style="fill:white;font:800 88px Outfit,sans-serif">'+shown.pipes[i]+'</text></g></g>';
+  '<circle r="46" fill="#aff7ff" stroke="#70cbf4" stroke-width="6"/>'+
+  '<text id="count'+i+'" text-anchor="middle" y="29" style="fill:#081c36;font:780 81px Outfit,sans-serif">'+shown.pipes[i]+'</text></g></g>';
 }
 function deckArt(l,k){
  const w=l.w*100-4,h=l.h*100-4;
  return '<g id="deck'+k+'" transform="translate('+(l.x*100+2)+' '+(l.y*100+2)+')">'+
-  '<rect width="'+w+'" height="'+h+'" rx="31" fill="#d2daf3" stroke="#8193bf" stroke-width="8"/>'+
-  '<rect x="22" y="22" width="'+(w-44)+'" height="'+(h-44)+'" rx="22" fill="#bcc7e5" stroke="#f6fbff" stroke-width="6"/></g>';
+  '<rect width="'+w+'" height="'+h+'" rx="31" fill="url(#shelf)" stroke="#a9a9fc" stroke-width="7"/>'+
+  '<rect x="11" y="11" width="'+(w-22)+'" height="'+(h-22)+'" rx="24" fill="none" stroke="#c3c4ff" stroke-opacity=".33" stroke-width="5"/></g>';
 }
 function pop(el){
  if(!reduced.matches)el.animate?.([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});
@@ -233,9 +235,9 @@ function travel(id,move,extra=0){
 function cue(id,move,preview=false){
  const tip=pt(maze.paths[id].at(-1)),obstacle=move.obstacle;
  const line=travel(id,move);
- $('cue').innerHTML='<path d="'+curve(line,0)+'" fill="none" stroke="#068edf" stroke-width="11" opacity=".68"'+(preview?'':' stroke-dasharray="19 14"')+'/>'+
-  (obstacle?'<g transform="translate('+pt(obstacle.cell)+')"><circle r="35" fill="#fff" stroke="#f43c3a" stroke-width="6"/><path d="M-14 -14 14 14M-14 14 14 -14" stroke="#d91124" stroke-width="10" stroke-linecap="round"/></g>':
-   '<circle cx="'+tip[0]+'" cy="'+tip[1]+'" r="41" stroke="#087ec6" stroke-width="7" fill="#9decff47"/>');
+ $('cue').innerHTML='<path d="'+curve(line,.3)+'" fill="none" stroke="white" stroke-width="7"'+(preview?'':' stroke-dasharray="11 13"')+'/>'+
+  (obstacle?'<g transform="translate('+pt(obstacle.cell)+')"><circle r="33" fill="#821636" stroke="#fff" stroke-width="5"/><path d="M-12 -12 12 12M-12 12 12 -12" stroke="white" stroke-width="8" stroke-linecap="round"/></g>':
+   '<circle cx="'+tip[0]+'" cy="'+tip[1]+'" r="44" stroke="white" stroke-width="6" fill="none"/>');
 }
 function moveArrow(id,move){
  const group=$('stream'+id),obstacle=move.obstacle;
@@ -250,12 +252,12 @@ function moveArrow(id,move){
  const full=original+curve(line).slice(('M'+line[0]).length);
  body.setAttribute('d',full);
  const total=body.getTotalLength(),distance=Math.max(1,total-length);
- const rainbow=streak>=3&&!obstacle;
+ const colour=palette[id%palette.length],combo=streak>=3;
  for(const item of [body,shine]){
   item.setAttribute('d',full);
   item.setAttribute('stroke-dasharray',length+' '+(total+100));
  }
- group.style.color=obstacle?'#e11b2c':rainbow?'#7b48eb':'#009ce5';
+ group.style.color=obstacle?'#ff4667':colour;
  const start=performance.now(),duration=obstacle?330:Math.min(700,160+distance*.15);
  function restore(){
   group.finishMotion=null;
@@ -275,14 +277,13 @@ function moveArrow(id,move){
   const t=Math.max(0,Math.min(1,(now-start)/duration));
   const shift=distance*(obstacle?Math.sin(t*Math.PI):.55*t+.45*t*t);
   for(const item of [body,shine])item.setAttribute('stroke-dashoffset',-shift);
-  if(rainbow)group.style.color='hsl('+Math.floor(t*460+streak*55)+',90%,46%)';
   if(body.getPointAtLength){
    const p=body.getPointAtLength(length+shift),a=body.getPointAtLength(length+shift-2);
    head.setAttribute('transform','translate('+[p.x,p.y]+') rotate('+Math.atan2(p.y-a.y,p.x-a.x)*180/Math.PI+')');
    if(!obstacle&&now-lastSpark>28){
     lastSpark=now;
     const tail=body.getPointAtLength(shift);
-    spark(tail.x,tail.y,group.style.color);
+    spark(tail.x,tail.y,combo?palette[Math.floor(t*palette.length)%palette.length]:colour);
    }
   }else head.setAttribute('transform','translate('+[shift,0]+') '+origin);
   if(t<1)requestAnimationFrame(frame);else restore();
@@ -447,7 +448,8 @@ function show(kind){
  const help=kind==='help',failed=lost(),settings=kind==='pause';
  $('heading').textContent=help?'How to play':settings?'Paused':kind==='strikes'?'Three strikes':kind==='timeout'?'Time’s up':'Restart level '+game.level+'?';
  $('detail').hidden=help||settings;
- $('detail').textContent=failed?'Try level '+game.level+' again with a full clock and three hearts.':'This resets the maze, time and hearts.';
+ $('detail').textContent=failed?'Try level '+game.level+' again with a full clock and no strikes.':'This resets the maze, time and strikes.';
+ if(settings)$('otherMode').textContent=data.mode==='rush'?'Switch to Standard':'Switch to Sprint';
  $('rules').hidden=!help;
  $('settings').hidden=!settings;
  $('accept').textContent=help?'Got it':settings?'Resume':'Restart level';
@@ -468,6 +470,8 @@ $('next').onclick=()=>{if(won())load(data.mode,game.level+1);};
 $('help').onclick=()=>{pause();if(!modal.open)show('help');};
 $('pause').onclick=()=>{pause();if(!modal.open)show('pause');};
 $('restart').onclick=()=>{pause();if(!lost())show('restart');};
+$('retry').onclick=$('restart').onclick;
+$('otherMode').onclick=()=>$(data.mode==='rush'?'drift':'rush').onclick();
 $('hint').onclick=()=>{
  if(!canPlay())return;
  const id=hint(maze,game.gone);
