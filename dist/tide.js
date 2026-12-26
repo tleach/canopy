@@ -188,6 +188,7 @@ function commit(before) {
   const pop = paths.findIndex((path,id)=>paired(game,path) && !paired(game,before[id]));
   save();
   render(pop);
+  globalThis.canopySound?.play(solved(game,paths)?'win':pop>=0?'pair':'move');
   if (solved(game,paths)) winTimer = setTimeout(winScreen,500);
 }
 
@@ -214,6 +215,7 @@ function travel(cell) {
   gesture.moved = true;
   const next = step(game,paths,held,cell);
   if (!next) return;
+  if(next.path.length>held.path.length&&!paired(game,next.path))globalThis.canopySound?.play('tick',(next.path.length-2)%5);
   held = next;
   paths = assign(paths,held);
   gesture.changed = true;

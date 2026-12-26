@@ -45,7 +45,7 @@ function clock(){
  const now=performance.now(),before=Math.ceil(game.left/1000);
  game.left=Math.max(0,game.left-(now-stamp));stamp=now;
  if(Math.ceil(game.left/1000)!==before){stats();save();}
- if(!game.left){clearInterval(ticking);ticking=0;finish();}
+ if(!game.left){clearInterval(ticking);ticking=0;globalThis.canopySound?.play('win');finish();}
 }
 function pause(){
  if(ticking){clock();clearInterval(ticking);ticking=0;save();}
@@ -113,12 +113,16 @@ function collect(){
  game.moons+=Number(result.caught);
  data.best[data.mode]=Math.max(game.score,data.best[data.mode]);
  save();paint(result);
+ globalThis.canopySound?.play(over()?'win':result.loop?'bonus':result.caught?'pair':'move');
  message((result.loop?'Colour sweep!  ':'')+'+'+result.points+(result.caught?(game.moons%5?' · Moon caught':' · Five moons!'):''));
  if(over())finish();
 }
 function add(index){
  const next=extend(game.board.cells,path,index);
- if(next!==path){path=next;trace();}
+ if(next!==path){
+  if(next.length>path.length)globalThis.canopySound?.play('tick',next.length-1);
+  path=next;trace();
+ }
 }
 function tap(i){
  if(over()||pointer||modal.open)return;
@@ -128,6 +132,7 @@ function tap(i){
   return;
  }
  const next=extend(game.board.cells,path,i);
+ if(next.length>path.length)globalThis.canopySound?.play('tick',next.length-1);
  path=next===path?[i]:next;
  trace();
 }

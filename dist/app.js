@@ -1,7 +1,7 @@
 import {deal,apply,legal,finish,hints,won} from './engine.js';
 import {checkOffline,checkForUpdate} from './offline.js';
 
-const build=20;
+const build=21;
 const $ = id=>document.getElementById(id);
 const table=$('board'), panel=$('modal'), sheet=$('sheet'), main=document.querySelector('main');
 const symbols={
@@ -91,12 +91,12 @@ if(nativeSwitch){
  $('nativeUndo').insertAdjacentHTML('afterbegin',icon('undo'));
  bindSwitch($('nativeUndo'),undo);
 }
-let audio;
+const soundAllowed=()=>globalThis.canopySound?.enabled()!==false;
 function chime(type){
  if(!prefs.sound)return;
  try{
-  audio ||= new (window.AudioContext||window.webkitAudioContext)();
-  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  const audio=globalThis.canopySound?.context();
+  if(!audio)return;
   const notes={move:[360],draw:[248],undo:[305,225],home:[530,796],hint:[622],win:[392,494,587,784,988],deal:[294,370,440]}[type];
   notes.forEach((f,i)=>{
    const tone=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*(type==='win'?.13:.052),end=t+(notes.length===1?.105:.29);
@@ -168,9 +168,11 @@ function updateButtons(){
  $('new').disabled=automatic;
  $('settings').disabled=automatic;
  $('finish').hidden=automatic||!plan?.length;
- $('sound').innerHTML=icon(prefs.sound?'sound':'mute');
- $('sound').setAttribute('aria-pressed',prefs.sound);
- $('sound').title=prefs.sound?'Mute sound':'Enable sound';
+ const audible=soundAllowed()&&prefs.sound;
+ $('sound').innerHTML=icon(audible?'sound':'mute');
+ $('sound').setAttribute('aria-pressed',audible);
+ $('sound').title=!soundAllowed()?'Muted in Canopy settings':audible?'Mute sound':'Enable sound';
+ $('sound').setAttribute('aria-label',soundAllowed()?'Card sounds':'Card sounds muted in Canopy settings');
  document.body.classList.toggle('plain',prefs.plain);
 }
 function paint(anim=false,fresh=false){
@@ -382,7 +384,18 @@ table.addEventListener('click',ev=>{
 });
 table.addEventListener('contextmenu',ev=>ev.preventDefault());
 $('undo').onclick=undo;$('hint').onclick=hint;
-$('sound').onclick=()=>{prefs.sound=!prefs.sound;updateButtons();save();if(prefs.sound)chime('hint')};
+function soundSetting(){
+ const checkbox=$('soundcheck');
+ if(!checkbox)return;
+ checkbox.checked=soundAllowed()&&prefs.sound;
+ checkbox.disabled=!soundAllowed();
+ $('soundLabel').textContent=soundAllowed()?'Sound effects':'Muted in Canopy settings';
+}
+globalThis.canopySound?.onChange(()=>{updateButtons();soundSetting();});
+$('sound').onclick=()=>{
+ if(!soundAllowed())return status('Turn on game sounds in Canopy settings.');
+ prefs.sound=!prefs.sound;updateButtons();save();if(prefs.sound)chime('hint');
+};
 document.addEventListener('keydown',e=>{
  if(panel.open||automatic||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
  const k=e.key.toLowerCase();
@@ -422,7 +435,7 @@ function openSheet(type){
  $('close').hidden=type==='win';
  if(type==='settings'){
   const testTag=nativeSwitch?'label':'button';
-  sheet.innerHTML='<h2 id="modalName">Settings</h2>'+toggle('left','Deck on the right')+toggle('plain','Plain background')+toggle('soundcheck','Sound effects')+toggle('haptics','Card haptics')+
+  sheet.innerHTML='<h2 id="modalName">Settings</h2>'+toggle('left','Deck on the right')+toggle('plain','Plain background')+toggle('soundcheck','<span id="soundLabel">Sound effects</span>')+toggle('haptics','Card haptics')+
    '<'+testTag+' id="testPulse">Test haptics</'+testTag+'><p class="muted" id="pulseNote" role="status" hidden></p>'+
    link('help','How to play','help')+link('stats','Statistics','stats')+
    '<button class="row link" id="install"><span>Install &amp; play offline</span>'+icon('info')+'</button>'+
@@ -431,7 +444,7 @@ function openSheet(type){
   $('ready').textContent=offline;
   $('update').onclick=refreshGame;
   setupHaptics();
-  $('soundcheck').checked=prefs.sound;
+  soundSetting();
   for(const id of ['left','plain','soundcheck','haptics'])$(id).onchange=e=>{
    prefs[id==='soundcheck'?'sound':id]=e.target.checked;
    if(id==='haptics'){

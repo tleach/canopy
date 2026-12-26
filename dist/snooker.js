@@ -47,7 +47,7 @@ const cpu=()=>!!rival&&!frame.over&&frame.player===1;
 const busy=()=>frame.rolling||striking||cpu();
 const finished=()=>frame.over||(drill!==null&&!!frame.lastShot);
 const direction=()=>[Math.sin(aim),-Math.cos(aim)];
-let sound=old?.sound===true,audio;
+let sound=old?.sound!==false;
 function restore(saved){
  frame=saved.frame;
  rival=frame.players===2?opponents.find(o=>o.id===saved.rival)||null:null;
@@ -87,17 +87,22 @@ function notice(text,timeout=2100){
  if(text&&timeout)noticeTimer=setTimeout(()=>notice(''),timeout);
 }
 
-// Synthesise short impacts only after the player opts in. Throttle a packed break.
-function enableAudio(){
- if(!sound)return;
- try{
-  audio??=new (window.AudioContext||window.webkitAudioContext)();
-  if(audio.state==='suspended')audio.resume().catch(()=>{});
- }catch{sound=false;}
+// Keep the table's four distinct impacts. Throttle a packed break.
+const soundAllowed=()=>globalThis.canopySound?.enabled()!==false;
+function soundButton(){
+ const button=$('sound');
+ button.setAttribute('aria-pressed',String(soundAllowed()&&sound));
+ button.setAttribute('aria-label',soundAllowed()?'Table sounds':'Table sounds muted in Canopy settings');
+ button.title=!soundAllowed()?'Muted in Canopy settings':sound?'Mute table sounds':'Enable table sounds';
 }
-const lastSound={};
+globalThis.canopySound?.onChange(soundButton);
+let impactContext,lastSound;
 function impact(kind,speed){
- if(!sound||!audio||audio.state!=='running')return;
+ if(!sound)return;
+ const audio=globalThis.canopySound?.context();
+ if(!audio)return;
+ // A fresh AudioContext has its own clock starting at zero.
+ if(impactContext!==audio){impactContext=audio;lastSound={};}
  const t=audio.currentTime;
  if(t-lastSound[kind]<.021)return;
  lastSound[kind]=t;
@@ -113,8 +118,9 @@ function impact(kind,speed){
  }
 }
 $('sound').onclick=()=>{
- sound=!sound;enableAudio();impact('ball',1);
- $('sound').setAttribute('aria-pressed',String(sound));save();
+ if(!soundAllowed())return notice('Sound off in Canopy settings');
+ sound=!sound;impact('ball',1);
+ soundButton();save();
 };
 
 function options(pull=drag?drag.value:0){
@@ -176,7 +182,7 @@ function updateButtons(){
  $('ball').style.background=colourStyle[frame.target];
  $('ball').hidden=frame.over||training;
  showPower();showSpin();
- $('sound').setAttribute('aria-pressed',String(sound));
+ soundButton();
  $('adjust').value=0;previousFine=0;
  $('result').hidden=!finished();
  $('place').disabled=busy()||!frame.inHand||finished()||!!drag;
@@ -410,7 +416,7 @@ function strike(amount){
  if(!amount||busy()||drag||modal.open||document.hidden)return;
  if(finished()){result();return;}
  notice('');orbit=placing=false;gesture=null;touches.clear();
- enableAudio();backswing=amount;
+ backswing=amount;
  striking=true;started=performance.now();save();updateButtons();schedule();
 }
 $('result').onclick=result;

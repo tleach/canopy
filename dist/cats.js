@@ -106,10 +106,12 @@ function render(note='',clue=-1,wrong=-1){
  $('note').textContent=message+(stored?'':' Progress may not be saved.');
 }
 function commit(cells,note){
+ const found=cells.some((value,i)=>value===1&&quilt.cells[i]!==1);
  quilt.history.push(quilt.cells);
  if(quilt.history.length>80)quilt.history.shift();
  quilt.cells=cells;
  save();render(note);
+ globalThis.canopySound?.play(done?'win':found?'pair':'tick');
 }
 function mark(i){
  if(done||quilt.cells[i]===1)return;
@@ -120,6 +122,7 @@ function mark(i){
 function cat(i){
  if(done)return;
  if(quilt.cells[i]!==1&&!puzzle.solution.includes(i)){
+  globalThis.canopySound?.play('error');
   render('',-1,i);
   return;
  }

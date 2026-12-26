@@ -106,7 +106,7 @@ function animate(tile,frames,duration){
 }
 
 async function commit(result){
-  if(!result){info('Try a different direction.');return;}
+  if(!result){globalThis.canopySound?.play('error');info('Try a different direction.');return;}
   const old=peak(game);
   history.push(game);
   if(history.length>20)history.shift();
@@ -129,6 +129,7 @@ async function commit(result){
   }));
   sliding=false;
   const reached=peak(game)>old && peak(game)>=16;
+  globalThis.canopySound?.play(old<2048&&peak(game)>=2048?'win':reached?'bonus':result.merged.length?'pair':'tick');
   const camp=campNames[camps.indexOf(peak(game))] || 'Peak';
   paint(reached && canSlide(game)?camp+' · '+peak(game)+' reached! Lift ready.':'');
   if(result.spawn>=0){

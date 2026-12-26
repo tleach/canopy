@@ -10,7 +10,7 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const additions = {
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
-  orchard:['orchard-fruit.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
+  orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const shell = [
@@ -651,4 +651,21 @@ test('v19 offline Slipstream upgrades the lock controls and engine together',asy
   assert.match(await (await sw.get('slip')).text(),/id="locks"/);
   assert.match(await (await sw.get('slip-engine.js')).text(),/board\.locks/);
   assert.match(await (await sw.get('slip.js')).text(),/lockArt/);
+});
+
+test('v20 upgrades selected games, the Orchard trail and shared audio together for offline use',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'20';
+  const library=await sw.caches.open(previous);
+  await library.put(sw.url('entry.js'),new Response('silent'));
+  for(const id of ['orchard','cats']){
+    const old=await sw.caches.open(previous+':'+id);
+    await old.put(sw.url(id+'.js'),new Response('v20'));
+  }
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['cats','orchard']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['library.js','entry.js','cats.js','orchard.html','orchard-engine.js','orchard.js',
+    'orchard-trail.js','orchard-art.css','orchard-art.js','orchard.css','orchard-fruit.js']);
+  assert.match(await (await sw.get('entry.js')).text(),/canopySound/);
+  assert.match(await (await sw.get('orchard')).text(),/id="map"/);
 });

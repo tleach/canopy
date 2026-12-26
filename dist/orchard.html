@@ -9,16 +9,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Canopy">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Swap fruit, fill harvest orders and earn sunlight in this offline match-three game.">
+  <meta name="description" content="Link fruit powers and earn stars across 100 levels, endless orchards and a daily offline challenge.">
   <title>Orchard Rush · Canopy</title>
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./orchard.css">
-  <script type="module" src="./orchard.js"></script>
+  <link rel="stylesheet" href="./orchard-art.css">
 </head>
 <body data-game="orchard">
   <script type="module" src="./entry.js"></script>
+  <script type="module" src="./orchard.js"></script>
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
     <defs id="symbols"></defs>
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
@@ -33,21 +34,25 @@
         <button id="help" class="circle" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
       </div>
     </header>
+    <div class="routes">
+      <button id="map" class="route" aria-label="Orchard map" title="Orchard map"></button>
     <div id="modes" role="group" aria-label="Game mode">
       <button id="harvest">Harvest</button><button id="relaxed">Relaxed</button>
     </div>
-    <section class="summary" aria-label="Round progress">
+      <button id="daily" class="route" aria-label="Daily challenge" title="Daily challenge"></button>
+    </div>
+    <button type="button" id="objectives" class="summary" aria-label="Round goals">
       <div class="stats">
-        <div><span>Level</span><strong id="level"></strong></div>
-        <div><span>Score</span><strong id="score"></strong></div>
+        <div><span id="stageLabel">Level</span><strong id="level"></strong></div>
+        <div><span>Score <b id="skill"></b></span><strong id="score"></strong><i class="meter"><i id="progress"></i></i></div>
         <div><span id="movesLabel">Moves left</span><strong id="moves"></strong></div>
       </div>
       <div id="order">
-        <strong>Collect</strong>
+        <strong id="objective">Collect</strong>
         <div id="goals"></div>
         <div id="sunlight" role="img"></div>
       </div>
-    </section>
+    </button>
     <section id="tray" aria-label="Orchard">
       <div id="board" role="group" aria-label="Fruit to swap"></div>
       <div id="flare" aria-hidden="true"></div>

@@ -117,6 +117,7 @@ function render(){
 function place(from,to){
  const next=move(pos,from,to,game.slots);
  if(!next||complete)return;
+ const fewer=crossings(game.edges,next)<crossings(game.edges,pos);
  history.push(pos);
  if(history.length>100)history.shift();
  moves++;
@@ -130,6 +131,7 @@ function place(from,to){
    pin?.animate?.([{opacity:.55},{opacity:1}],{duration:165});
   }
  }
+ globalThis.canopySound?.play(complete?'win':fewer?'pair':'move');
  if(complete)$('next').focus({preventScroll:true});
 }
 function tap(s){

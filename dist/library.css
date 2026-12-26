@@ -140,6 +140,13 @@ dialog h2{margin-bottom:26px;font-size:28px}
 dialog h3{font-size:18px}
 dialog h3 .i{margin-right:3px;vertical-align:-3px;color:var(--accent)}
 dialog p{font-size:15px}
+#gameSound{display:flex;align-items:center;width:100%;min-height:44px;gap:8px;font-size:18px;font-weight:630}
+#gameSound .i{color:var(--accent)}
+#gameSound span{margin-left:auto;border-radius:20px;width:48px;height:28px;padding:3px;background:#656f83}
+#gameSound span:before{content:'';display:block;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 3px #0005;transition:transform .16s}
+#gameSound[aria-checked=true] span{background:var(--accent)}
+#gameSound[aria-checked=true] span:before{transform:translateX(20px);background:#10362a}
+#soundNote{margin-top:3px;border-bottom:1px solid var(--ring);padding-bottom:16px}
 .version{justify-content:space-between;border-top:1px solid var(--ring);padding-top:18px}
 dialog .action{font-size:16px;min-height:44px;padding:0 16px}
 dialog .remove,dialog .secondary{margin-top:10px;width:100%}

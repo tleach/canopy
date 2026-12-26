@@ -87,6 +87,7 @@ function motion(el,frames,duration,delay=0){
   if(!reduced.matches && el.animate)el.animate(frames,{duration,delay,easing:'ease-out'});
 }
 function warn(text){
+  globalThis.canopySound?.play('error');
   notify(text);
   motion($('draft'),[{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],240);
 }
@@ -195,6 +196,7 @@ function reveal(){
   game.reveal=options.length?options[Math.floor(Math.random()*options.length)]:0;
   save();
   paint();
+  globalThis.canopySound?.play('pair');
   notify(clueText(game));
 }
 function enter(){
@@ -204,6 +206,7 @@ function enter(){
   if(game.words.includes(word))return warn('You tried that word already');
   game.words.push(word);
   game.draft='';
+  globalThis.canopySound?.play(won(game)?'win':done(game)?'error':'pair');
   if(done(game)){
     const stats=data.stats;
     stats.played++;
@@ -224,9 +227,13 @@ function type(key){
   if(done(game))return;
   $('feedback').hidden=true;
   if(key==='Enter')return enter();
-  if(key==='Backspace')game.draft=game.draft.slice(0,-1);
+  if(key==='Backspace'){
+    if(!game.draft)return;
+    game.draft=game.draft.slice(0,-1);
+  }
   else if(/^[A-Z]$/.test(key) && game.draft.length<5)game.draft+=key;
   else return;
+  globalThis.canopySound?.play('tick',game.draft.length);
   drawDraft(key!=='Backspace');
   $('spoken').textContent=game.draft.split('').join(' ')||'Empty';
   save();

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import * as engine from '../dist/orchard-engine.js';
+import * as trail from '../dist/orchard-trail.js';
+import * as drawings from '../dist/orchard-art.js';
 import {fruitArt} from '../dist/orchard-fruit.js';
 
 const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
@@ -15,7 +17,7 @@ const random=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/42949672
 // Drive the real UI, artwork and engine with fixed random draws. Animations
 // resolve through the microtask queue to exercise the asynchronous input lock.
 function start(storage=new Map(),reduced=false){
-  const nodes={},rng=random(5);
+  const nodes={};
   let animations=0;
   class Element {
     children=[];style={};events={};classes=new Set();
@@ -46,15 +48,13 @@ function start(storage=new Map(),reduced=false){
   document.getElementById=id=>nodes[id];
   document.createElement=()=>new Element();
   vm.runInNewContext(source,{
-    ...engine,fruitArt,document,window:{},matchMedia:()=>({matches:reduced}),
-    createBoard:()=>engine.createBoard(rng),reshuffle:b=>engine.reshuffle(b,rng),
-    play:(b,a,c)=>engine.play(b,a,c,rng),
+    ...engine,...trail,...drawings,fruitArt,document,window:{},matchMedia:()=>({matches:reduced}),
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))},
     setTimeout(){},clearTimeout(){}
   },{filename:'orchard.js'});
   const board=nodes.board,cells=board.children;
   const saved=()=>JSON.parse(storage.get(storageKey));
-  const game=()=>{const {games,mode}=saved();return games[mode];};
+  const game=()=>{const {games,mode,daily}=saved();return games[daily?'daily':mode];};
   function press(id){
     assert.ok(nodes[id]?.onclick&&!nodes[id].disabled,id);
     return nodes[id].onclick();
@@ -72,8 +72,9 @@ function start(storage=new Map(),reduced=false){
 
 test('Orchard Rush · valid swipe locks the board, stores cascades before animation and survives reload',async()=>{
   const ui=start();
-  const rng=random(5),initial=engine.createBoard(rng),pair=engine.hint(initial);
-  const outcome=engine.play(initial,...pair,rng);
+  ui.press('restart');ui.press('action0');
+  const initial=ui.game(),d=trail.stageFor(initial),pair=engine.hint(initial.board,trail.context(initial,d));
+  const outcome=trail.move(initial,d,...pair);
   assert.equal(outcome.waves.length,2);
   assert.equal(ui.cells.length,49);
   assert.equal(ui.nodes.symbols.innerHTML.match(/<symbol id="fruit/g).length,6);
@@ -174,14 +175,18 @@ test('Orchard Rush · legacy boards with only power swaps are repaired for free 
     const previous=data.games[mode],powers=b=>b.map(tile=>Math.floor(tile/6)).sort();
     assert.ok(engine.validBoard(game.board));
     assert.deepEqual(powers(game.board),powers(previous.board));
-    assert.deepEqual(game,{...previous,board:game.board});
+    assert.notEqual(game.seed,previous.seed);
+    assert.deepEqual(game,{...previous,board:game.board,seed:game.seed});
   }
   assert.deepEqual(start(ui.storage).saved(),repaired);
 });
 
 test('Orchard Rush · shuffle, sound, restart and both modes are persisted independently',async()=>{
   let ui=start();
+  assert.equal(ui.saved().sound,true);
   ui.press('sound');
+  assert.equal(ui.saved().sound,false);
+  ui=start(ui.storage);ui.press('sound');
   assert.equal(ui.saved().sound,true);
   ui.swipe(...engine.hint(ui.game().board));await settle();
   const harvest=ui.game();
@@ -249,4 +254,125 @@ test('Orchard Rush · a failed round offers a retry without losing the high scor
   assert.equal(ui.game().level,1);
   assert.equal(ui.game().left,20);
   assert.equal(ui.saved().best.harvest,400);
+});
+
+async function playHint(ui){
+  const g=ui.game();
+  ui.press('hint');
+  const pair=ui.cells.flatMap((c,i)=>c.classes.has('hint')?[i]:[]);
+  assert.equal(pair.length,2,'level '+g.level);
+  ui.swipe(...pair);
+  await settle();
+  assert.equal(ui.game().turns,g.turns+1);
+}
+
+test('Orchard Rush · ten campaign maps can be browsed, earlier levels replay without losing a later round',async()=>{
+  let ui=start();
+  ui.press('map');
+  assert.match(ui.nodes.sheet.innerHTML,/Apple Green/);
+  assert.equal(ui.nodes.stop1.onclick,undefined);
+  for(let j=1;j<10;j++)ui.press('nextPage');
+  assert.match(ui.nodes.sheet.innerHTML,/Golden Ridge/);
+  assert.match(ui.nodes.sheet.innerHTML,/Level 100 · Market Day · Locked/);
+  ui.press('action1');
+  for(let i=0;i<30&&!ui.nodes.modal.open;i++)await playHint(ui);
+  assert.match(ui.nodes.sheet.innerHTML,/Harvest complete/);
+  const record=ui.saved().records.harvest[1];
+  assert.equal(record.stars,trail.rating(ui.game(),trail.design(1)));
+  assert.equal(record.score,ui.game().score);
+  assert.equal(ui.saved().unlocked.harvest,2);
+  ui.press('action0');await playHint(ui);
+  const later=ui.game();
+  ui.press('map');ui.press('stop0');ui.press('action0');
+  assert.equal(ui.game().level,1);
+  assert.equal(ui.game().turns,0);
+  await playHint(ui);
+  ui=start(ui.storage);
+  ui.press('map');ui.press('action0');
+  assert.deepEqual(ui.game(),later);
+  assert.deepEqual(ui.saved().records.harvest[1],record);
+  ui.press('objectives');
+  assert.match(ui.nodes.sheet.innerHTML,/Make a line of four/);
+  ui.press('action0');
+  assert.ok(!ui.nodes.modal.open);
+});
+
+test('Orchard Rush · same daily challenge and refills across reload, restart and separate offline saves',async()=>{
+  let ui=start();
+  await playHint(ui);const org=ui.game();
+  ui.press('daily');ui.press('action0');
+  const first=ui.game();
+  assert.equal(first.day,trail.today());
+  await playHint(ui);const second=ui.game();
+  ui=start(ui.storage);
+  assert.deepEqual(ui.game(),second);
+  ui.press('restart');ui.press('action0');
+  assert.deepEqual(ui.game(),first);
+  await playHint(ui);
+  assert.deepEqual(ui.game(),second);
+  ui.press('harvest');
+  assert.deepEqual(ui.game(),org);
+  const offline=start();
+  offline.press('daily');offline.press('action0');
+  await playHint(offline);
+  assert.deepEqual(offline.game(),second);
+});
+
+test('Orchard Rush · saved v20 round keeps its rules, score, board and mute setting until restart',()=>{
+  const board=engine.createBoard(random(4),{legacy:true});
+  const legacy={board,score:40,turns:1,left:21,sun:0,counts:[0,1,0,0,3,0],shuffled:false,level:25};
+  const ui=start(new Map([[storageKey,JSON.stringify({games:{harvest:legacy},mode:'harvest',sound:false,best:{harvest:4000}})]]));
+  for(const [key,value] of Object.entries(legacy))assert.deepEqual(ui.game()[key],value);
+  assert.equal(ui.nodes.sound['aria-pressed'],'false');
+  assert.equal(ui.saved().unlocked.harvest,25);
+  assert.ok(ui.game().legacy);
+  ui.press('restart');ui.press('action0');
+  assert.equal(ui.nodes.stageLabel.textContent,'Market');
+  assert.equal(ui.game().left,10);
+  assert.equal(ui.saved().best.harvest,4000);
+});
+
+test('Orchard Rush · Market Day always advances, even on a low score',async()=>{
+  const g=trail.fresh(5);
+  g.left=1;g.turns=9;
+  const ui=start(new Map([[storageKey,JSON.stringify({games:{harvest:g}})]]));
+  const w=engine.options(g.board,trail.context(g,trail.stageFor(g))).sort((a,b)=>a.score-b.score)[0];
+  ui.swipe(w.from,w.to);await settle();
+  assert.match(ui.nodes.sheet.innerHTML,/Market Day complete/);
+  assert.ok(ui.game().score<trail.design(5).target);
+  assert.equal(ui.saved().unlocked.harvest,6);
+  ui.press('action0');
+  assert.equal(ui.game().level,6);
+  assert.match(ui.nodes.goals.innerHTML,/sunlit plots/);
+});
+
+test('Orchard Rush · touching vines and gaps does not use moves or persist a different board',async()=>{
+  const g=trail.fresh(37),ui=start(new Map([[storageKey,JSON.stringify({games:{harvest:g}})]]));
+  const vine=+Object.keys(g.terrain)[0],hole=g.board.indexOf(-1);
+  assert.ok(vine>=0&&hole>=0);
+  for(const i of [vine,hole]){
+    assert.equal(ui.cells[i]['aria-disabled'],'true');
+    ui.swipe(i,i%7===0?i+1:i-1);await settle();
+    assert.deepEqual(ui.game(),g);
+  }
+});
+
+test('Orchard Rush · all ten Market Day combinations animate and release the board',async()=>{
+  const seen=new Set();
+  for(let level=5;level<=50;level+=5){
+    const g=trail.fresh(level),ui=start(new Map([[storageKey,JSON.stringify({games:{harvest:g}})]]));
+    const pair=g.board.flatMap((c,j)=>c>=6?[j]:[]);
+    assert.equal(pair.length,2);
+    const result=trail.move(g,trail.stageFor(g),...pair);
+    const name=result.waves[0].combo;
+    assert.ok(name);
+    seen.add(name);
+    ui.swipe(...pair);await settle();
+    assert.ok(ui.nodes.note.textContent.includes(name));
+    assert.equal(ui.nodes.flare.children.length,0);
+    assert.ok(ui.animations()>12);
+    assert.equal(ui.board['aria-busy'],'false');
+    assert.deepEqual(ui.game(),g);
+  }
+  assert.equal(seen.size,10);
 });

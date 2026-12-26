@@ -116,6 +116,8 @@ function setValue(n,hint=false){
   if(n)for(const j of peers[i])game.notes[j]&=~bit(n);
   if(won())game.pencil=false;
   redraw(hint?'Revealed '+n+' in the selected square.':'');
+  const conflict=n&&peers[i].some(j=>game.values[j]===n);
+  globalThis.canopySound?.play(won()?'win':conflict?'error':!n?'tick':'move');
   if(won())celebrate();
 }
 function enter(n){
@@ -126,6 +128,7 @@ function enter(n){
     if(game.values[i]){redraw('Clear this square before adding notes.');return;}
     remember();
     game.notes[i]^=bit(n);
+    globalThis.canopySound?.play('tick',2);
     redraw();
   }else setValue(n);
 }

@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=20;
+const build=21;
 const games = [
   {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
   {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},
@@ -14,11 +14,12 @@ const games = [
   {id:'tide', name:'Tideways', category:'Logic', type:'Path puzzle', tags:'matching pearls ocean 8x8 9x9 10x10 11x11 12x12', copy:'Link sea creatures across 112 levels or play endless grids up to 12×12.'},
   {id:'snooker', name:'Snooker', category:'Sports', type:'3D', tags:'cue billiards pool balls solo two players drills spin rivals computer opponents', copy:'Play four rivals, from rookie to master.'},
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
-  {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades apples oranges lemons pears grapes blueberries', copy:'Match fruit, fill harvest orders and earn sunlight.'}
+  {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
 const slides = ['cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
+ speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-2.8 6.2-6.2 2.8 2.8-6.2z"/>',
  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/>',
  search:'<circle cx="10.6" cy="10.6" r="7.5"/><path d="m16 16 5 5"/>',
@@ -208,8 +209,28 @@ document.addEventListener('click',e=>{
 });
 $('close').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close();};
+function setupSound(){
+ const toggle=$('gameSound');
+ if(!toggle)return;
+ const note=$('soundNote');
+ let enabled=true;
+ try{enabled=localStorage.getItem('canopy.sound')!=='off';}catch{}
+ function paint(){
+  toggle.setAttribute('aria-checked',String(enabled));
+  note.textContent=enabled?'Solitaire, Snooker and Orchard Rush also have their own sound controls.':'All games are muted on this device.';
+ }
+ paint();
+ toggle.onclick=()=>{
+  try{localStorage.setItem('canopy.sound',enabled?'off':'on');}
+  catch{note.textContent='Allow site storage to save sound settings.';return;}
+  enabled=!enabled;
+  paint();
+ };
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key==='canopy.sound')setupSound();});
 $('settings').onclick=()=>{
- modal('<h2 id="dialogName">Settings</h2><h3>'+icon('share')+' Add Canopy to your iPhone</h3><p>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Open Canopy from that icon while online.</p><h3>'+icon('download')+' Offline play</h3><p>Tap the download icon on a game to save it. Check the Offline tab before you disconnect. To remove a download, tap its checkmark.</p><p>Progress and downloads stay on this device. Safari and the Home Screen app can have separate saves. Clearing site data or running low on storage can remove them.</p><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a><h3>Automatic updates</h3><p>Canopy checks when you open the library or reconnect. Updates include your saved games and take effect in the library without interrupting play.</p><div class="version"><span>Canopy v'+build+'</span><button class="action" id="update">Check for updates</button></div><p id="result" role="status" hidden></p>');
+ modal('<h2 id="dialogName">Settings</h2><button role="switch" id="gameSound" aria-describedby="soundNote">'+icon('speaker')+' Game sounds<span aria-hidden="true"></span></button><p id="soundNote" role="status"></p><h3>'+icon('share')+' Add Canopy to your iPhone</h3><p>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Open Canopy from that icon while online.</p><h3>'+icon('download')+' Offline play</h3><p>Tap the download icon on a game to save it. Check the Offline tab before you disconnect. To remove a download, tap its checkmark.</p><p>Progress and downloads stay on this device. Safari and the Home Screen app can have separate saves. Clearing site data or running low on storage can remove them.</p><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a><h3>Automatic updates</h3><p>Canopy checks when you open the library or reconnect. Updates include your saved games and take effect in the library without interrupting play.</p><div class="version"><span>Canopy v'+build+'</span><button class="action" id="update">Check for updates</button></div><p id="result" role="status" hidden></p>');
+ setupSound();
  const button=$('update'),result=$('result');
  button.onclick=async()=>{
   button.disabled=true;button.textContent='Checking…';result.hidden=true;
@@ -229,7 +250,7 @@ $('modal').addEventListener('close',applyUpdate);
 window.addEventListener('pagehide',()=>{leaving=true;});
 window.addEventListener('pageshow',e=>{
  leaving=false;
- if(e.persisted){restore();sync();automaticCheck();}
+ if(e.persisted){setupSound();restore();sync();automaticCheck();}
 });
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!leaving){sync();automaticCheck();}

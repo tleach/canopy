@@ -12,3 +12,101 @@ window.addEventListener('pageshow',event=>{if(event.persisted)update();});
 update();
 const game=document.body.dataset.game;
 if(game)try{localStorage.setItem('canopy.lastPlayed',game);}catch{}
+
+// A gesture unlocks Web Audio before a delayed action (a cat mark, a
+// falling tile or a cue strike). Cues come from the games' own decisions,
+// never from a generic click handler. Nothing is downloaded or looped.
+const soundKey='canopy.sound';
+function gameSounds(){
+ try{return localStorage.getItem(soundKey)!=='off';}catch{return true;}
+}
+let active=gameSounds(),armed=false,audio,lastStep=-Infinity;
+const listeners=new Set();
+function silence(){
+ armed=false;lastStep=-Infinity;
+ try{audio?.close()?.catch(()=>{});}catch{}
+ audio=null;
+}
+function refreshSound(){
+ const enabled=gameSounds();
+ if(enabled===active)return;
+ active=enabled;
+ if(!active)silence();
+ for(const update of listeners)update();
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key===soundKey)refreshSound();});
+window.addEventListener('pageshow',refreshSound);
+window.addEventListener('pagehide',silence);
+function context(){
+ if(!active||!armed||document.hidden)return null;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return null;
+  if(!audio||audio.state==='closed'){audio=new Audio();lastStep=-Infinity;}
+  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
+  return audio;
+ }catch{return null;}
+}
+function arm(){
+ if(document.hidden||!active)return;
+ armed=true;
+ // Skip the warm-up while a game's own speaker is muted.
+ if(document.getElementById?.('sound')?.getAttribute?.('aria-pressed')!=='false')context();
+}
+for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
+ document.addEventListener(event,arm,{capture:true,passive:true});
+}
+
+// Pentatonic steps stay consonant even when several short moves overlap.
+// Each voice sets its pitch, decay, pitch sweep and a quiet upper partial.
+const degrees=[0,2,4,7,9];
+const voices={
+ //             Hz     s   end/start  partial   volume
+ bloom:        [440, .084, .84,        2.4,      .047],
+ cats:         [392, .155, 1.18,       2,        .049],
+ flowers:      [329, .46,  1,          2,        .04],
+ glow:         [523, .17,  1.025,      3,        .043],
+ jade:         [760, .095, .96,        2.7,      .053],
+ loose:        [247, .205, .985,       3,        .062],
+ slip:         [392, .135, 1.62,       2,        .048],
+ sudoku:       [494, .068, .75,        2.6,      .044],
+ summit:       [262, .178, .99,        2,        .061],
+ tide:         [350, .152, 1.5,        2,        .05],
+ wind:         [494, .158, 1.018,      2,        .045]
+};
+function note(ctx,hz,at,length,volume,sweep){
+ const tone=ctx.createOscillator(),envelope=ctx.createGain();
+ const end=at+length;
+ tone.frequency.setValueAtTime(hz,at);
+ tone.frequency.exponentialRampToValueAtTime(hz*sweep,at+length*.6);
+ envelope.gain.setValueAtTime(.0001,at);
+ envelope.gain.exponentialRampToValueAtTime(volume,at+Math.min(.012,length*.08));
+ envelope.gain.exponentialRampToValueAtTime(.0001,end);
+ tone.connect(envelope);envelope.connect(ctx.destination);
+ tone.start(at);tone.stop(end+.005);
+}
+function play(event,step=0){
+ const ctx=context();
+ if(!ctx||!voices[game])return;
+ try{
+  const now=ctx.currentTime;
+  const [base,decay,sweep,partial,level]=voices[game];
+  const tick=event==='tick';
+  // A fast swipe may cross several cells in the same touch event.
+  if(tick&&now-lastStep<.047)return;
+  if(tick)lastStep=now;
+  const down=event==='error',win=event==='win';
+  const notes=win?[0,2,3,5]:down?[1,0]:event==='pair'?[0,3]:
+    event==='bonus'?[0,2,4]:event==='undo'?[2,0]:[Math.min(6,Math.max(0,step))];
+  const duration=win ? Math.max(.26,decay) : down ? .145 : tick ? Math.min(.09,decay) : decay;
+  const volume=level*(tick ? .58 : down ? .74 : 1);
+  notes.forEach((degree,i)=>{
+   const pitch=degrees[degree%5]+12*Math.floor(degree/5);
+   const hz=base*(down ? .68 : 1)*2**(pitch/12),at=now+i*(win ? .09 : game==='jade' ? .04 : .067);
+   const glide=down ? .75 : win ? 1 : sweep;
+   note(ctx,hz,at,duration,volume,glide);
+   note(ctx,hz*partial,at,duration*.57,volume*.25,glide);
+  });
+ }catch{ /* A missing or interrupted audio device must never affect play. */ }
+}
+globalThis.canopySound={enabled:()=>active,context,play,onChange:fn=>listeners.add(fn)};

@@ -1,0 +1,190 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import * as flowers from '../dist/flowers-engine.js';
+import * as snooker from '../dist/snooker-engine.js';
+import * as drills from '../dist/snooker-drills.js';
+import * as cpu from '../dist/snooker-cpu.js';
+
+const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
+const code=name=>read(name).replace(/^import .*?;$/gm,'');
+const key='canopy.sound';
+
+function start(game,store=new Map(),api='AudioContext'){
+ const events={},contexts=[],tones=[],nodes={};
+ const listen=(name,fn)=>(events[name]??=[]).push(fn);
+ const emit=(name,extra={})=>events[name]?.forEach(fn=>fn(extra));
+ const localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const window={addEventListener:listen};
+ class Audio {
+  constructor(){this.currentTime=0;this.state='suspended';contexts.push(this);}
+  async resume(){this.state='running';}
+  async close(){this.state='closed';}
+  createGain(){
+   return {gain:{
+    setValueAtTime:v=>assert.ok(v>=0),
+    exponentialRampToValueAtTime:v=>assert.ok(v>0&&v<=.2)
+   },connect(){}};
+  }
+  createOscillator(){
+   const o={
+    frequency:{
+     setValueAtTime:hz=>{o.hz=hz;},
+     exponentialRampToValueAtTime:hz=>{o.endHz=hz;}
+    },
+    connect(){},start(t){o.startAt=t;tones.push(o);},stop(t){o.stopAt=t;}
+   };
+   return o;
+  }
+ }
+ if(api)window[api]=Audio;
+ const document={body:{dataset:{game}},addEventListener:listen,getElementById:id=>nodes[id]};
+ const realm=vm.createContext({window,document,localStorage,navigator:{onLine:false}});
+ vm.runInContext(code('entry.js'),realm);
+ return {sound:realm.canopySound,emit,tones,contexts,nodes,store,realm};
+}
+
+test('Game audio · the library switch persists globally without touching game saves',()=>{
+ const {nodes,realm,store,sound,emit}=start('jade',new Map([['save','unchanged']]));
+ nodes.gameSound={setAttribute(k,v){this[k]=v;}};
+ nodes.soundNote={};
+ const library=read('library.js');
+ const setup=library.slice(library.indexOf('function setupSound()'),library.indexOf("$('settings').onclick="));
+ vm.runInContext('const $=id=>document.getElementById(id);'+setup+';setupSound()',realm);
+ assert.equal(nodes.gameSound['aria-checked'],'true');
+ emit('pointerdown');
+ const ctx=sound.context();
+ const observed=[];
+ sound.onChange(()=>observed.push(sound.enabled()));
+ nodes.gameSound.onclick();
+ assert.equal(nodes.gameSound['aria-checked'],'false');
+ assert.equal(store.get(key),'off');
+ emit('storage',{key});
+ assert.equal(ctx.state,'closed');
+ assert.equal(sound.context(),null);
+ assert.equal(start('glow',store).sound.enabled(),false);
+ nodes.gameSound.onclick();
+ emit('pageshow',{persisted:true});
+ assert.deepEqual(observed,[false,true]);
+ assert.equal(sound.context(),null,'returning to the tab does not play an effect');
+ assert.equal(store.get('save'),'unchanged');
+ assert.equal(store.get(key),'on');
+});
+
+test('Game audio · every shared voice makes a distinct, brief cue after a gesture',()=>{
+ const profiles=new Set();
+ for(const id of ['bloom','cats','flowers','glow','jade','loose','slip','sudoku','summit','tide','wind']){
+  assert.match(read(id+'.js'),/canopySound\?\.play/);
+  const {sound,tones,contexts,emit}=start(id);
+  sound.play('move');assert.equal(contexts.length,0);
+  emit('pointerdown');
+  assert.equal(tones.length,0,'no generic click sound');
+  sound.play('move');
+  assert.ok(tones.length>0);
+  profiles.add(tones.map(t=>[t.hz,t.endHz,t.stopAt].join('/')).join(' '));
+  for(const cue of ['pair','bonus','win','error','undo'])sound.play(cue);
+  for(const t of tones){
+   assert.ok(t.hz>0&&t.endHz>0);
+   assert.ok(t.startAt<t.stopAt&&t.stopAt<1);
+  }
+  assert.equal(contexts.length,1,'reuse one context per page');
+ }
+ assert.equal(profiles.size,11);
+});
+
+test('Game audio · interrupted iOS audio, fast swipe events and hidden pages',()=>{
+ const {sound,emit,tones,contexts,realm}=start('glow',new Map(),'webkitAudioContext');
+ emit('touchend');
+ const ctx=sound.context();
+ ctx.state='interrupted';emit('touchend');
+ assert.equal(ctx.state,'running');
+ sound.play('tick',1);const count=tones.length;
+ assert.ok(count>0);
+ for(let i=0;i<20;i++)sound.play('tick',i);
+ assert.equal(tones.length,count);
+ ctx.currentTime+=.06;
+ sound.play('tick',2);
+ assert.equal(tones.length,2*count);
+ realm.document.hidden=true;
+ sound.play('win');
+ assert.equal(tones.length,2*count);
+ emit('pagehide');
+ assert.equal(ctx.state,'closed');
+ realm.document.hidden=false;emit('pageshow',{persisted:true});emit('keydown');
+ assert.equal(contexts.length,2);
+ assert.equal(sound.context().state,'running');
+});
+
+test('Game audio · global and local mute, missing APIs and blocked storage degrade silently',()=>{
+ const muted=start('slip',new Map([[key,'off']]));
+ muted.emit('click');muted.sound.play('bonus');assert.equal(muted.contexts.length,0);
+ const local=start('snooker');
+ local.nodes.sound={getAttribute:()=> 'false'};
+ local.emit('pointerup');assert.equal(local.contexts.length,0);
+ const blocked=()=>{throw Error('storage not available');};
+ const none=start('wind',{get:blocked,set:blocked},null);
+ none.emit('pointerdown');none.sound.play('win');assert.equal(none.contexts.length,0);
+});
+
+test('Game audio · Flower Room plays one cue per flower and never on restore',()=>{
+ const {realm,sound,emit,nodes,tones,store}=start('flowers');
+ const html=read('flowers.html');
+ for(const [,id] of html.matchAll(/ id="([^"]+)"/g)){
+  nodes[id]={setAttribute(){},focus(){},querySelector:()=>({getAttribute:()=>id+'.webp'})};
+ }
+ Object.assign(realm,flowers,{performance:{now:()=>1000}});
+ const open=()=>vm.runInContext('(()=>{'+code('flowers.js')+'})()',realm);
+ open();assert.equal(tones.length,0);
+ emit('click');nodes.daisy.onclick();
+ const first=tones.length;assert.ok(first>0);
+ for(let i=0;i<3;i++)nodes.arrange.onclick();
+ assert.equal(tones.length,4*first);
+ nodes.sunflower.onclick();
+ assert.ok(tones.length>5*first);
+ const complete=tones.length;
+ assert.equal(nodes.finished.hidden,false);
+ open();assert.equal(tones.length,complete);
+ store.set(key,'off');emit('storage',{key});
+ assert.equal(sound.enabled(),false);
+ nodes.again.onclick({detail:0});nodes.poppy.onclick();
+ assert.equal(tones.length,complete);
+ assert.match(nodes.feedback.textContent,/poppy added/);
+});
+
+test('Game audio · Snooker preserves local mute separately and resumes after a master mute',()=>{
+ const saveKey='canopy.snooker.v1';
+ const {realm,emit,nodes,tones,store,contexts}=start('snooker');
+ const saved=()=>JSON.parse(store.get(saveKey)).sound;
+ store.set(saveKey,JSON.stringify({sound:false}));
+ for(const [,id] of read('snooker.html').matchAll(/ id="([^"]+)"/g)){
+  nodes[id]={
+   style:{},classList:{toggle(){}},addEventListener(){},
+   setAttribute(k,v){this[k]=String(v);},getAttribute(k){return this[k];}
+  };
+ }
+ Object.assign(realm,snooker,drills,cpu,{
+  createView:()=>({render(){}}),ResizeObserver:class {observe(){}},
+  setTimeout(){},clearTimeout(){},matchMedia:()=>({matches:false}),performance:{now:()=>0}
+ });
+ vm.runInContext('(()=>{'+code('snooker.js')+'})()',realm);
+ const button=nodes.sound;
+ const press=()=>{emit('click');button.onclick();};
+ assert.equal(button['aria-pressed'],'false');
+ assert.equal(saved(),false);
+ press();
+ assert.equal(button['aria-pressed'],'true');
+ assert.equal(saved(),true);
+ assert.equal(tones.length,2,'one impact with two partials');
+ store.set(key,'off');emit('storage',{key});
+ assert.equal(button['aria-pressed'],'false');
+ press();
+ assert.equal(saved(),true);
+ assert.match(nodes.state.textContent,/Canopy settings/);
+ assert.equal(tones.length,2);
+ store.set(key,'on');emit('storage',{key});
+ assert.equal(button['aria-pressed'],'true');
+ press();press();
+ assert.equal(contexts.length,2);
+ assert.equal(tones.length,4,'first impact on the new audio clock is audible');
+});

@@ -131,6 +131,7 @@ function choose(i){
   if(modal.open||board[i]<0)return;
   clue=[];
   if(!free(board,layout,i)){
+    globalThis.canopySound?.play('error');
     const covered=layout.tiles[i].above.some(j=>board[j]>=0);
     render(covered?'Remove the tiles above this one first.':'Free the left or right side first.');
     return;
@@ -153,9 +154,11 @@ function choose(i){
         if(animation?.finished)animation.finished.then(remove,remove);else remove();
       }
     }
+    globalThis.canopySound?.play(next.some(id=>id>=0)?'pair':'win');
     commit(next);
     if(focus&&!modal.open)buttons.find(b=>!b.hidden&&b.tabIndex===0)?.focus();
   }else{
+    globalThis.canopySound?.play('tick');
     chosen=i;render();
   }
 }

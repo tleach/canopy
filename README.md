@@ -20,6 +20,10 @@ Updates refresh the catalogue and your chosen offline games. New games appear in
 
 Tap a saved game's checkmark to remove its download. This keeps local progress. Clearing site data, deleting the app, private browsing restrictions or storage pressure can remove browser data. There is no cross-device sync.
 
+## Game sounds
+
+All 14 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in Canopy to mute the collection. Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
+
 ## Games
 
 - **Flower Room** lets you arrange five flowers in a vase at your own pace. Tap a poppy, sunflower or daisy, or tap anywhere on the picture to add a flower. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://canopy-solitaire.dewyturtle8.chatgpt.site/flowers.html) opens the activity. To use the offline copy, launch Canopy from the Home Screen, then select Flower Room in Offline.
@@ -35,7 +39,17 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 - **Glowtrail** rewards chains of two or more matching neighbours. Close a loop to collect every light of its colour. Catch the gold ring for five bonus points and collect five rings for another 15. Choose 30 moves, 60 seconds or untimed Zen. The timer starts on your first touch and pauses when you leave.
 - **Sudoku** generates classic 9×9 puzzles with a unique solution at three difficulty levels. Use notes, hints, erase and undo. Your in-progress board is saved locally.
 - **Snooker** plays in landscape. Drag sideways in any view to move the butt of the cue around the white. In Table and Above you can also grab the shaft directly. Fine aim lets you make a small correction. Slide vertically in Cue view to change your eye height and pinch to zoom. Move the red dot on the white at the left to set spin. Pull down on the cue at the right and release to shoot. Slide left or back to the start to cancel. On a keyboard, hold Space to draw back, release to play or press Escape to cancel. Orbit lets you look around. Place moves the white inside the D. Choose the circular arrow for six or fifteen reds and one or two players on this device. Drills offers six one-shot challenges and saves your frame separately.
-- **Orchard Rush** is a match-three game. Swipe or tap two neighbours to make a horizontal or vertical line of at least three matching fruits. Every other swap springs back without using a move, even with special fruit. Harvest limits moves, while Relaxed lets you play at your own pace. The modes save separately. New boards are generated on the device. Match four to make a row or column clearer, a T or L for a burst, or five for a wild fruit. A match made by swapping two special fruits activates both. Each move with a cascade earns a sun. Three suns give two extra moves in Harvest or 100 bonus points in Relaxed.
+- **Orchard Rush** has 100 campaign levels across ten orchards, followed by new levels generated offline. Swipe or tap neighbours. A line of at least three or a 2×2 square makes a match. Any other swap springs back for free, even with special fruit. Harvest and Relaxed save separately. Tap the map to choose a level, the score for goals or the calendar for a shared daily challenge. The daily puzzle and refills are generated from the UTC date on your device.
+
+## Orchard Rush
+
+Match three for 30 points, four for 80 and a line clearer, a T or L for 120 and a burst, or five for 150 and a wild. A 2×2 square earns 60 and makes a bee that seeks a target when activated. Make two triples with one swap for 110. Each activated power adds 30 points, with 50 extra for activating at least two together. Cascade waves multiply fruit points up to ×5.
+
+Combine two line clearers for a cross, add a burst for a wider cross or match two bursts to clear a 5×5 patch. Bees can carry another power. A wild spreads the other power to fruit of the same colour. Two wilds sweep the whole board.
+
+Earn a star for completing the main objective, another for reaching the score target and a third for the skill challenge. One star unlocks the next level. Along the way you’ll deliver baskets, grow blossoms, clear sunlit squares, crack ice, release vines and stop honey spreading. Later boards have gaps, moving belts and portals. Every fifth level is Market Day, a ten-move bonus round with no risk of losing.
+
+Three turns with cascades give you two extra moves in Harvest or 100 bonus points in Relaxed. Each unused Harvest move is worth 40 points. Relaxed gives unlimited moves on ordinary boards. Restart deals a fresh board, except in the daily challenge, where you can try different moves on the same deal. In-progress rounds from v20 keep their original orders and line-only matching until you finish or restart.
 
 ## Endless puzzles
 

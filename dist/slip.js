@@ -89,7 +89,10 @@ function stopTimer(){
 }
 function endAttempt(){
  stopTimer();save();stats();message();
- if(lost())show(game.strikes===3?'strikes':'timeout');
+ if(lost()){
+  if(!game.left)globalThis.canopySound?.play('error');
+  show(game.strikes===3?'strikes':'timeout');
+ }
 }
 function tick(){
  if(!ticks)return;
@@ -120,6 +123,7 @@ $('freeze').onclick=()=>{
  if(!canPlay()||game.freezeLeft||game.charges===0)return;
  game.charges=(game.charges??3)-1;
  game.freezeLeft=10000;
+ globalThis.canopySound?.play('pair');
  clock();save();
 };
 
@@ -345,6 +349,7 @@ function play(id){
  highlighted=null;
  const move=route(maze,game.gone,id);
  if(move.obstacle){
+  globalThis.canopySound?.play('error');
   streak=0;game.strikes++;
   game.misses=[...new Set([...(game.misses||[]),id])];
   $('stream'+id).classList.add('wrong');
@@ -364,6 +369,8 @@ function play(id){
  game.gone=next;
  $('cue').innerHTML='';
  const notice=syncBoard(id);
+ const sound=won()?'win':(notice||move.through.length>1)?'bonus':move.through.length?'pair':'move';
+ globalThis.canopySound?.play(sound,Math.min(4,streak-1));
  $('stream'+id).classList.remove('wrong');
  moveArrow(id,move);
  if(won()){resetZoom();endAttempt();}
@@ -539,6 +546,7 @@ $('hint').onclick=()=>{
 $('undo').onclick=()=>{
  if(!game.gone.length||!canPlay())return;
  game.gone=game.gone.slice(0,-1);streak=0;save();draw();
+ globalThis.canopySound?.play('undo');
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else startTimer();});
 window.addEventListener('pagehide',pause);

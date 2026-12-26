@@ -140,6 +140,7 @@ function submit(){
  if(!trail.length||finished())return;
  const text=selected(),word=answer(text);
  trail=[];
+ if(!word||game.words.includes(text))globalThis.canopySound?.play('error');
  if(!word){draw(text.length<3?'Use at least three letters':text+' isn’t in this crossword');return;}
  if(game.words.includes(text)){draw(text+' is already filled in');return;}
  game.words.push(text);
@@ -151,11 +152,12 @@ function submit(){
  }
  if(!endless.current&&finished()&&!data.completed.includes(data.index))data.completed.push(data.index);
  paint(fresh);save();draw(note);
+ globalThis.canopySound?.play(finished()?'win':text.length>=4?'bonus':'pair');
  if(finished())winTimer=setTimeout(finish,600);
 }
 function tap(i){
  if(trail.includes(i))trail=trail.slice(0,trail.indexOf(i));
- else trail.push(i);
+ else {trail.push(i);globalThis.canopySound?.play('tick',trail.length-1);}
  draw();
 }
 function locationOf(e){
@@ -166,7 +168,7 @@ function traceTo(p){
  const i=points.findIndex(([x,y])=>Math.hypot(p[0]-x,p[1]-y)<11.8);
  if(i===-1||i===trail.at(-1))return;
  if(i===trail.at(-2))trail.pop();
- else if(!trail.includes(i))trail.push(i);
+ else if(!trail.includes(i)){trail.push(i);globalThis.canopySound?.play('tick',trail.length-1);}
  draw();
 }
 function drag(e){

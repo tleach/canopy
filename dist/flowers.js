@@ -30,6 +30,7 @@ function change(next){
  const full=bouquet.length===places.length;
  $('feedback').textContent=(bouquet.length?bouquet.at(-1)+' added. ':'New vase. ')+
   (full?'Your bouquet is complete.':'Tap a flower.')+(saved?'':' Changes may be lost when you leave.');
+ if(bouquet.length)globalThis.canopySound?.play(full?'win':'move',bouquet.length-1);
  if(full)completedAt=performance.now();
  if(full||!bouquet.length)$('prompt').focus({preventScroll:true});
 }

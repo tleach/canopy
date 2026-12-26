@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBoard,validBoard,play,hint,reshuffle} from '../dist/orchard-engine.js';
+import {createBoard,validBoard,stable,play,hint,reshuffle,options} from '../dist/orchard-engine.js';
 
 const random=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const ids=Array.from({length:49},(_,i)=>i);
@@ -18,9 +18,10 @@ function cornerMatch(){
 }
 
 // Check the swapped fruit in each direction without relying on the engine.
-function makesLine(board,a,b){
+function makesMatch(board,a,b){
   const kinds=board.map(tile=>tile%6);
   [kinds[a],kinds[b]]=[kinds[b],kinds[a]];
+  if(ids.some(i=>i%7<6&&i<42&&[i,i+1,i+7,i+8].every(j=>kinds[j]===kinds[i])))return true;
   return [a,b].some(i=>[ids.filter(j=>j%7===i%7),ids.filter(j=>Math.floor(i/7)===Math.floor(j/7))]
     .some(line=>line.some((_,k)=>{
       const triple=line.slice(k,k+3);
@@ -54,7 +55,7 @@ test('Orchard Rush · invalid moves and broken saves are rejected without drawin
   const wrap=plain();wrap[6]+=24;
   assert.equal(play(wrap,6,7,noDraw),null);
   for(const bad of [null,{},[],Array(49),Array(49).fill(3),plain(),board.slice(1),[...board,2],
-    ...[-1,30,null,undefined,NaN,1.3,'2'].map(n=>[n,...board.slice(1)])]){
+    ...[-1,36,37,null,undefined,NaN,1.3,'2'].map(n=>[n,...board.slice(1)])]){
     assert.equal(validBoard(bad),false);
     assert.equal(hint(bad),null);
     assert.equal(play(bad,17,24,noDraw),null);
@@ -63,17 +64,17 @@ test('Orchard Rush · invalid moves and broken saves are rejected without drawin
 });
 
 test('Orchard Rush · three, four, crossed runs and five create the correct harvest',()=>{
-  for(const [indices,type,removed] of [
-    [[23,25,17],0,3],
-    [[22,23,25,17],1,3],
-    [[23,25,17,31,38],3,4],
-    [[22,23,25,26,17],4,4]
+  for(const [indices,type,removed,points] of [
+    [[23,25,17],0,3,30],
+    [[22,23,25,17],1,3,80],
+    [[23,25,17,31,38],3,4,120],
+    [[22,23,25,26,17],4,4,150]
   ]){
     const sample=Object.freeze(pattern(indices));
     for(const vertical of [false,true]){
       const board=vertical?ids.map(i=>sample[transpose(i)]):sample;
       const {waves:[w]}=play(board,vertical?23:17,24,random(6));
-      assert.equal(w.score,removed*10);
+      assert.equal(w.score,points);
       assert.equal(w.cleared.length,removed);
       assert.ok(w.cleared.every(i=>w.before[i]===2));
       assert.deepEqual(w.created,type?[24]:[]);
@@ -82,9 +83,9 @@ test('Orchard Rush · three, four, crossed runs and five create the correct harv
   }
 });
 
-test('Orchard Rush · powers never allow a swap, a hint or a playable board without a line',()=>{
+test('Orchard Rush · powers never allow a swap, a hint or a playable board without a match',()=>{
   const noDraw=()=>assert.fail('Illegal moves cannot consume randomness');
-  for(let a=0;a<=4;a++)for(let b=0;b<=4;b++){
+  for(let a=0;a<=5;a++)for(let b=0;b<=5;b++){
     const board=plain();
     board[0]+=6*a;board[1]+=6*b;
     Object.freeze(board);
@@ -96,18 +97,18 @@ test('Orchard Rush · powers never allow a swap, a hint or a playable board with
   const same=cornerMatch();
   same[7]+=24;same[14]+=18;
   assert.equal(play(same,7,14,noDraw),null);
-  assert.ok(makesLine(same,...hint(same)));
+  assert.ok(makesMatch(same,...hint(same)));
 });
 
 test('Orchard Rush · powers trigger in chains once per tile and clip at the edges',()=>{
   const board=cornerMatch();
   board[0]+=6; // Ends up at 1, clearing row zero.
   board[1]+=12; // Ends up at 0, clearing column zero.
-  board[6]+=18; // Burst in the top-right reaches 12 and 13 as well.
+  board[6]+=18; // A burst caught in a beam expands to a 5×5 square, clipped to the corner.
   const wave=play(board,0,1,random(7)).waves[0];
-  const expected=ids.filter(i=>i<7||i%7===0||i===12||i===13);
+  const expected=ids.filter(i=>i<7||i%7===0||i<21&&i%7>=4);
   assert.deepEqual(wave.cleared.sort((a,b)=>a-b),expected);
-  assert.equal(wave.score,expected.length*10+3*30);
+  assert.equal(wave.score,expected.length*10+3*30+50);
   const match=pattern([23,25,17]);
   match[23]+=12;
   const clear=play(match,17,24,random(8)).waves[0];
@@ -127,7 +128,7 @@ test('Orchard Rush · a wild harvests the selected kind, two wilds sweep the boa
   const first=play(board,0,1,random(5)).waves[0];
   assert.equal(first.cleared.length,49);
   assert.ok(first.sources.every(n=>n<0));
-  assert.equal(first.score,550);
+  assert.equal(first.score,600);
 });
 
 function checkWave(w,depth,counts){
@@ -139,7 +140,11 @@ function checkWave(w,depth,counts){
     counts[w.before[i]%6]++;
     if(w.before[i]>=6)bonuses++;
   }
-  assert.equal(w.score,gone.size*10*Math.min(5,depth+1)+30*bonuses);
+  const values={three:0,four:50,bend:80,five:110,bee:30};
+  const shape=depth?0:w.shapes.reduce((a,k)=>a+values[k],w.shapes.length>1?50:0);
+  assert.equal(w.bonus,shape+(bonuses>=2?50:0));
+  assert.equal(w.score,gone.size*10*Math.min(5,depth+1)+30*bonuses+w.bonus);
+  assert.equal(w.activated.length,bonuses);
   for(let x=0;x<7;x++){
     const column=ids.filter(i=>i%7===x);
     const kept=column.filter(i=>!gone.has(i));
@@ -151,7 +156,7 @@ function checkWave(w,depth,counts){
     if(src<0)assert.ok(w.after[i]<6);
     else if(w.created.includes(src)){
       assert.equal(w.before[src]%6,w.after[i]%6);
-      assert.ok(w.after[i]>=6&&w.after[i]<30);
+      assert.ok(w.after[i]>=6&&w.after[i]<36);
     }else assert.equal(w.after[i],w.before[src]);
   }
 }
@@ -164,7 +169,7 @@ test('Orchard Rush · 1,000 moves keep stable boards, correct falls, scores and 
     for(let turn=0;turn<50;turn++){
       Object.freeze(board);
       const [a,b]=hint(board);
-      assert.ok(makesLine(board,a,b));
+      assert.ok(makesMatch(board,a,b));
       const result=play(board,a,b,rng);
       const {waves,counts,score,reshuffled}=result;
       const expected=Array(6).fill(0);
@@ -216,4 +221,146 @@ test('Orchard Rush · shuffling changes the board and keeps every earned power, 
   assert.ok(validBoard(reshuffle(plain())));
   assert.equal(reshuffle(null),null);
   assert.equal(reshuffle([12,1,2]),null);
+});
+
+test('Orchard Rush · squares create bees, a two-way match earns its own skill bonus, and hints respect goals',()=>{
+  const b=pattern([9,17,23,24]);b[18]=0;b[16]=4;
+  const w=play(b,9,16,random(2)).waves[0];
+  assert.deepEqual(w.runs,[[16,17,23,24]]);
+  assert.deepEqual(w.shapes,['bee']);
+  assert.equal(w.createdTiles[16],32);
+  assert.equal(w.score,60);
+  assert.equal(play(b,9,16,random(2),{legacy:true}),null);
+  assert.ok(stable(w.before,{legacy:true}));
+  assert.ok(!stable(w.before));
+  assert.ok(validBoard(reshuffle(w.before,random(2))));
+  const two=plain();two[22]=two[23]=two[31]=1;two[32]=two[33]=two[24]=0;
+  const d=play(two,24,31,random(8)).waves[0];
+  assert.deepEqual(d.shapes,['three','three']);
+  assert.ok(d.double);
+  assert.equal(d.score,110);
+  two[24]+=6;two[31]+=6;
+  const cross=(a,b)=>play(two,a,b,random(8)).waves[0];
+  assert.deepEqual(cross(24,31).cleared,cross(31,24).cleared);
+  assert.equal(cross(24,31).bonus,100);
+  const bee=cornerMatch();
+  bee[1]+=30;
+  const ctx={weight:i=>i===37?50:0};
+  const picks=options(bee,ctx);
+  const chosen=picks.find(p=>p.from===0&&p.to===1);
+  assert.deepEqual(chosen.targets,[37]);
+  const swap=hint(bee,ctx);
+  assert.ok(play(bee,...swap,random(2),ctx).waves[0].cleared.includes(37));
+});
+
+test('Orchard Rush · special pair effects are distinct and independent of swipe direction',()=>{
+  for(const [a,b,label] of [[1,1,'Cross clear'],[1,3,'Wide cross'],[3,3,'Big burst'],
+    [4,2,'Wild lines'],[4,3,'Wild bursts'],[4,4,'Wild sweep'],[4,5,'Wild bees'],
+    [5,5,'Bee swarm'],[5,2,'Flying line'],[5,3,'Flying burst']]){
+    const board=cornerMatch();board[0]+=a*6;board[1]+=b*6;
+    const ctx={weight:i=>i===24?99:0};
+    const w=play(board,0,1,random(5),ctx).waves[0];
+    assert.equal(w.combo,label);
+    assert.equal(w.bonus,50);
+    assert.deepEqual(w.cleared,play(board,1,0,random(5),ctx).waves[0].cleared);
+    assert.equal(new Set(w.cleared).size,w.cleared.length);
+    assert.deepEqual(new Set(w.activated),new Set([0,1]));
+    if(a===1)assert.deepEqual(new Set(w.cleared),new Set(ids.filter(i=>i%7<(b===1?1:2)||Math.floor(i/7)<(b===1?1:2))));
+    if(a===3)assert.deepEqual(new Set(w.cleared),new Set(ids.filter(i=>i%7<3&&i<21)));
+    if(a===4&&b===2)for(const i of ids.filter(i=>w.before[i]%6===1))assert.ok(ids.filter(j=>j%7===i%7).every(k=>w.cleared.includes(k)));
+    if(a===4&&b===3)for(const i of ids.filter(i=>w.before[i]%6===1))assert.ok(ids.filter(j=>Math.abs(i%7-j%7)<=1&&Math.abs(Math.floor(i/7)-Math.floor(j/7))<=1).every(k=>w.cleared.includes(k)));
+    if(a===4&&b===4)assert.equal(w.cleared.length,49);
+    if(b===5)assert.equal(new Set(w.targets).size,a===4?w.before.filter(v=>v%6===1).length:3);
+    if(a===5&&b===2)assert.ok(ids.filter(i=>i%7===3).every(i=>w.cleared.includes(i)));
+    if(a===5&&b===3){
+      const [centre]=w.targets;
+      assert.ok(w.cleared.includes(24));
+      assert.ok([-8,-7,-6,-1,0,1,6,7,8].every(d=>w.cleared.includes(centre+d)));
+    }
+  }
+});
+
+test('Orchard Rush · baskets and holes cannot match or explode, and baskets can move only with a match',()=>{
+  const b=cornerMatch();
+  const ctx={holes:[6,12,13],baskets:[1,2,3]};
+  for(const h of ctx.holes)b[h]=-1;
+  for(const i of ctx.baskets)b[i]=36;
+  b[0]=1;b[7]=2;b[14]=2;b[8]=1;b[15]=1;b[22]=0;
+  assert.ok(validBoard(b,ctx));
+  assert.equal(play(b,0,1,random(5),ctx).waves[0].before[0],36);
+  assert.equal(play(b,1,2,random(5),ctx),null);
+  assert.equal(play(b,5,6,random(5),ctx),null);
+  assert.equal(play(b,6,13,random(5),ctx),null);
+  assert.equal(stable(b),false);
+  const cleared=[],dropped=[];
+  const ctx2={...ctx,onClear:w=>{cleared.push(w);w.score+=17;},onDrop:i=>dropped.push(i)};
+  const board=cornerMatch();
+  for(const h of ctx2.holes)board[h]=-1;
+  for(const i of [9,10,11])board[i]=36;
+  board[0]+=24;board[1]+=24;
+  const result=play(board,1,0,random(1),ctx2);
+  assert.equal(cleared.length,result.waves.length);
+  assert.deepEqual(dropped,[44,45,46]);
+  assert.deepEqual(cleared[0].delivered,dropped);
+  assert.equal(cleared[0].score,43*10+30*2+50+17);
+  assert.ok(!result.board.includes(36)&&validBoard(result.board,ctx2));
+  assert.ok(ctx.holes.every(i=>result.board[i]===-1));
+  assert.equal(result.counts.reduce((a,b)=>a+b),cleared.reduce((n,w)=>n+w.cleared.length,0));
+});
+
+test('Orchard Rush · vines, portals and belts route tiles with unique animation sources',()=>{
+  const b=pattern([23,25,17]);
+  const vines=new Set([16,23]);
+  const lane=Array.from({length:7},(_,x)=>ids.filter(i=>i%7===x));
+  [lane[3][2],lane[4][2]]=[lane[4][2],lane[3][2]];
+  const ctx={lanes:lane,conveyor:[[28,29,30,31,32,33,34]],locked:i=>vines.has(i),onClear:w=>{
+    for(const i of w.cleared)vines.delete(i);
+  }};
+  assert.equal(play(b,16,17,random(9),ctx),null);
+  const w=play(b,17,24,random(5),ctx).waves[0];
+  assert.equal(w.sources[16],16);
+  assert.equal(w.sources[23],9);
+  assert.equal(w.sources[24],18);
+  assert.equal(w.sources[25],17);
+  assert.equal(w.sources[28],34);
+  assert.equal(w.sources[34],33);
+  assert.equal(new Set(w.sources).size,49);
+  assert.ok(!vines.has(23));
+});
+
+test('Orchard Rush · tutorials and terrain survive deterministic shuffles and play',()=>{
+  const ctx={holes:[0,6,42,48],baskets:[3,4],locked:i=>i===8||i===20,
+    preset:{29:12,30:22},conveyor:[[21,22,23,24,25,26,27]]};
+  for(let seed=1;seed<=40;seed++){
+    const rng=random(seed);
+    let board=createBoard(rng,ctx);
+    assert.equal(board[29],12);
+    assert.equal(board[30],22);
+    const shuffled=reshuffle(board,rng,ctx);
+    assert.ok(validBoard(shuffled,ctx));
+    for(const i of [8,20,...ctx.baskets,...ctx.holes])assert.equal(shuffled[i],board[i]);
+    for(let i=0;i<10;i++){
+      const move=hint(board,ctx);
+      assert.ok(move);
+      board=play(board,...move,rng,ctx).board;
+      assert.ok(validBoard(board,ctx));
+    }
+  }
+  assert.equal(createBoard(random(6),{preset:{0:0,1:0,2:0}}),null);
+});
+
+test('Orchard Rush · a hint can deliver the last basket without spending fruit, moves or randomness',()=>{
+  const board=cornerMatch(),exits=[];
+  board[38]=36;board[36]=board[37]=board[45]=0;board[1]+=6;
+  Object.freeze(board);
+  const ctx={baskets:[38],onDrop:i=>exits.push(i),onClear:w=>assert.ok(w.score)};
+  // The other swap fires a line clearer, but leaves the last basket behind.
+  const best=hint(board,ctx);
+  assert.deepEqual(best,[38,45]);
+  assert.deepEqual(hint(board,ctx),best);
+  assert.deepEqual(exits,[]);
+  const result=play(board,...best,random(91),ctx);
+  assert.deepEqual(exits,[45]);
+  assert.deepEqual(result.waves[0].delivered,[45]);
+  assert.ok(!result.board.includes(36));
 });
