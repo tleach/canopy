@@ -1,12 +1,13 @@
 import {endlessModes, modePicker, skipPrompt} from './endless.js';
-import {generateTide} from './tide-generator.js';
+import {generateTide,tideModes} from './tide-generator.js';
 import {levelCount, reefs, puzzle, blank, paired, solved, pickup, step, assign, valid, hint, owner} from './tide-engine.js';
 
 const $ = selector => document.querySelector(selector);
 const board = $('#board'), touch = $('#touch'), modal = $('dialog'), panel = $('#panel');
-const colours = ['#ff526e','#51eba5','#ffcf41','#d489ff','#57bcff','#ff873d'];
-const shapes = ['star','turtle','fish','jelly','whale','crab'];
-const animals = ['starfish','turtle','fish','jellyfish','whale','crab'];
+const colours = ['#ff526e','#51eba5','#ffcf41','#d489ff','#57bcff','#ff873d','#ff95dc','#3eeaf1','#b6ef37','#e7efff'];
+const shapes = ['star','turtle','fish','jelly','whale','crab','shell','ray','squid','seal'];
+const animals = ['starfish','turtle','fish','jellyfish','whale','crab','scallop','manta ray','squid','seal'];
+const lens = $('#lens');
 const key = 'canopy.tide.v1';
 let data = {current:0,levels:{}};
 let saved = true;
@@ -24,12 +25,13 @@ const y = cell => Math.floor(cell/n)*100 + 50;
 const centre = cell => 'translate(' + x(cell) + ' ' + y(cell) + ')';
 
 function usable(game) {
-  if(![5,6,7].includes(game?.size)||!Array.isArray(game.routes)||!game.ends||!game.pearls)return false;
+  if(!Number.isInteger(game?.size)||game.size<5||game.size>12||!Array.isArray(game.routes)||!game.ends||!game.pearls)return false;
   const ids=Object.values(game.ends).concat(Object.values(game.pearls));
-  return game.routes.length<=shapes.length && ids.every(i=>Number.isInteger(i)&&i>=0&&i<game.routes.length)
+  return game.routes.length<=shapes.length && Object.keys(game.ends).length===game.routes.length*2 &&
+    ids.every(i=>Number.isInteger(i)&&i>=0&&i<game.routes.length)
     && game.routes.every(line=>Array.isArray(line)&&line.length>=3) && valid(game,game.routes) && solved(game,game.routes);
 }
-const endless=endlessModes(data,generateTide,usable);
+const endless=endlessModes(data,generateTide,usable,tideModes);
 
 function save() {
   const finished=solved(game,paths);
@@ -49,6 +51,7 @@ function load(index) {
   clearTimeout(winTimer);
   clearTimeout(tipTimer);
   gesture = held = null;
+  lens.setAttribute('hidden','');
   clearClue();
   if(index!==undefined){
     endless.campaign();
@@ -62,10 +65,11 @@ function load(index) {
   history = Array.isArray(entry?.history) ? entry.history.slice(-48).filter(item=>valid(game,item)) : [];
   $('#choose span').textContent=run?'Levels':'Level '+(data.current+1);
   $('#choose').setAttribute('aria-pressed',String(!run));
-  $('#modeTitle').textContent=run?endless.label+' · '+run.round:'Endless';
+  $('#modeTitle').textContent=run?(n+'×'+n+' · '+run.round):'Endless';
   $('#endless').setAttribute('aria-pressed',String(!!run));
   $('#endless').setAttribute('aria-label',run?'Endless · '+endless.label+' · Puzzle '+run.round:'Endless play');
   $('#lagoon').setAttribute('viewBox','0 0 '+(n*100)+' '+(n*100));
+  board.setAttribute('aria-label',n+' by '+n+' puzzle board');
   touch.style.setProperty('--n',n);
   touch.replaceChildren();
   cells.length = 0;
@@ -102,7 +106,7 @@ function renderLife(pop) {
   let s = '';
   for (const [pos,id] of Object.entries(game.pearls)) {
     const caught = paths[id].includes(+pos);
-    s += '<g transform="'+centre(+pos)+' scale('+(caught ? .6 : .9)+') translate(-50 -50)" color="'+colours[id]+'"><use href="#pearl"/></g>';
+    s += '<g transform="'+centre(+pos)+' scale('+(caught ? .6 : n>=8?1.12:.9)+') translate(-50 -50)" color="'+colours[id]+'"><use href="#pearl"/></g>';
   }
   for (const [pos,id] of Object.entries(game.ends)) {
     const lit = held?.id === id;
@@ -110,7 +114,7 @@ function renderLife(pop) {
     s += '<g transform="'+centre(+pos)+'" color="'+colours[id]+'" fill="currentColor">'+
       '<circle r="44" opacity="'+(lit ? .26 : done ? .14 : .05)+'"/>'+
       (lit ? '<circle r="45" fill="none" stroke="currentColor" stroke-width="3"/>' : '')+
-      '<g transform="scale(.86) translate(-50 -50)"><g '+(pop===id?'class="swim"':'')+'><use href="#'+shapes[id]+'"/></g></g></g>';
+      '<g transform="scale('+(n>=8?1:.86)+') translate(-50 -50)"><g '+(pop===id?'class="swim"':'')+'><use href="#'+shapes[id]+'"/></g></g></g>';
   }
   $('#life').innerHTML = s;
 }
@@ -123,7 +127,10 @@ function render(pop) {
     const bead = game.pearls[cell];
     let detail = id !== -1 ? animals[id]+(game.ends[cell] === id ? (paired(game,paths[id])?' connected':'') : ' trail') : 'open';
     if (bead !== undefined) detail += ', '+animals[bead]+' pearl';
-    button.setAttribute('aria-label','Row '+(Math.floor(cell/n)+1)+', column '+(cell%n+1)+', '+detail);
+    if (button.detail!==detail) {
+      button.detail=detail;
+      button.setAttribute('aria-label','Row '+(Math.floor(cell/n)+1)+', column '+(cell%n+1)+', '+detail);
+    }
   });
   const count = paths.filter(p=>paired(game,p)).length;
   // Every full cover has one fewer link than squares per pair.
@@ -210,10 +217,11 @@ function travel(cell) {
   held = next;
   paths = assign(paths,held);
   gesture.changed = true;
-  render();
+  return true;
 }
 function end() {
   if (!gesture) return;
+  lens.setAttribute('hidden','');
   const {before,changed,moved} = gesture;
   gesture = null;
   if (!held) return;
@@ -240,6 +248,22 @@ function point(event) {
 function at(p) {
   return p.x<0||p.y<0||p.x>=n||p.y>=n ? -1 : Math.floor(p.y)*n + Math.floor(p.x);
 }
+// A small loupe keeps the precise drag position visible above the
+// fingertip. In short landscape viewports it can move below the finger.
+function magnify(cell,rect){
+  if(!gesture?.lens || cell<0 || !held || gesture.displayed===cell)return;
+  gesture.displayed=cell;
+  const reach=260;
+  const origin=c=>Math.max(0,Math.min(n*100-reach,c-reach/2));
+  const cx=x(cell),cy=y(cell);
+  const dx=rect.width*cx/(n*100),dy=rect.height*cy/(n*100);
+  lens.setAttribute('viewBox',[origin(cx),origin(cy),reach,reach].join(' '));
+  $('#target').setAttribute('x',cx-47);
+  $('#target').setAttribute('y',cy-47);
+  lens.style.setProperty('left',Math.max(54,Math.min(rect.width-54,dx))+'px');
+  lens.style.setProperty('top',(rect.top+dy>156 ? dy-148 : dy+48)+'px');
+  lens.removeAttribute('hidden');
+}
 board.addEventListener('pointerdown',e=>{
   if (gesture || e.button !== 0 || !e.isPrimary || solved(game,paths)) return;
   const p = point(e), cell = at(p);
@@ -249,18 +273,25 @@ board.addEventListener('pointerdown',e=>{
   begin(cell);
   gesture.pointer = e.pointerId;
   gesture.last = p;
+  const rect=board.getBoundingClientRect();
+  gesture.lens=n>=8&&e.pointerType==='touch'&&rect.width/n<36;
+  magnify(cell,rect);
 });
 function motion(e) {
   if (gesture?.pointer!==e.pointerId) return;
   const p = point(e), prev = gesture.last;
   const dx=p.x-prev.x, dy=p.y-prev.y;
   const samples = Math.ceil(Math.hypot(dx,dy)*6);
+  let changed=false;
   for(let i=1;i<=samples;i++) {
     const pos = {x:prev.x+dx*i/samples,y:prev.y+dy*i/samples};
     const cell = at(pos);
     if (cell<0 || Math.hypot(pos.x%1-.5,pos.y%1-.5)>.54) continue;
-    travel(cell);
+    if(travel(cell))changed=true;
   }
+  // One render per event, even if a quick swipe crossed many cells.
+  if(changed)render();
+  if(gesture.lens)magnify(at(p),board.getBoundingClientRect());
   gesture.last = p;
 }
 board.addEventListener('pointermove',motion);
@@ -270,6 +301,7 @@ board.addEventListener('pointerup',e=>{
   end();
 });
 board.addEventListener('lostpointercapture',e=>{if(gesture?.pointer===e.pointerId) end()});
+board.addEventListener('pointercancel',e=>{if(gesture?.pointer===e.pointerId) end()});
 document.addEventListener('visibilitychange',()=>{if (document.hidden) end()});
 
 touch.addEventListener('keydown',e=>{
@@ -291,19 +323,26 @@ function openPanel(content) {
 }
 function pickMode(){
   if(gesture)return;
-  openPanel(modePicker(data.endless,'tide','heading',solved(game,paths)));
+  openPanel(modePicker(data.endless,'tide','heading',solved(game,paths),tideModes));
 }
-function levels() {
+function levels(size = reefs.find(r=>data.current<r.start+r.count).size) {
   if(gesture)return;
-  let html = '<h2 id="heading">Choose a level</h2><button class="campaignEndless" data-action="endless">∞ &nbsp; Endless play</button>';
-  for (let i=0;i<levelCount;i++) {
-    if(i%8===0) html+='<h3>'+reefs[i/8]+' <span>'+(i/8+4)+' × '+(i/8+4)+'</span></h3><div class="levels">';
-    const done = data.levels[i]?.done;
-    html+='<button data-level="'+i+'" aria-label="Level '+(i+1)+(done?', completed':'')+'"'+(done?' class="done"':'')+(data.current===i?' aria-current="true"':'')+'>'+(i+1)+'</button>';
-    if(i%8===7) html+='</div>';
+  let html='<h2 id="heading">Choose a level</h2><div class="sizes" role="group" aria-label="Grid size">';
+  for (const r of reefs) {
+    html+='<button data-size="'+r.size+'" aria-pressed="'+(size===r.size)+'">'+r.size+'×'+r.size+'</button>';
   }
-  openPanel(html);
-  panel.querySelector('[aria-current]').scrollIntoView({block:'nearest'});
+  html+='</div>';
+  const r=reefs.find(r=>r.size===size);
+  let buttons='',solvedCount=0;
+  for(let i=r.start;i<r.start+r.count;i++){
+    const done=data.levels[i]?.done;
+    if(done)solvedCount++;
+    buttons+='<button data-level="'+i+'" aria-label="Level '+(i+1)+(done?', completed':'')+'"'+(done?' class="done"':'')+(data.current===i?' aria-current="true"':'')+'>'+(i+1)+'</button>';
+  }
+  html+='<h3>'+r.name+' <span>'+solvedCount+' / '+r.count+'</span></h3><div class="levels">'+buttons+'</div>';
+  html+='<button class="campaignEndless" data-action="endless">∞ &nbsp; Endless play</button>';
+  if(modal.open)panel.innerHTML=html;
+  else openPanel(html);
 }
 function nextLabel(){
   return endless.current?'Next puzzle':data.current===levelCount-1?'Endless play':'Next level';
@@ -315,7 +354,7 @@ function winScreen() {
   const id=(number-1)%paths.length;
   const title=run?'Puzzle '+number+' complete':all?'All reefs explored!':'Level '+number+' complete';
   const note=run?endless.label+' · '+run.solved+' solved. All '+n*n+' squares are full.':
-    all?'You’ve brought every pair together across all 32 levels.':'Every pair is together and every square is full.';
+    all?'You’ve brought every pair together across all '+levelCount+' levels.':'Every pair is together and every square is full.';
   openPanel('<div class="victory"><svg class="mascot swim" viewBox="0 0 100 100" fill="currentColor" style="color:'+colours[id]+'" aria-hidden="true"><use href="#'+shapes[id]+'"/></svg>'+
     '<h2 id="heading">'+title+'</h2><p>'+note+'</p><button class="primary" data-action="next">'+nextLabel()+'</button>'+
     '<button class="secondary" data-action="again">Play again</button></div>');
@@ -331,15 +370,21 @@ $('#help').onclick=()=>openPanel(`<h2 id="heading">How to play</h2>
   <p>Fill every square. In Endless and from level 5, collect each pearl with a trail that matches its coloured rim.</p>
   <p>Trace backwards to shorten a trail, or tap a creature to clear its trail. Undo takes back the last move, including a reset.</p>
   <p>Hint previews one solution. Tap it again to see another pair. You may need to reroute earlier trails.</p>
-  <p>Tap Endless for new puzzles, even offline. Tap Levels to return to the original reefs.</p>
+  <p>Tap the level button to choose a grid from 4×4 to 12×12. On larger grids, a magnifier follows your finger as you drag.</p>
+  <p>Endless makes fresh puzzles on this device, even offline. Mixed visits every size from 5×5 to 12×12.</p>
   <button class="primary" data-action="close">Got it</button>`);
-$('#choose').onclick=levels;
+$('#choose').onclick=()=>levels();
 $('#continue').onclick=next;
 $('#close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();}});
 panel.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b) return;
+  if(b.dataset.size){
+    levels(Number(b.dataset.size));
+    panel.querySelector('.sizes [aria-pressed=true]')?.focus({preventScroll:true});
+    return;
+  }
   modal.close();
   const {difficulty,action}=b.dataset;
   if(difficulty){

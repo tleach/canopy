@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {levelCount,puzzle,valid,blank,pickup,step,assign,paired,solved,hint,adjacent} from '../dist/tide-engine.js';
 
-test('32 distinct boards can be finished in both directions, including after saving mid-route',()=>{
+test('112 distinct boards can be finished in both directions, including after saving mid-route',()=>{
   const keys = new Set();
-  assert.equal(levelCount,32);
+  assert.equal(levelCount,112);
   for (let level=0;level<levelCount;level++) {
     const game = puzzle(level);
+    assert.equal(game.size,level<32?4+Math.floor(level/8):8+Math.floor((level-32)/16));
+    assert.deepEqual(puzzle(level),game);
     assert.ok(valid(game,game.routes), 'valid solution for '+level);
     assert.deepEqual(game.routes.flat().sort((a,b)=>a-b),Array.from({length:game.size**2},(_,i)=>i));
     assert.equal(Object.keys(game.ends).length,2*game.routes.length);

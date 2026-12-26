@@ -75,12 +75,12 @@ function start(storage=new Map(),hidden=false,reduced=true){
     assert.ok(nodes[id]?.onclick&&!nodes[id].disabled,'Button available: '+id);
     nodes[id].onclick();
   }
-  function tapCell(cell,n){
+  function tapCell(cell,n,h=n){
     const rect=nodes.board.getBoundingClientRect();
     nodes.board.onclick({
       detail:1,pointerType:'touch',preventDefault(){},
       clientX:rect.left+(cell%n+.5)*rect.width/n,
-      clientY:rect.top+(Math.floor(cell/n)+.5)*rect.height/n
+      clientY:rect.top+(Math.floor(cell/n)+.5)*rect.height/h
     });
   }
   function hide(hidden){
@@ -403,20 +403,20 @@ test('Slipstream · an old level 103 stays intact until cleared, then advances t
     assert.deepEqual(ui.game().gone,gone);
   }
   ui.press('next');
-  assert.equal(ui.game().layout,2);
+  assert.equal(ui.game().layout,3);
   assert.equal(ui.game().level,104);
-  assert.equal(ui.nodes.size.textContent,'25×25');
-  assert.equal(ui.nodes.left.textContent,110);
+  assert.equal(ui.nodes.size.textContent,'25×28');
+  assert.equal(ui.nodes.left.textContent,engine.puzzle(104).paths.length);
   ui.press('rush');
-  assert.equal(ui.game().layout,2);
-  assert.equal(ui.nodes.size.textContent,'25×25');
-  assert.equal(ui.nodes.left.textContent,109);
+  assert.equal(ui.game().layout,3);
+  assert.equal(ui.nodes.size.textContent,'25×28');
+  assert.equal(ui.nodes.left.textContent,139);
   assert.equal(ui.game().left,engine.budget(engine.puzzle(103),'rush'));
 });
 
 test('Slipstream · pinch and pan on a large board never play an arrow, hints and taps follow the viewport',()=>{
   const maze=engine.puzzle(103);
-  const ui=start(storageFor({drift:{level:103,layout:2,gone:[],left:200000,strikes:0}}));
+  const ui=start(storageFor({drift:{level:103,layout:3,gone:[],left:200000,strikes:0}}));
   const {board,locator,region,zoomLabel}=ui.nodes;
   function pointer(type,id,x,y){
     const e={type,pointerId:id,button:0,detail:1,clientX:24+x*600,clientY:65+y*600};
@@ -424,9 +424,9 @@ test('Slipstream · pinch and pan on a large board never play an arrow, hints an
     else board.events[type](e);
   }
   const view=()=>ui.nodes.maze.viewBox.split(' ').map(v=>Number(v)/100);
-  assert.deepEqual(view(),[0,0,25,25]);
+  assert.deepEqual(view(),[0,0,25,28]);
   ui.press('zoom');
-  assert.deepEqual(view(),[8,8,9,9]);
+  assert.deepEqual(view(),[8,8.96,9,10.08]);
   assert.equal(zoomLabel.textContent,'Fit');
   assert.equal(locator.hidden,undefined);
   assert.equal(Number(region.width),36);
@@ -449,14 +449,14 @@ test('Slipstream · pinch and pan on a large board never play an arrow, hints an
   ui.press('hint');
   const id=engine.hint(maze,[]),end=maze.paths[id].at(-1);
   function tapPosition(){
-    const [x,y,span]=view();
-    const u=(end%maze.n+.5-x)/span,v=(Math.floor(end/maze.n)+.5-y)/span;
+    const [x,y,span,height]=view();
+    const u=(end%maze.n+.5-x)/span,v=(Math.floor(end/maze.n)+.5-y)/height;
     assert.ok(u>0&&u<1&&v>0&&v<1);
     return [u,v];
   }
   tapPosition();
   ui.press('zoom');
-  assert.deepEqual(view(),[0,0,25,25]);
+  assert.deepEqual(view(),[0,0,25,28]);
   assert.equal(locator.hidden,'');
   ui.press('zoom');
   const [u,v]=tapPosition();
@@ -465,6 +465,92 @@ test('Slipstream · pinch and pan on a large board never play an arrow, hints an
   checkStrikes(ui,0);
   ui.press('zoom');
   assert.equal(zoomLabel.textContent,'Zoom');
-  assert.deepEqual(view(),[0,0,25,25]);
+  assert.deepEqual(view(),[0,0,25,28]);
   assert.deepEqual(start(ui.storage).game(),ui.game());
+});
+
+test('Slipstream · freezing, pausing and switching modes preserve the active clock and number of freezes',()=>{
+ let ui=start();
+ ui.press('freeze');
+ ui.advance(3200);
+ ui.press('pause');
+ assert.equal(ui.nodes.settings.hidden,false);
+ assert.equal(ui.game().left,standard);
+ assert.equal(ui.game().freezeLeft,6800);
+ ui.advance(13000);
+ ui.press('rush');
+ assert.equal(ui.nodes.modal.open,false);
+ assert.equal(ui.nodes.charges.textContent,'3');
+ ui.press('pause');ui.press('drift');
+ ui=start(ui.storage);
+ assert.equal(ui.game().charges,2);
+ ui.advance(7800);
+ assert.equal(ui.game().left,standard-1000);
+ for(let i=0;i<2;i++){
+  ui.press('freeze');
+  ui.advance(10000);
+ }
+ assert.equal(ui.nodes.freeze.disabled,true);
+ ui.press('pause');ui.press('restart');ui.press('accept');
+ assert.equal(ui.nodes.charges.textContent,'3');
+ assert.equal(ui.game().left,standard);
+});
+
+test('Slipstream · holding a blocked arrow previews it safely, a tap marks the mistake red across reloads',()=>{
+ let ui=start();
+ const cell=board.paths[closed].at(-1);
+ const event={pointerId:1,detail:1,button:0,clientX:24+(cell%board.n+.5)*600/board.n,clientY:65+(Math.floor(cell/board.n)+.5)*600/board.n};
+ const b=ui.nodes.board;
+ b.events.pointerdown(event);
+ ui.advance(400);
+ assert.match(ui.nodes.cue.innerHTML,/path/);
+ b.events.pointerup(event);b.onclick(event);
+ assert.equal(ui.nodes.cue.innerHTML,'');
+ checkStrikes(ui,0);
+ b.events.pointerdown(event);b.events.pointerup(event);b.onclick(event);
+ checkStrikes(ui,1);
+ ui=start(ui.storage);
+ assert.ok(ui.nodes['stream'+closed].classes.has('wrong'));
+ checkStrikes(ui,1);
+});
+
+test('Slipstream · tapping a revealed layer, undo and restoring the same offline board work together',()=>{
+ const level=109,maze=engine.puzzle(level),layer=maze.layers[0];
+ let ui=start(storageFor({drift:{level,layout:3,gone:[],strikes:0,left:180000}}));
+ const tap=id=>ui.tapCell(maze.paths[id].at(-1),maze.n,maze.h);
+ const hidden=layer.under.at(-1),tube='tube'+layer.pipes[0];
+ assert.equal(ui.nodes[tube].display,'none');
+ assert.equal(ui.nodes.keys.children[hidden].hidden,true);
+ for(const id of layer.top.slice().reverse())tap(id);
+ assert.equal(ui.nodes.deck0.display,'none');
+ assert.equal(ui.nodes.deck1.display,'inline');
+ assert.equal(ui.nodes[tube].display,'inline');
+ assert.equal(ui.nodes.keys.children[hidden].hidden,false);
+ ui.press('undo');
+ assert.equal(ui.nodes.deck0.display,'inline');
+ assert.equal(ui.nodes[tube].display,'none');
+ tap(layer.top[0]);
+ ui=start(ui.storage);
+ assert.equal(ui.nodes.deck0.display,'none');
+ tap(hidden);
+ assert.equal(ui.game().gone.at(-1),hidden);
+ checkStrikes(ui,0);
+});
+
+test('Slipstream · v17 partial saves finish their original board before switching to layered levels',()=>{
+ const maze=engine.puzzle(109,2);
+ const old={level:109,layout:2,gone:[engine.hint(maze,[])],strikes:1,left:123456};
+ const ui=start(storageFor({drift:old}));
+ assert.deepEqual(ui.game(),old);
+ assert.equal(ui.nodes.size.textContent,'26×26');
+ let gone=old.gone;
+ while(gone.length<maze.paths.length){
+  const id=engine.hint(maze,gone);
+  ui.tapCell(maze.paths[id].at(-1),maze.n);
+  gone=engine.release(maze,gone,id);
+ }
+ ui.press('next');
+ assert.equal(ui.game().layout,3);
+ assert.equal(ui.game().level,110);
+ assert.equal(ui.nodes.size.textContent,'26×30');
 });

@@ -35,6 +35,8 @@ h1{font-size:clamp(2rem,min(8.7vw,5.5dvh),3.7rem);font-weight:750;line-height:1.
 #board{position:relative;width:100%;height:100%;border-radius:18px;touch-action:none;isolation:isolate}
 #lagoon,#touch{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #lagoon{overflow:visible}
+#lens{position:absolute;z-index:2;transform:translateX(-50%);width:100px;height:100px;border-radius:20px;overflow:hidden;border:2px solid #b5fff3;background:#105779;box-shadow:0 6px 19px #0215349c}
+#lens[hidden]{display:none}
 #touch{display:grid;grid-template-columns:repeat(var(--n),1fr)}
 #touch button{min-height:0;cursor:crosshair;border-radius:12%;outline-offset:-3px}
 #touch button.animal{cursor:grab}
@@ -56,11 +58,31 @@ dialog::backdrop{background:#00152cb0;backdrop-filter:blur(5px);-webkit-backdrop
 #panel .primary{min-height:49px;margin-top:23px;width:100%}
 #panel .secondary{width:100%;margin-top:7px}
 .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sizes{margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sizes button{font-size:1rem;font-variant-numeric:tabular-nums;background:#082a4e85;border-radius:18px;border:var(--outline)}
+.sizes [aria-pressed=true]{background:var(--aqua);color:#053659;font-weight:650}
 .levels button{position:relative;border:var(--outline);border-radius:15px;background:#10395b}
 #panel h3{display:flex;justify-content:space-between;align-items:center;color:#ace4f3;font-size:1rem;font-weight:500;margin:21px 0 9px}
 .levels .done{background:#116565;color:#c5fff3}
 .levels .done:after{content:'';position:absolute;right:10%;top:20%;width:7px;height:3px;border-bottom:2px solid;border-left:2px solid;transform:rotate(-45deg)}
 .levels [aria-current]{background:var(--aqua);color:#053659}
+#panel .difficultyList{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#panel .difficulty{grid-template-columns:1fr;padding:10px 12px;gap:3px}
+#panel .difficulty strong{font-size:1rem}
+#panel .difficulty svg{display:none}
+#panel .difficulty:first-child{grid-column:1/-1;grid-template-columns:auto 1fr auto}
+#panel .difficulty:first-child svg:first-child{display:block;margin-right:6px}
+#panel .difficulty small{font-size:.875rem}
+#panel .difficulty .go{font-size:.875rem}
+@media(max-width:370px){
+  dialog{padding:24px 15px}
+  #panel .difficulty{padding:8px 10px}
+  #panel .difficulty small{font-size:.825rem}
+  .modes #endless svg{display:none}
+}
+@media(max-width:385px),(orientation:landscape) and (max-height:625px){
+  .modes #choose svg{display:none}
+}
 #panel .mascot{width:104px;height:104px;display:block;margin:10px auto}
 #panel .victory{text-align:center}
 #panel .victory h2{margin-right:0}

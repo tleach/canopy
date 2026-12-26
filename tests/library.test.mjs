@@ -138,7 +138,8 @@ test('categories and theme search include the new games and procedural modes',as
     ['match-3',['orchard']],['match 3',['orchard']],['match three',['orchard']],['match-three',['orchard']],
     ['HARVEST',['orchard']],['fruit',['orchard']],['relaxed',['orchard']],['Orchard rush',['orchard']],
     ['  FIREflies ',['glow']],['Zen',['glow']],['3D',['snooker']],['cue  sports',['snooker']],
-    ['endless',['sudoku','tide','wind']],['endless grid',['sudoku']],['endless word',['wind']]
+    ['endless',['sudoku','tide','wind']],['endless grid',['sudoku','tide']],['endless word',['wind']],
+    ['12x12',['tide']],['10x10',['tide']],['pipes',['slip']]
   ]) {
     ids.query.value=query;
     ids.query.oninput();

@@ -20,6 +20,7 @@ function start(storage=new Map([[key,JSON.stringify({current:0,levels:{},endless
     children=[]; events={}; style={setProperty(){}}; dataset={};
     addEventListener(type,fn){this.events[type]=fn}
     setAttribute(name,value){this[name]=String(value)}
+    removeAttribute(name){delete this[name]}
     replaceChildren(){this.children=[];this.innerHTML=''}
     append(child){this.children.push(child)}
     insertAdjacentHTML(_,html){this.innerHTML=html}
@@ -64,15 +65,17 @@ function start(storage=new Map([[key,JSON.stringify({current:0,levels:{},endless
   function tap(path){
     for(const cell of path)nodes['#touch'].children[cell].events.click({detail:0});
   }
-  function drag(path){
+  function drag(path,pointerType='mouse'){
     const board=nodes['#board'], n=Math.sqrt(nodes['#touch'].children.length);
     const rect=board.getBoundingClientRect();
     for(const [i,cell] of path.entries()){
       const type=i===0?'pointerdown':i===path.length-1?'pointerup':'pointermove';
       board.events[type]({clientX:rect.left+(cell%n+.5)*rect.width/n,
         clientY:rect.top+(Math.floor(cell/n)+.5)*rect.height/n,
-        button:0,isPrimary:true,pointerId:1,preventDefault(){}});
+        button:0,isPrimary:true,pointerType,pointerId:1,preventDefault(){}});
+      if(pointerType==='touch'&&n>=10&&i===0)assert.equal(nodes['#lens'].hidden,undefined);
     }
+    assert.equal(nodes['#lens'].hidden,'');
   }
   function solve(game){
     for(const path of game.routes)tap(path);
@@ -106,20 +109,20 @@ test('Tideways · unfinished levels and each endless difficulty resume independe
   ui.tap(engine.puzzle(0).routes[0]);
   const campaign=ui.saved().levels;
   const snapshots={};
-  for(const difficulty of ['mixed','easy','normal','hard']){
+  for(const difficulty of Object.keys(generator.tideModes)){
     ui.choose(difficulty);
     assert.equal(ui.saved().endless.active,difficulty);
     const {board,round}=ui.run();
     assert.equal(round,1);
     if(difficulty!=='mixed')assert.notDeepEqual(board,snapshots.mixed.board);
     assert.equal(ui.nodes['#touch'].children.length,board.size**2);
-    ui.drag(board.routes[0]);
+    ui.drag(board.routes[0],'touch');
     assert.deepEqual(ui.run().progress.paths[0],board.routes[0]);
     snapshots[difficulty]=ui.run();
   }
   ui=start(ui.storage);
-  assert.equal(ui.saved().endless.active,'hard');
-  for(const mode of ['mixed','easy','normal','hard']){
+  assert.equal(ui.saved().endless.active,'grid12');
+  for(const mode of Object.keys(generator.tideModes)){
     ui.choose(mode);
     assert.deepEqual(ui.run(),snapshots[mode]);
     ui.press('undo');
@@ -155,6 +158,7 @@ test('Tideways · a replay never awards the same puzzle twice, even across a rel
 test('Tideways · endless play continues past the campaign and keeps only the current board',()=>{
   const ui=start();
   ui.press('choose');
+  ui.select('size',12);
   ui.select('level',engine.levelCount-1);
   ui.solve(engine.puzzle(engine.levelCount-1));
   const campaign=ui.saved().levels;
@@ -213,4 +217,56 @@ test('Tideways · a corrupt endless board does not block recovery of the origina
   assert.deepEqual(recovered.saved().levels,campaign);
   recovered.choose('easy');
   assert.deepEqual(recovered.run().board,save.endless.runs.easy.board);
+});
+
+test('Tideways · an existing 7×7 win advances straight to the first generated reef',()=>{
+  const cleared=engine.puzzle(31);
+  const old={current:31,levels:{31:{done:true,paths:cleared.routes,history:[]}}};
+  const ui=start(new Map([[key,JSON.stringify(old)]]));
+  assert.equal(ui.nodes['#continue'].textContent,'Next level');
+  ui.press('continue');
+  assert.equal(ui.saved().current,32);
+  assert.equal(ui.nodes['#touch'].children.length,64);
+  assert.deepEqual(ui.saved().levels[31],old.levels[31]);
+  const path=engine.puzzle(32).routes[0];
+  ui.drag(path,'touch');
+  const reloaded=start(ui.storage);
+  assert.deepEqual(reloaded.saved().levels[32].paths[0],path);
+  reloaded.press('undo');
+  assert.deepEqual(reloaded.saved().levels[32].paths,engine.blank(engine.puzzle(32)));
+});
+
+test('Tideways · grid selector exposes each reef and large boards support fast touch swipes',()=>{
+  const ui=start();
+  for (const r of engine.reefs) {
+    ui.press('choose');
+    ui.select('size',r.size);
+    assert.equal(ui.nodes['#panel'].innerHTML.match(/data-level=/g).length,r.count);
+    ui.select('level',r.start);
+    assert.equal(ui.nodes['#touch'].children.length,r.size**2);
+    assert.doesNotMatch(ui.nodes['#life'].innerHTML,/undefined/);
+    assert.equal(ui.nodes['#lagoon'].viewBox,'0 0 '+(100*r.size)+' '+(100*r.size));
+  }
+  const game=engine.puzzle(ui.saved().current);
+  for(const path of game.routes){
+    const corners=path.filter((cell,i)=>!i||i===path.length-1||2*cell!==path[i-1]+path[i+1]);
+    ui.drag(corners,'touch');
+  }
+  assert.ok(ui.saved().levels[ui.saved().current].done);
+  assert.equal(ui.nodes['#filled'].textContent,'100% filled');
+  assert.equal(ui.nodes['#continue'].hidden,false);
+});
+
+test('Tideways · the active old Mixed puzzle stays intact across the size expansion',()=>{
+  const board=generator.generateTide(81,8,'normal');
+  const paths=engine.blank(board);
+  paths[0]=board.routes[0].slice(0,2);
+  const mixed={round:8,solved:6,board,done:false,progress:{paths,history:[],done:false,finished:false}};
+  const old={current:4,levels:{},endless:{seed:81,active:'mixed',runs:{mixed}}};
+  const ui=start(new Map([[key,JSON.stringify(old)]]));
+  assert.deepEqual(ui.run(),mixed);
+  ui.choose('grid12');
+  assert.equal(ui.nodes['#touch'].children.length,144);
+  ui.choose('mixed');
+  assert.deepEqual(ui.run(),mixed);
 });

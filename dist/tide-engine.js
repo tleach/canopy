@@ -1,3 +1,5 @@
+import {generateTide} from './tide-generator.js';
+
 // Cell IDs count from left to right, then top to bottom. Each row encodes
 // one full-cover solution and the cells that bear pearls. Other wins count.
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm';
@@ -39,10 +41,22 @@ const levels = [
   ['XWPOHG 6DKJIBA98F abijklmfYRQ edcV hgZSTU NMLE7012345C', '1l'],
   ['RQXWVcbaT AHGFE701 56DKJIPO 89234BC lmfY UNMLSZghijkde', 'gVE'],
 ];
-export const levelCount = levels.length;
-export const reefs = ['The shallows', 'Coral gardens', 'Moonlit cove', 'The deep'];
+// Keep the first four reefs and their level numbers intact. Later reefs
+// generate just the selected board with a stable seed independent of Endless.
+export const reefs = [
+  'The shallows','Coral gardens','Moonlit cove','The deep',
+  'Kelp forest','Crystal caves','Whale passage','Sunken city','The abyss'
+].map((name,i)=>({
+  name,size:i+4,start:i<4?i*8:levels.length+(i-4)*16,count:i<4?8:16
+}));
+export const levelCount = reefs.at(-1).start+reefs.at(-1).count;
 
 export function puzzle(index) {
+  if (!Number.isInteger(index)||index<0||index>=levelCount) throw RangeError('Invalid Tideways level');
+  if (index>=levels.length) {
+    const reef=reefs.find(r=>index<r.start+r.count);
+    return generateTide(0x71de2026,index+1,'grid'+reef.size);
+  }
   const size = 4 + Math.floor(index / 8);
   const [lines, beads] = levels[index];
   const routes = lines.split(' ').map(row => [...row].map(c => alphabet.indexOf(c)));

@@ -1,11 +1,16 @@
 import {randomStream} from './endless.js';
 
-// Each block of three mixed puzzles visits all three sizes.
+// Keep the original three keys so unfinished boards keep their own slots.
+export const tideModes={mixed:'Mixed',easy:'Easy',normal:'Normal',hard:'Hard',
+  grid8:'Expert',grid9:'Master',grid10:'Giant',grid11:'Titan',grid12:'Colossal'};
+const fixedModes=Object.keys(tideModes).slice(1);
+
+// Each block of eight visits every size. An odd stride is coprime to eight.
 function mixedSize(seed,round) {
-  const block = Math.floor((round-1)/3);
+  const block = Math.floor((round-1)/8);
   const draw = randomStream(seed,block,73);
-  const start = Math.floor(3*draw()), step = draw()<.5 ? 1 : 2;
-  return 5 + (start + step*((round-1)%3))%3;
+  const start = Math.floor(8*draw()), step = 1+2*Math.floor(4*draw());
+  return 5 + (start + step*((round-1)%8))%8;
 }
 
 // Start from a complete partition. Folding three rows into a U around a
@@ -58,22 +63,27 @@ function penalty(routes,size,pearls) {
     for (let i=2;i<route.length;i++) if (route[i]+route[i-2]!==2*route[i-1]) turns++;
     if (before===turns) straight++;
   }
+  const bends=size<=7?2*size-5:Math.floor(size*size*.29);
+  const loops=size<=7?(size===7 ? 2 : 1):Math.ceil(routes.length/2);
   return Math.max(0,pearls-long)*8 + Math.max(0,short-1)*3 +
-    Math.max(0,straight-1)*2 + Math.max(0,2*size-5-turns) +
-    Math.max(0,(size===7 ? 2 : 1)-detours)*2;
+    Math.max(0,straight-1)*2 + Math.max(0,bends-turns) +
+    Math.max(0,loops-detours)*2;
 }
 
 export function generateTide(seed, round, difficulty='mixed') {
-  const fixed=['easy','normal','hard'].indexOf(difficulty);
+  const fixed=fixedModes.indexOf(difficulty);
   const mixed=fixed<0;
   const size=mixed ? mixedSize(seed,round) : 5+fixed;
   const draw=randomStream(seed,round,mixed ? 83 : 89+size);
   const adjacent=Array.from({length:size*size},(_,i)=>
     [i-size,i+size,i%size ? i-1 : -1,i%size<size-1 ? i+1 : -1].filter(j=>j>=0 && j<size*size));
-  const folds=draw()<.4 ? (size===5 ? 0 : 2) : 1;
+  // Each fold consumes three rows. Keep at most ten distinct animals.
+  const minFolds=Math.max(1,size-10);
+  const folds=size<=7 ? (draw()<.4 ? (size===5 ? 0 : 2) : 1) :
+    minFolds+Math.floor(draw()*(Math.floor(size/3)-minFolds+1));
   const working=partition(size,folds);
   // Alternating pearl counts rule out an identical consecutive puzzle.
-  const count=(size===5 ? 1 : 2)+((seed^round^Number(mixed))&1);
+  const count=Math.floor(size/3)+((seed^round^Number(mixed))&1);
   let routes, best=Infinity;
   // Fixed limits keep generation bounded and reproducible across devices.
   for (let attempt=0;attempt<48;attempt++) {

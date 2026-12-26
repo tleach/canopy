@@ -13,14 +13,14 @@ export function randomStream(seed,round,salt=0) {
   };
 }
 
-const names={mixed:'Mixed',easy:'Easy',normal:'Normal',hard:'Hard'};
-const modes=Object.keys(names);
+const standardModes={mixed:'Mixed',easy:'Easy',normal:'Normal',hard:'Hard'};
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const freshSeed=()=>Math.floor(Math.random()*4294967296);
 
 // Persist one board per difficulty. Keeping the board as well as its seed
 // preserves an unfinished puzzle even after the generator or dictionary changes.
-export function endlessModes(data,generate,validBoard) {
+export function endlessModes(data,generate,validBoard,names=standardModes) {
+  const modes=Object.keys(names);
   const prior=data.endless;
   const seed=count(prior?.seed)&&prior.seed<=0xffffffff ? prior.seed : freshSeed();
   const runs={};
@@ -63,15 +63,17 @@ const waves=[
   '<path d="M5 18v-4h3v4zM11 18v-9h3v9z"/>',
   '<path d="M5 18v-4h3v4zM11 18v-9h3v9zM17 18V4h3v14z"/>'
 ];
-export function modePicker(state,kind,titleId,finished) {
-  const sizes=kind==='wind'?['5–7 letters','5 letters','6 letters','7 letters']:['5×5 to 7×7','5×5 grid','6×6 grid','7×7 grid'];
+export function modePicker(state,kind,titleId,finished,names=standardModes) {
+  const modes=Object.keys(names);
+  const sizes=kind==='wind'?['5–7 letters','5 letters','6 letters','7 letters']:
+    modes.map((_,i)=>i ? (i+4)+'×'+(i+4)+' grid' : '5×5 to '+(modes.length+3)+'×'+(modes.length+3));
   const total=Object.values(state.runs).reduce((sum,r)=>sum+r.solved,0);
   const markup=modes.map((mode,i)=>{
     const run=state.runs[mode];
     const here=state.active===mode;
     const action=!run?'Play':run.progress?.finished?'Next':here?'Continue':'Resume';
     return '<button data-difficulty="'+mode+'" class="difficulty" aria-current="'+here+'">'+
-      '<svg viewBox="0 0 24 24" aria-hidden="true">'+waves[i]+'</svg>'+
+      '<svg viewBox="0 0 24 24" aria-hidden="true">'+waves[Math.min(i,waves.length-1)]+'</svg>'+
       '<span><strong>'+names[mode]+'</strong><small>'+sizes[i]+(run?' · '+run.solved+' solved':'')+'</small></span>'+
       '<span class="go">'+action+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>';
   }).join('');

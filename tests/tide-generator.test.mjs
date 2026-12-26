@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {generateTide} from '../dist/tide-generator.js';
 import {adjacent,assign,blank,hint,pickup,solved,step,valid} from '../dist/tide-engine.js';
 
-const modes=['easy','normal','hard'];
+const modes=['easy','normal','hard','grid8','grid9','grid10','grid11','grid12'];
 
 // Ignore colour swaps, reflections and rotations when measuring variety.
 function layout({size:n,routes}) {
@@ -29,7 +29,7 @@ test('Tideways creates varied, full, shortcut-free solutions for each requested 
       const game=generateTide(14207,round,mode);
       const {routes,size,ends,pearls}=game;
       assert.equal(size,5+i);
-      assert.ok(routes.length>=4 && routes.length<=6);
+      assert.ok(routes.length>=4 && routes.length<=(size<8?6:10));
       assert.equal(Object.keys(ends).length,routes.length*2);
       assert.ok(valid(game,routes) && solved(game,routes));
       for (const row of routes) {
@@ -40,7 +40,7 @@ test('Tideways creates varied, full, shortcut-free solutions for each requested 
         }
       }
       const count=Object.keys(pearls).length;
-      assert.ok(count>=1 && count<=3);
+      assert.ok(count>=1 && count<=(size<8?3:5));
       assert.notEqual(count,previous);
       previous=count;
       for (const [pos,id] of Object.entries(pearls)) {
@@ -56,15 +56,15 @@ test('Tideways creates varied, full, shortcut-free solutions for each requested 
 
 test('mixed rounds visit all sizes and reproduce the same game after a restart',()=>{
   for (const seed of [0,1,0xdeadbeef,0xffffffff]) {
-    for (const first of [1,28,2**32+3]) {
+    for (const first of [1,25,2**32+1]) {
       const sizes=[];
-      for (let round=first;round<first+3;round++) {
+      for (let round=first;round<first+8;round++) {
         const board=generateTide(seed,round);
         assert.deepEqual(board,generateTide(seed,round,'mixed'));
         assert.notDeepEqual(board,generateTide(seed,round,modes[board.size-5]));
         sizes.push(board.size);
       }
-      assert.deepEqual(sizes.sort(),[5,6,7]);
+      assert.deepEqual(sizes.sort((a,b)=>a-b),[5,6,7,8,9,10,11,12]);
     }
   }
 });

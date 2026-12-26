@@ -1,9 +1,9 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=17;
+const build=18;
 const games = [
   {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
   {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},
-  {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer strikes standard sprint', copy:'Beat the clock and clear the maze before your third strike.'},
+  {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer strikes standard sprint tubes bends pipes hidden', copy:'Send arrows through pipes and uncover hidden layers before time runs out.'},
   {id:'summit', name:'Summit', category:'Logic', type:'Merge', tags:'number sliding swipe puzzle doubles powers of two', copy:'Slide matching numbers together and climb to 2048.'},
   {id:'jade', name:'Jade Mahjong', category:'Logic', type:'Tile pairs', tags:'mahjongg solitaire match tiles bamboo pairs', copy:'Match free pairs to clear the layers of ivory tiles.'},
   {id:'loose', name:'Loose Ends', category:'Logic', type:'Knots', tags:'untie untangle untying ropes pegs knots string tangle', copy:'Move the pegs to untangle a knot of coloured ropes.'},
@@ -11,7 +11,7 @@ const games = [
   {id:'bloom', name:'Wordbloom', category:'Word', type:'Daily puzzle', tags:'letters guessing free play', copy:'Find the hidden five-letter word in six guesses.'},
   {id:'glow', name:'Glowtrail', category:'Arcade', type:'Matching', tags:'firefly 30 moves 60 seconds 60s sprint zen', copy:'Link fireflies, close loops and catch moonlight.'},
   {id:'sudoku', name:'Sudoku', category:'Logic', type:'Number grid', tags:'9x9 digits notes', copy:'Solve endless number puzzles at your own pace.'},
-  {id:'tide', name:'Tideways', category:'Logic', type:'Path puzzle', tags:'matching pearls ocean', copy:'Link sea creatures in 32 reefs or play endless puzzles.'},
+  {id:'tide', name:'Tideways', category:'Logic', type:'Path puzzle', tags:'matching pearls ocean 8x8 9x9 10x10 11x11 12x12', copy:'Link sea creatures across 112 levels or play endless grids up to 12×12.'},
   {id:'snooker', name:'Snooker', category:'Sports', type:'3D', tags:'cue billiards pool balls solo two players drills spin rivals computer opponents', copy:'Play four rivals, from rookie to master.'},
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades apples oranges lemons pears grapes blueberries', copy:'Match fruit, fill harvest orders and earn sunlight.'}

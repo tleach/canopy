@@ -609,3 +609,19 @@ test('v16 offline Slipstream updates the maze generator and touch controls toget
   await checkOfflineFiles(sw,['slip.html','slip.js','slip.css','slip-engine.js']);
   assert.match(await (await sw.get('slip')).text(),/id="zoom"/);
 });
+
+test('v17 offline Slipstream and Tideways upgrade together with layers and large Endless grids',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'17';
+  await sw.caches.open(previous);
+  for(const id of ['tide','slip']){
+    const old=await sw.caches.open(previous+':'+id);
+    await old.put(sw.url(id+'.html'),new Response('old puzzle'));
+  }
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['slip','tide']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['tide.html','tide.css','tide.js','tide-engine.js','tide-generator.js','endless.js','endless.css',
+    'slip.html','slip-engine.js','slip.js','slip.css']);
+  assert.match(await (await sw.get('tide')).text(),/id="lens"/);
+  assert.match(await (await sw.get('slip')).text(),/id="decks"/);
+});

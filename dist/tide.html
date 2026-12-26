@@ -98,6 +98,37 @@
         <use href="#eyes" transform="translate(50 40) scale(1.15)"/>
         <path d="M39 69Q50 73 61 69" stroke="#ffcc89" stroke-width="4" fill="none" stroke-linecap="round"/>
       </g>
+      <g id="shell">
+        <path id="shellBody" d="M37 87Q30 94 22 86L27 75 9 50Q1 35 15 31Q12 17 30 18Q38 3 50 14Q63 3 70 18Q88 17 85 31Q99 35 91 50L73 75 78 86Q70 94 63 87Z"/>
+        <use href="#shellBody" fill="url(#pop)" stroke="#ffdbef" stroke-width="2.5"/>
+        <path d="M16 33L29 50M31 19L38 42M50 16V40M69 19L62 42M84 33L71 50M33 78Q50 84 67 78" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <use href="#eyes" transform="translate(50 56) scale(1.02)"/>
+      </g>
+      <g id="ray">
+        <path d="M52 56Q69 69 60 81Q49 93 37 89" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path id="rayBody" d="M24 38Q30 26 31 16Q39 20 40 27Q50 23 60 27Q61 20 69 16Q70 26 76 38L96 48Q94 63 79 66L61 68Q50 82 39 68L21 66Q6 63 4 48Z"/>
+        <use href="#rayBody" fill="url(#pop)" stroke="#ccfcff" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M14 54L22 57M86 54L78 57M44 34H56" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+        <use href="#eyes" transform="translate(50 49)"/>
+      </g>
+      <g id="squid">
+        <path d="M27 57Q14 45 12 27Q24 31 38 31H62Q76 31 88 27Q86 45 73 57Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M28 62Q34 83 16 79M41 62Q45 73 37 91M59 62Q54 73 63 91M72 62Q66 83 84 79" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+        <path id="squidBody" d="M24 63Q18 32 50 5Q82 32 76 63Q50 74 24 63"/>
+        <use href="#squidBody" fill="url(#pop)" stroke="#edffcd" stroke-width="2.5"/>
+        <path d="M37 32Q39 25 46 20" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+        <use href="#eyes" transform="translate(50 46)"/>
+      </g>
+      <g id="seal">
+        <path d="M36 55Q5 50 10 69Q13 78 31 73M64 55Q95 50 90 69Q87 78 69 73M30 69Q18 83 23 88Q31 95 50 85Q69 95 77 88Q82 83 70 69Z"/>
+        <ellipse cx="50" cy="49" rx="35" ry="37"/>
+        <ellipse cx="50" cy="49" rx="35" ry="37" fill="url(#pop)" stroke="#fff" stroke-width="2"/>
+        <path d="M34 22Q39 19 46 19" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="50" cy="57" rx="18" ry="12" fill="white"/>
+        <use href="#eyes" transform="translate(50 45) scale(1.2)"/>
+        <path d="M43 49Q50 46 57 49Q50 59 43 49" fill="#192350"/>
+        <path d="M34 54L13 51M34 58L14 61M66 54L87 51M66 58L86 61" stroke="#35436a" stroke-width="2.3" stroke-linecap="round"/>
+      </g>
       <radialGradient id="nacre" cx=".35" cy=".27" r=".7">
         <stop stop-color="white"/><stop offset=".53" stop-color="#e4faff"/><stop offset=".8" stop-color="#b3a5e0"/><stop offset="1" stop-color="#f8d0f9"/>
       </radialGradient>
@@ -129,6 +160,10 @@
       <div id="board" role="group" aria-describedby="instruction">
         <svg id="lagoon" aria-hidden="true"><g id="routes"></g><g id="life"></g><g id="echo"></g></svg>
         <div id="touch"></div>
+        <svg id="lens" aria-hidden="true" hidden>
+          <use href="#seabed"/><use href="#routes"/><use href="#life"/>
+          <rect id="target" width="94" height="94" rx="14" fill="none" stroke="white" stroke-width="5"/>
+        </svg>
       </div>
     </section>
     <div id="feedback"><span id="instruction" role="status"></span><button id="continue" hidden></button></div>

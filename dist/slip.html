@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#091b3a">
+  <meta name="theme-color" content="#e9faf8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Canopy">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Release winding arrows before time runs out. Three blocked arrows end the attempt.">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Trace a way out through winding arrows, numbered pipes and hidden layers. Clear the maze before time runs out.">
   <title>Slipstream · Canopy</title>
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -19,76 +19,158 @@
 </head>
 <body data-game="slip">
   <script type="module" src="./entry.js"></script>
-  <svg id="coast" viewBox="0 0 760 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <svg class="swatches" width="0" height="0" aria-hidden="true">
     <defs>
-      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#081936"/><stop offset=".44" stop-color="#344b89"/><stop offset=".61" stop-color="#ad668d"/><stop offset=".68" stop-color="#ffac84"/></linearGradient>
-      <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#2574a0"/><stop offset=".3" stop-color="#16406c"/><stop offset="1" stop-color="#06142e"/></linearGradient>
-      <pattern id="stars" width="157" height="123" patternUnits="userSpaceOnUse"><g fill="#e1faff"><circle r="1.25" cx="30" cy="33"/><circle r=".9" cx="124" cy="52"/><circle r=".7" cx="62" cy="97"/><circle r="1.2" cx="9" cy="117"/></g></pattern>
+      <linearGradient id="heartRed" x2="0" y2="1">
+        <stop stop-color="#ff656a"/><stop offset=".48" stop-color="#ff3546"/><stop offset="1" stop-color="#e41036"/>
+      </linearGradient>
+      <linearGradient id="heartEmpty" x2="0" y2="1">
+        <stop stop-color="#b5d1e0"/><stop offset="1" stop-color="#f8ffff"/>
+      </linearGradient>
+      <path id="heartShape" d="M16 28C12 25 2 18.5 2 10.8 2 2.2 12 .8 16 7.7 20 .8 30 2.2 30 10.8 30 18.5 20 25 16 28Z"/>
+      <path id="heartShine" d="M6.3 11.6Q7 7.1 11.4 7.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+      <linearGradient id="clockGold" x2=".24" y2="1">
+        <stop stop-color="#fff9a4"/><stop offset=".38" stop-color="#ffcc42"/><stop offset="1" stop-color="#ff9424"/>
+      </linearGradient>
+      <linearGradient id="clockFace" x2="0" y2="1">
+        <stop stop-color="#d5ebff"/><stop offset="1" stop-color="#fff"/>
+      </linearGradient>
+      <linearGradient id="blueGlass" x2=".32" y2="1">
+        <stop stop-color="#b2ffff"/><stop offset=".52" stop-color="#5aebff"/><stop offset="1" stop-color="#24ace8"/>
+      </linearGradient>
+      <radialGradient id="yellowGlass" cx=".35" cy=".29" r=".75">
+        <stop stop-color="#ffffca"/><stop offset=".64" stop-color="#ffe457"/><stop offset="1" stop-color="#ffae15"/>
+      </radialGradient>
     </defs>
-    <path d="M0 0H760V750H0Z" fill="url(#sky)"/>
-    <path d="M0 0H760V605H0Z" fill="url(#stars)" opacity=".55"/>
-    <circle cx="595" cy="642" r="67" fill="#ffdeb4"/>
-    <path d="M0 640L112 656L213 709L310 719L417 684L488 687L579 712L709 648L760 623V746H0Z" fill="#36406b"/>
-    <path d="M0 680L112 701L200 739H502L600 701L760 678V752H0Z" fill="#172753"/>
-    <path d="M0 738H760V1080H0Z" fill="url(#sea)"/>
-    <path d="M542 742h114l-84 6 59 8-97 5 88 8-75 3 48 10-66 3 113 10-48 5 23 7" fill="#ffceb2" opacity=".58"/>
-    <path d="M0 790Q190 753 404 803T760 812M0 872Q222 845 430 885T760 892M0 973Q200 920 466 969T760 955" stroke="#afecff" stroke-width="2" fill="none" opacity=".19"/>
   </svg>
   <main>
     <header>
-      <a class="round" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
-      <h1>Slip<em>stream</em></h1>
-      <button id="help" class="round" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4c-2 1-3 2-3 4m0 4h.1"/></svg></button>
+      <a class="key" href="./" aria-label="Back to Canopy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="summary">
+        <h1><span class="sr">Slipstream</span><span>Level <strong id="level"></strong></span><span id="difficulty"></span></h1>
+        <div id="stats">
+          <div class="clock">
+            <svg viewBox="0 0 40 44" aria-hidden="true">
+              <g stroke="#974a13" stroke-width="1.8" fill="url(#clockGold)" stroke-linejoin="round">
+                <path d="M8.2 13.8 3 8.6l3.6-3.4 5.2 5.1M28 10l5.2-5 3.6 3.6-5.3 5.2"/>
+                <rect x="17" y="3" width="6" height="8" rx="1"/><rect x="14" y="1.5" width="12" height="5" rx="2.5"/>
+                <circle cx="20" cy="24" r="18"/><circle cx="20" cy="24" r="13.8" fill="url(#clockFace)" stroke="#d8841a" stroke-width="1.5"/>
+              </g>
+              <path d="M20 13v1m0 19v2M9 24h1m20 0h1" fill="none" stroke="#608eab" stroke-width="2" stroke-linecap="round"/>
+              <path d="M20 14v10l6 3" fill="none" stroke="#163f76" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="20" cy="24" r="2.6" fill="#204e8a"/>
+            </svg>
+            <span class="sr">Time left</span><strong id="counter" role="timer"></strong>
+            <span class="track" aria-hidden="true"><span id="timeBar"></span></span>
+          </div>
+          <span id="strikes" role="img">
+            <svg id="strike1" aria-hidden="true" viewBox="0 0 32 32"><use href="#heartShape"/><use href="#heartShine"/></svg>
+            <svg id="strike2" aria-hidden="true" viewBox="0 0 32 32"><use href="#heartShape"/><use href="#heartShine"/></svg>
+            <svg id="strike3" aria-hidden="true" viewBox="0 0 32 32"><use href="#heartShape"/><use href="#heartShine"/></svg>
+          </span>
+        </div>
+      </div>
+      <button id="pause" class="key" aria-label="Pause game">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.8"/><rect x="14" y="4" width="5" height="16" rx="1.8"/></svg>
+      </button>
     </header>
-    <div id="modes" role="group" aria-label="Play mode"><button id="drift">Standard</button><button id="rush">Sprint</button></div>
-    <div id="stats">
-      <div>Level<strong id="level"></strong></div>
-      <div>Grid<strong id="size"></strong></div>
-      <div>Arrows<strong id="left"></strong></div>
-      <div>Time<strong id="counter" role="timer"></strong></div>
-      <div>Strikes
-        <span id="strikes" role="img">
-          <svg id="strike1" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
-          <svg id="strike2" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
-          <svg id="strike3" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
-        </span>
-      </div>
-      <span class="track" aria-hidden="true"><span id="timeBar"></span></span>
+    <div class="arena">
+      <section id="tray" aria-label="Arrow maze">
+        <div id="board">
+          <svg id="maze" aria-hidden="true">
+            <defs><pattern id="dots" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="7" fill="#769eaa" opacity=".34"/></pattern></defs>
+            <g id="decks"></g>
+            <rect id="paper" width="100%" height="100%" fill="url(#dots)"/>
+            <g id="paths"></g><g id="pipes"></g><g id="cue"></g><g id="effects"></g>
+          </svg>
+          <div id="keys"></div>
+        </div>
+      </section>
     </div>
-    <section id="tray" aria-label="Arrow maze">
-      <div id="board">
-        <svg id="maze" aria-hidden="true">
-          <defs><pattern id="dots" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="5" fill="#7998bd" opacity=".6"/></pattern></defs>
-          <rect id="paper" width="100%" height="100%" fill="url(#dots)"/>
-          <g id="paths"></g><g id="cue"></g>
+    <footer>
+      <section id="status">
+        <svg id="locator" aria-hidden="true" viewBox="0 0 100 100" hidden>
+          <rect id="region" fill="#19abe55c" stroke="#10669e" stroke-width="5"/>
         </svg>
-        <div id="keys"></div>
-      </div>
-    </section>
-    <section id="status">
-      <svg id="locator" aria-hidden="true" viewBox="0 0 100 100" hidden>
-        <rect id="region" fill="#77f9e470" stroke="#77f9e4" stroke-width="5"/>
-      </svg>
-      <div id="note" role="status" aria-live="polite"></div>
-      <button class="primary" id="next">Next level</button>
-    </section>
-    <nav aria-label="Game controls">
-      <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 0 12"/></svg>Undo</button>
-      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
-      <button id="zoom" aria-label="Zoom in"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path id="plus" d="M10 7v6"/></svg><span id="zoomLabel">Zoom</span></button>
-      <button id="restart"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>Restart</button>
-    </nav>
-    <p id="storage" hidden>Storage unavailable. Progress may be lost.</p>
+        <div id="note" role="status" aria-live="polite"></div>
+        <button class="primary" id="next" hidden>Next level</button>
+      </section>
+      <nav aria-label="Game controls">
+        <button id="undo">
+          <span class="key">
+            <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 7 6 15l8 8m-7-8h16a9 9 0 0 1 0 18h-6"/>
+            </svg>
+          </span>
+          Undo
+        </button>
+        <button id="freeze" aria-label="Freeze time for 10 seconds" aria-describedby="charges">
+          <span class="key">
+            <svg viewBox="0 0 40 40" aria-hidden="true" stroke-linejoin="round">
+              <path d="M8.5 5.5C8.5 14 12 16 16.8 20 11.4 24.7 8.5 25.7 8.5 35h23c0-9.3-2.9-10.3-8.3-15 4.8-4 8.3-6 8.3-14.5Z" fill="url(#clockFace)" stroke="#135795" stroke-width="2"/>
+              <path d="M12.1 11h15.8c-1.6 3.8-6 5-7.9 9-1.9-4-6.3-5.2-7.9-9ZM11.5 33Q12 30 20 25.8 28 30 28.5 33Z" fill="url(#blueGlass)" stroke="#008fc5" stroke-width="1.1"/>
+              <path d="M20 19v8" stroke="#00aad6" stroke-width="1.3" stroke-dasharray="1.6 1.4"/>
+              <g fill="url(#clockGold)" stroke="#a15717" stroke-width="1.7">
+                <rect x="6" y="2.3" width="28" height="5.3" rx="2.5"/><rect x="6" y="32.4" width="28" height="5.3" rx="2.5"/>
+              </g>
+            </svg>
+            <span id="charges">3</span>
+          </span>
+          Freeze
+        </button>
+        <button id="hint">
+          <span class="key">
+            <svg viewBox="0 0 40 40" aria-hidden="true" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3.3 8 2.5 1.6m28.4 0L36.7 8M2 18h3m30 0h3m-6-13 1.9-2.7M8 5 6.1 2.3" stroke="#f69204"/>
+              <path d="M14.2 29c0-5.9-6.6-6.1-6.6-14.1a12.4 12.4 0 1 1 24.8 0c0 8-6.6 8.2-6.6 14.1Z" fill="url(#yellowGlass)" stroke="#aa6718"/>
+              <path d="M12.2 14a8 8 0 0 1 5.3-6.8" stroke="white" fill="none" stroke-width="3"/>
+              <path d="m17.8 28-2.2-11 4.4 2.7 4.4-2.7-2.2 11" stroke="#be740b" fill="none" stroke-width="1.6"/>
+              <path d="m14 28 1 6 3 3h4l3-3 1-6Z" fill="#8da8c0" stroke="#244778"/><path d="M15 31h10" stroke="#e0f3ff"/>
+            </svg>
+          </span>
+          Hint
+        </button>
+        <button id="zoom" aria-label="Zoom in">
+          <span class="key">
+            <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke-linecap="round" stroke="currentColor">
+              <path d="m24 24 10 10" stroke-width="7"/><path d="m26 25 8 8" stroke="#507dc2" stroke-width="3"/>
+              <circle cx="16.5" cy="16.5" r="12.6" fill="#abebff" stroke-width="3.2"/>
+              <path d="M8.5 14Q10 9 14 8.5" stroke="white" stroke-width="2.6"/>
+              <path d="M11 16.5h11" stroke-width="3"/><path id="plus" d="M16.5 11v11" stroke-width="3"/>
+            </svg>
+          </span>
+          <span id="zoomLabel">Zoom</span>
+        </button>
+        <button id="help" aria-label="How to play">
+          <span class="key">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="15" stroke="#2d588d" stroke-width="2.5" fill="#578ed3"/>
+              <path d="M14.3 15.2A5.7 5.7 0 0 1 20.1 10c6.6 0 7.6 7.2 2.7 9.6-2 1-2.8 2.1-2.8 4M20 29h.1" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/>
+            </svg>
+          </span>
+          Help
+        </button>
+      </nav>
+      <div class="meta"><span id="modeLabel">Standard</span><span id="size"></span><span><strong id="left"></strong> left</span></div>
+      <p id="storage" hidden>Storage unavailable. Progress may be lost.</p>
+    </footer>
   </main>
   <dialog id="modal" aria-labelledby="heading">
     <h2 id="heading"></h2>
-    <div id="rules">
-      <p>Tap anywhere on an arrow to send it out of the maze. Look straight ahead from its tip. If another arrow blocks the way, a cross shows where they meet.</p>
-      <p>Each level adds an arrow until you reach 176. The grid grows from 6×6 to 28×28. After that, new mazes keep coming.</p>
-      <p>Tap Zoom or pinch to look closer. Drag to move around. The small square shows which part of the maze you can see. Tap Fit for the whole grid.</p>
-      <p>Clear the board before time runs out. Each blocked arrow costs one strike. On the third strike or at zero time, restart the same level.</p>
-      <p>Standard gives you more time than Sprint. Both clocks start when the maze opens and pause while you’re away or reading these rules. Each mode saves separately.</p>
-      <p>Hint lights a clear route. Undo returns the last arrow and keeps your strikes and time spent.</p>
+    <div id="settings" hidden>
+      <div id="modes" role="group" aria-label="Play mode"><button id="drift">Standard</button><button id="rush">Sprint</button></div>
+      <p>Sprint gives you less time. Each mode saves your progress separately.</p>
+      <button id="restart">Restart level</button>
+    </div>
+    <div id="rules" hidden>
+      <p><strong>Find an exit.</strong> Tap anywhere on an arrow to send it out. Press and hold to preview its route. A blocked arrow turns red and costs one heart. Lose all three hearts or run out of time and you’ll need to retry.</p>
+      <p><strong>Follow the pipes.</strong> Enter either open end of a blue pipe and the arrow comes out the other end. Each successful trip lowers the number by one. At zero, the pipe breaks away.</p>
+      <p><strong>Uncover a layer.</strong> A shaded patch blocks arrows coming from outside, even across empty squares. Clear every arrow on top to reveal the arrows and pipes underneath.</p>
+      <p><strong>Look closer.</strong> Pinch or tap Zoom. Drag to move around and use the small map to keep your bearings. Tap Fit for the full maze.</p>
+      <p><strong>Take a moment.</strong> Freeze stops the clock for 10 seconds, three times per level. Hint shows a clear route. Undo brings back your last arrow without restoring hearts or time.</p>
+      <p>Each level adds an arrow until you reach 176, plus any hidden arrows. Fresh mazes keep coming, even offline.</p>
     </div>
     <p id="detail"></p>
     <button class="primary" id="accept">Got it</button>
