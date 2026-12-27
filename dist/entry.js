@@ -68,6 +68,7 @@ const voices={
  gems:         [587, .17,  1.04,       2.1,      .04],
  fern:         [494, .13,  1.16,       2.5,      .042],
  prism:        [415, .25,  .997,       3,        .044],
+ kickabout:    [330, .17,  .99,        2.03,     .046],
  rally:        [392, .18,  .996,       2.01,     .043],
  bloom:        [440, .084, .84,        2.4,      .047],
  cats:         [392, .155, 1.18,       2,        .049],
@@ -110,12 +111,39 @@ function rallyImpact(ctx,kind,step){
  note(ctx,shell*pitch,at,decay*.67,level*(kind==='bounce' ? .95 : .62),.985,.0007);
  note(ctx,shell*1.87,at,.017,level*(.22+.14*speed),.81,.0005);
 }
+// The low note is the ball compressing, the high one the boot or board.
+// A goal gets a short double whistle, distinct from the match result.
+const footballHits={
+ //       body Hz  tap Hz   decay   gain   sweep
+ kick:      [212,   620,    .136,   .105,   .48],
+ tackle:    [165,   380,    .094,   .086,   .61],
+ block:     [266,   770,    .101,   .072,   .70],
+ take:      [324,   578,    .071,   .049,   .76],
+ wall:      [228,   480,    .086,   .061,   .69],
+ post:      [714,  1567,    .207,   .052,   .98]
+};
+function footballImpact(ctx,kind,step){
+ const [body,tap,length,gain,sweep]=footballHits[kind];
+ const speed=Math.max(0,Math.min(6,step))/6,at=ctx.currentTime;
+ const level=gain*(.67+.33*speed),pitch=.97+.06*speed;
+ note(ctx,body*pitch,at,length,level,sweep,.002);
+ note(ctx,tap*pitch,at,kind==='post'?.124:.036,level*.53,kind==='post'?.99:.67,.001);
+ if(kind==='tackle')note(ctx,237,at+.049,.084,level*.64,.58,.002);
+}
 function play(event,step=0){
  const ctx=context();
  if(!ctx||!voices[game])return;
  try{
   if(game==='rally'&&Object.hasOwn(impacts,event))return rallyImpact(ctx,event,step);
   const now=ctx.currentTime;
+  if(game==='kickabout'){
+   if(Object.hasOwn(footballHits,event))return footballImpact(ctx,event,step);
+   if(event==='goal'){
+    note(ctx,1318,now,.093,.044,1.08);
+    note(ctx,1568,now+.103,.217,.045,.984);
+    return;
+   }
+  }
   const [base,decay,sweep,partial,level]=voices[game];
   const tick=event==='tick';
   // A fast swipe may cross several cells in the same touch event.

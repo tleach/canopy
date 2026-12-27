@@ -7,8 +7,8 @@ const read = file => readFileSync(new URL('../dist/' + file, import.meta.url), '
 const code = read('library.js').replace(/^import .*?;$/gm, '');
 const markup = read('index.html');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const all = ['rally','alibi','crown','marbles','fern','prism','gems','flowers','cats','slip','summit','jade','loose','solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
-const featured = ['rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
+const all = ['kickabout','rally','alibi','crown','marbles','fern','prism','gems','flowers','cats','slip','summit','jade','loose','solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
+const featured = ['kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
 
 // Run the actual library against a minimal DOM and an asynchronous offline store.
 const build=Number(code.match(/const build=(\d+)/)[1]);
@@ -101,10 +101,10 @@ test('category buttons, search by game type, empty results and reset', async () 
   assert.ok(!classes.has('searching'));
 });
 
-test('all twenty-one covers and launch links are available from the cards and carousel',async()=>{
+test('all twenty-two covers and launch links are available from the cards and carousel',async()=>{
   const {ids} = await library();
   const css = read('library.css');
-  assert.ok(markup.includes('rel="preload" href="./rally-cover.webp"'));
+  assert.ok(markup.includes('rel="preload" href="./kickabout-cover.webp"'));
   assert.equal(ids.pages.controls.length,featured.length);
   for (const id of featured) {
     const url='href="./'+id+'.html"';
@@ -120,18 +120,19 @@ test('all twenty-one covers and launch links are available from the cards and ca
     assert.ok(read(id+'.html').includes('data-game="'+id+'"'));
     ids.next.onclick();
   }
-  assert.equal(ids.slide.dataset.game,'rally');
+  assert.equal(ids.slide.dataset.game,'kickabout');
 });
 
 test('categories and theme search include the new games and procedural modes',async()=>{
   const {ids,visible}=await library();
   for (const [category,expected] of [
-    ['Arcade',['gems','glow','orchard']],['Sports',['rally','snooker']],['Logic',['alibi','crown','marbles','prism','cats','slip','summit','jade','loose','sudoku','tide']],['Calm',['flowers']],['All',all]
+    ['Arcade',['gems','glow','orchard']],['Sports',['kickabout','rally','snooker']],['Logic',['alibi','crown','marbles','prism','cats','slip','summit','jade','loose','sudoku','tide']],['Calm',['flowers']],['All',all]
   ]) {
     ids.filters.onclick({target:ids.filters.control('category',category)});
     assert.deepEqual(visible(),expected);
   }
   for (const [query,expected] of [
+    ['football',['kickabout']],['soccer',['kickabout']],['1v1 Pip',['kickabout']],['one on one football',['kickabout']],
     ['table tennis',['rally']],['ping pong',['rally']],['ping-pong',['rally']],['3D ping pong table tennis',['rally']],
     ['mystery',['alibi']],['detective',['alibi']],['logic grid deduction',['alibi']],['whodunit',['alibi']],
     ['chess',['crown']],['peg solitaire',['marbles']],['word search',['fern']],['code breaker',['prism']],['jewels',['gems']],
@@ -156,9 +157,9 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
     assert.ok(ids.slide.control('play',id).tag.includes('href="./'+id+'.html"'));
     assert.equal(ids.pages.controls.filter(node=>node.tag.includes('aria-pressed="true"')).length,1);
   }
-  check('rally');
+  check('kickabout');
   ids.prev.onclick(); check('solitaire');
-  ids.next.onclick(); check('rally');
+  ids.next.onclick(); check('kickabout');
   ids.pages.onclick({target:ids.pages.control('slide',String(featured.indexOf('tide')))}); check('tide');
   assert.match(ids.slide.innerHTML,/Continue/);
   ids.featured.touchstart({touches:[{clientX:240,clientY:100}]});
@@ -196,7 +197,7 @@ test('offline users can launch saved games but never navigate to unsaved games',
   const {ids,click,navigator,events} = await library({online:false});
   assert.equal(ids.notice.hidden,false);
   assert.equal(click('play','tide'),false);
-  assert.equal(click('play','rally',ids.slide),true);
+  assert.equal(click('play','kickabout',ids.slide),true);
   assert.equal(click('play','solitaire'),true);
   assert.match(ids.toast.textContent,/Connect/);
   navigator.onLine = true;
@@ -207,15 +208,15 @@ test('offline users can launch saved games but never navigate to unsaved games',
 
 test('selective downloads launch all new games offline and searches respect the Offline tab',async()=>{
   const {ids,click,visible,navigator,events}=await library();
-  const newGames=['rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','snooker','orchard'];
+  const newGames=['kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','snooker','orchard'];
   for(const id of newGames)click('save',id);
   await settle();
   navigator.onLine=false;
   events.offline();
   ids.offline.onclick();
   await settle();
-  assert.deepEqual(visible(),['rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','tide','snooker','orchard']);
-  assert.equal(Number(ids.count.textContent),13);
+  assert.deepEqual(visible(),['kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','tide','snooker','orchard']);
+  assert.equal(Number(ids.count.textContent),14);
   for(const id of newGames)assert.equal(click('play',id),false);
   ids.query.value='endless';
   ids.query.oninput();

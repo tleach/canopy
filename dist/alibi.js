@@ -1,5 +1,5 @@
 import {settings} from './alibi-cases.js';
-import {puzzle,pairs,bookSize,maxCase,describe,evidence,leadText,fresh,valid,shown,markCell,accused,hint,address} from './alibi-engine.js';
+import {puzzle,bookSize,maxCase,describe,evidence,leadText,fresh,valid,shown,markCell,accused,hint} from './alibi-engine.js';
 
 const $=id=>document.getElementById(id);
 const modal=$('modal'),sheet=$('sheet'),key='canopy.alibi.v1';
@@ -7,7 +7,7 @@ const sound=(event,n)=>globalThis.canopySound?.play(event,n);
 const labels=['Suspect','Place','Item'];
 const tick='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 5"/></svg>';
 const cross='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>';
-let p,s,flag=-1,cells=[],files={current:1,games:{}};
+let p,s,flag=-1,highlight=-1,cells=[],files={current:1,games:{}};
 const legal=k=>Number.isSafeInteger(k)&&k>0&&k<=maxCase;
 try{
  const saved=JSON.parse(localStorage.getItem(key));
@@ -61,26 +61,45 @@ $('list').onclick=()=>{
   '<p>Tap a clue to cross it off or bring it back.</p><div id="full"></div><button class="gold" id="back">Back to grid</button>');
  fillClues($('full'));$('back').onclick=()=>modal.close();
 };
+// Keep the original three square blocks in storage. The lower block
+// shares place columns with the top left, so its saved indices transpose.
 function build(){
- const [a,b]=pairs[s.grid],rows=p.sets[a],cols=p.sets[b];
- pairs.forEach((_,i)=>$('tab'+i).setAttribute('aria-pressed',String(i===s.grid)));
- let markup='<table class="'+(p.n===4?'four':'three')+'" aria-label="'+labels[a]+' and '+labels[b]+'"><thead><tr><th>'+labels[a]+'</th>'+
-  cols.map(v=>'<th scope="col"><span>'+v+'</span></th>').join('')+'</tr></thead><tbody>';
- cells=[];
- for(let i=0;i<p.n;i++){
-  markup+='<tr><th scope="row">'+rows[i]+'</th>';
-  for(let j=0;j<p.n;j++){
-   const k=s.grid*p.n*p.n+i*p.n+j;cells.push(k);
-   markup+='<td><button id="cell'+k+'"></button></td>';
-  }
-  markup+='</tr>';
+ const {n,sets}=p;
+ const categories=['Suspects','Places','Items'];
+ const columns=[...sets[1],...sets[2]];
+ const band=(cat,scope,span)=>'<th class="band cat'+cat+'" scope="'+scope+'" '+span+'="'+n+'"><span>'+categories[cat]+'</span></th>';
+ const legend='<td class="legend" rowspan="'+n+'" colspan="'+n+'">'+
+  '<div><span>'+cross+'1 tap</span><span>'+tick+'2 taps</span><span><i></i>3 to clear</span></div></td>';
+ let markup='<table class="'+(n===4?'four':'three')+'" aria-label="Suspects, places and items">'+
+  '<colgroup><col class="axis"><col class="names"></colgroup><colgroup span="'+n+'"></colgroup><colgroup span="'+n+'"></colgroup>'+
+  '<thead><tr><td class="seal" colspan="2" rowspan="2" aria-hidden="true">'+
+  '<svg viewBox="0 0 42 42"><circle cx="18" cy="18" r="13"/><path d="M10 18a8 8 0 0 1 8-8M27 27l11 11M29 32l3-3M35 38l3-3"/></svg></td>'+
+  band(1,'colgroup','colspan')+band(2,'colgroup','colspan')+'</tr><tr>'+
+  columns.map((v,j)=>'<th scope="col" id="col'+j+'" class="name'+(j%n===0?' edge':'')+'"><span>'+v+'</span></th>').join('')+'</tr></thead>';
+ cells=[];highlight=-1;
+ for(const cat of [0,2]){
+  const lower=cat===2;
+  markup+='<tbody>';
+  sets[cat].forEach((name,i)=>{
+   const row=lower?n+i:i;
+   markup+='<tr>'+(i?'':band(cat,'rowgroup','rowspan'))+
+    '<th scope="row" id="row'+row+'" class="name">'+name+'</th>';
+   for(let j=0;j<(lower?n:2*n);j++){
+    const k=lower?2*n*n+j*n+i:j<n?i*n+j:n*n+i*n+j-n;
+    cells.push({k,row,col:j});
+    markup+='<td class="box'+(j%n===0?' edge':'')+'"><button id="cell'+k+'"></button></td>';
+   }
+   if(lower&&!i)markup+=legend;
+   markup+='</tr>';
+  });
+  markup+='</tbody>';
  }
- $('board').innerHTML=markup+'</tbody></table>';
- for(const k of cells)$('cell'+k).onclick=()=>{
+ $('board').innerHTML=markup+'</table>';
+ for(const {k} of cells)$('cell'+k).onclick=()=>{
   if(s.solved)return;
-  flag=-1;
+  flag=-1;highlight=k;
   if(!markCell(p,s,k)){
-   paint('Clear the tick in this row or column first.');return;
+   paint('Clear the tick in this block’s row or column first.');return;
   }
   sound(s.marks[k]===1?'pair':s.marks[k]?'tick':'undo');save();paint();
  };
@@ -88,7 +107,11 @@ function build(){
 }
 function paint(message){
  const marks=s.solved?p.solution:shown(p,s);
- for(const k of cells){
+ const active=cells.find(c=>c.k===(flag>=0?flag:highlight));
+ for(let i=0;i<2*p.n;i++){
+  for(const axis of ['row','col'])$(axis+i).setAttribute('data-lit',String(!s.solved&&active?.[axis]===i));
+ }
+ for(const {k} of cells){
   const b=$('cell'+k),v=marks[k],auto=!s.solved&&v&&!s.marks[k];
   b.className=(auto?'implied':v===1?'yes':'')+(flag===k?' flag':'');
   b.disabled=s.solved;
@@ -98,23 +121,17 @@ function paint(message){
  $('undo').disabled=s.solved||!s.history.length;
  $('hint').disabled=s.solved;
  $('accuse').textContent=s.solved?'Solution':'Accuse';
- $('note').textContent=message||(s.solved?'Case closed. Review the solution or play on.':'Tap once for ×, twice for ✓, again to clear.');
+ $('note').textContent=message||(s.solved?'Case closed. Review the solution or play on.':'');
 }
-pairs.forEach((_,i)=>$('tab'+i).onclick=()=>{
- flag=-1;s.grid=i;build();save();sound('tick',i);
-});
 $('undo').onclick=()=>{
  if(s.solved||!s.history.length)return;
  const previous=s.history.pop(),k=s.marks.findIndex((v,i)=>previous[i]!==v);
- if(k!==-1)s.grid=address(p.n,k)[0];
- flag=-1;s.marks=previous;build();save();sound('undo');
+ highlight=k;flag=-1;s.marks=previous;paint();save();sound('undo');
 };
 $('hint').onclick=()=>{
  if(s.solved)return;
  const tip=hint(p,s);flag=tip.k;
- if(flag>=0){
-  s.hints++;s.grid=address(p.n,flag)[0];build();save();
- }
+ if(flag>=0){s.hints++;save();}
  sound('bonus');paint(tip.text);
 };
 function selectCase(){
@@ -179,7 +196,7 @@ $('accuse').onclick=accuse;
 $('help').onclick=()=>{
  panel('How to investigate',
   '<p><strong>Each suspect was in a different place and carried a different item.</strong> Match all three categories to work out who fits the lead in gold.</p>'+
-  '<p>Choose a grid. For example, if a clue places Ivy in the study, use Who · Where. Tap the square twice for a tick. That rules out the rest of its row and column. The small crosses follow the tick.</p>'+
+  '<p>Read across a suspect’s row to match them to a place and an item. Follow a place’s column down to match it to an item. Each block needs one tick in each row and column. Small crosses show what a tick rules out in that block.</p>'+
   '<p>Tap once to rule a pairing out yourself, twice to confirm, or a third time to clear. Undo reverses a mark. All clues opens the full list. Tap a clue to cross it off.</p>'+
   '<p><strong>Exactly one is true</strong> means one statement in the pair is true and the other is false. When witnesses speak, only the culprit lies. All unquoted clues are reliable.</p>'+
   '<p>Accuse when you can name the suspect, place and item. Your case record counts each accusation. You can keep trying without losing notes.</p>'+

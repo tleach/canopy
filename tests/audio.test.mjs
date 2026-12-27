@@ -249,3 +249,38 @@ test('Game audio · Snooker preserves local mute separately and resumes after a 
  assert.equal(contexts.length,2);
  assert.equal(tones.length,4,'first impact on the new audio clock is audible');
 });
+
+test('Kickabout · distinct impacts, short goal whistle and match cues use the shared audio switch',()=>{
+ const {sound,emit,contexts,tones,store}=start('kickabout',new Map(),'webkitAudioContext');
+ sound.play('kick',6);assert.equal(contexts.length,0);
+ emit('touchend');
+ const ctx=sound.context();
+ function cue(event,step=0){
+  const before=tones.length;
+  sound.play(event,step);
+  return tones.slice(before);
+ }
+ const hits=['kick','tackle','block','take','wall','post'];
+ const frequencies=new Set();
+ for(const event of hits){
+  const soft=cue(event),loud=cue(event,6);
+  assert.equal(soft.length,event==='tackle'?3:2);
+  assert.equal(loud.length,soft.length);
+  assert.ok(loud[0].gain.peak>soft[0].gain.peak);
+  frequencies.add(loud[0].hz);
+  for(const tone of loud){
+   assert.ok(tone.hz>tone.endHz&&tone.endHz>0);
+   assert.ok(tone.stopAt>tone.startAt&&tone.stopAt-ctx.currentTime<.25);
+  }
+  ctx.currentTime+=.5;
+ }
+ assert.equal(frequencies.size,hits.length);
+ const [first,second]=cue('goal');
+ assert.ok(first.stopAt<second.startAt&&second.stopAt-ctx.currentTime<.4);
+ assert.ok(second.hz>first.hz);
+ assert.equal(cue('win').length,8);
+ assert.equal(cue('error').length,4);
+ assert.equal(contexts.length,1);
+ store.set(key,'off');emit('storage',{key});
+ for(const event of [...hits,'goal','error','win'])assert.equal(cue(event).length,0);
+});

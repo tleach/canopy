@@ -10,6 +10,7 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
+  kickabout:['kickabout-view.js','kickabout-players.js'],
   rally:['rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
   alibi:['alibi-cases.js'], crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
@@ -430,16 +431,16 @@ for(const [id,extras] of Object.entries(additions)){
 }
 
 test('the 3D renderer is opt-in and its failure never damages another saved game',async()=>{
-  const sports=['rally','snooker'];
-  for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!sports.some(id=>f.startsWith(id)))){
+  const threeGames=['rally','snooker'];
+  for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!threeGames.some(id=>f.startsWith(id)))){
     assert.doesNotMatch(read(name).toString(),/\.\/(?:three\.module\.min|snooker-view|rally-view|rally-pip)\.js/,name);
   }
   const sw=setup('/',{'three.module.min.js':login});
   await sw.start();
-  const others=games.filter(id=>!sports.includes(id));
+  const others=games.filter(id=>!threeGames.includes(id));
   for(const id of others)assert.ok((await sw.save(id)).games.includes(id));
-  for(const file of sports.flatMap(id=>additions[id]))assert.ok(!sw.requests.includes(sw.url(file)));
-  for(const id of sports){
+  for(const file of threeGames.flatMap(id=>additions[id]))assert.ok(!sw.requests.includes(sw.url(file)));
+  for(const id of threeGames){
     const failed=await sw.save(id);
     assert.ok(failed.error);
     assert.deepEqual(failed.games.sort(),others.sort());
@@ -764,4 +765,21 @@ test('v25 players get the timed Rally modes and keep their own offline downloads
   await checkOfflineFiles(sw,['rally.html','rally.css','rally.js','rally-engine.js','rally-view.js','rally-pip.js','three.module.min.js','alibi.js']);
   assert.match(await (await sw.get('rally-engine.js')).text(),/name:'Ace'/);
   assert.match(await (await sw.get('rally.html')).text(),/id="zone"/);
+});
+
+test('v26 upgrade offers Kickabout without installing it alongside saved games',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'26';
+  for(const suffix of ['',':rally',':tide'])await sw.caches.open(previous+suffix);
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['rally','tide']);
+  assert.deepEqual(sw.requests.filter(url=>url.includes('/kickabout')), [sw.url('kickabout-cover.webp')]);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['kickabout-cover.webp','rally.html','rally-view.js','tide.html','tide-engine.js']);
+  assert.equal((await sw.get('kickabout')).headers.get('location'),sw.url('./?unavailable=kickabout'));
+  sw.navigator.onLine=true;
+  assert.deepEqual((await sw.save('kickabout')).games.sort(),['kickabout','rally','tide']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['kickabout.html','kickabout.css','kickabout.js','kickabout-engine.js',...additions.kickabout]);
+  assert.deepEqual((await sw.remove('kickabout')).games.sort(),['rally','tide']);
+  await checkOfflineFiles(sw,['rally.html','tide.html','kickabout-cover.webp']);
 });

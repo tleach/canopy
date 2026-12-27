@@ -1,6 +1,7 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=26;
+const build=27;
 const games = [
+  {id:'kickabout', name:'Kickabout', category:'Sports', type:'Football', tags:'soccer 1v1 one on one tackle dribble shoot kick off goals joystick red panda bear', copy:'Take on Pip in one-on-one football.'},
   {id:'rally', name:'Rally', category:'Sports', type:'Table tennis', tags:'3D ping pong ping-pong pingpong paddle bat sidespin computer opponent', copy:'Time your swing and outplay Pip across five difficulties.'},
   {id:'alibi', name:'Alibi', category:'Logic', type:'Mysteries', tags:'mystery detective grid puzzle deduction whodunit suspects clues investigation evidence case', copy:'Cross suspects off your grid and work out who did it.'},
   {id:'crown', name:'Crown', category:'Logic', type:'Chess', tags:'computer opponents local two players checkmate knight strategy board game', copy:'Play chess against three computer rivals or share the board with a friend.'},
@@ -23,7 +24,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
-const slides = ['rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
