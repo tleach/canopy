@@ -1,0 +1,18 @@
+/* Anchored board art uses the cell's stacking order. Do not transform
+   .terrain or the gold background would be painted in front of the fruit. */
+.orchArt{display:block;fill:none;stroke:none;pointer-events:none;flex:none}
+.cell .piece{z-index:1}
+.cell .terrain{position:absolute;inset:0;pointer-events:none}
+.terrain .orchArt{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.terrain .or-plotBase,.terrain .or-hole{z-index:0}
+.cell.hole:before,.cell.hole .piece{display:none}
+.cell.hole{opacity:1;cursor:default}
+.terrain .or-blossom,.terrain .or-bud{inset:-3% auto auto -2%;width:56%;height:56%;filter:drop-shadow(0 1px 1px #60143d)}
+.terrain .or-sun{inset:-2% auto auto -2%;width:44%;height:44%;filter:drop-shadow(0 1px 1px #692908)}
+.piece.p5:after{display:none}
+.piece.p5>.or-bee{position:absolute;right:-7%;bottom:-6%;width:57%;height:57%;z-index:1;border-radius:50%;background:#fff9d8;box-shadow:0 0 0 1px #ffcc4c,0 1px 3px #241d2c}
+.cell.selected:after,.cell.hint:after{content:'';position:absolute;inset:1%;border-radius:21%;box-shadow:inset 0 0 0 2px #fff,0 0 0 1px #713707;z-index:3;pointer-events:none}
+.cell.hint:after{box-shadow:inset 0 0 0 2px #daffa5,0 0 0 1px #113f17}
+/* Keep the power badge clear of the moving path along the bottom edge. */
+.cell:has(.or-left,.or-right,.or-in) .piece.special:after,
+.cell:has(.or-left,.or-right,.or-in) .piece.p5>.or-bee{bottom:auto;top:-6%}

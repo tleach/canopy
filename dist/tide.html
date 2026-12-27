@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#052a47">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Tideways · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./tide.css">
+  <link rel="stylesheet" href="./endless.css">
+  <script type="module" src="./tide.js"></script>
+</head>
+<body data-game="tide">
+  <script type="module" src="./entry.js"></script>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="eyes" fill="#192350">
+        <ellipse cx="-11" ry="5.6" rx="4.3"/><ellipse cx="11" ry="5.6" rx="4.3"/>
+        <g fill="#fff"><circle cx="-12" cy="-2" r="1.7"/><circle cx="10" cy="-2" r="1.7"/></g>
+        <path d="M-4 5q4 5 8 0" fill="none" stroke="#351e53" stroke-width="2.6" stroke-linecap="round"/>
+        <g fill="#ff817e" opacity=".8"><ellipse cx="-19" cy="6" rx="4" ry="2.6"/><ellipse cx="19" cy="6" rx="4" ry="2.6"/></g>
+      </g>
+      <g id="oneEye">
+        <ellipse rx="6" ry="7.5" fill="#192350"/><circle cx="-1.6" cy="-3" r="2.3" fill="white"/>
+        <ellipse cx="-5" cy="9" rx="5.7" ry="3" fill="#ff8b89"/>
+      </g>
+      <linearGradient id="pop" x2="0" y2="1">
+        <stop stop-color="#fff" stop-opacity=".5"/><stop offset=".39" stop-color="#fff" stop-opacity=".03"/>
+        <stop offset=".7" stop-color="#151426" stop-opacity=".04"/><stop offset="1" stop-color="#250f4a" stop-opacity=".32"/>
+      </linearGradient>
+      <g id="star">
+        <path id="starBody" d="M38 31Q43 8 50 8T62 31L65 35Q91 32 92 41Q94 47 73 59Q84 81 77 86Q72 91 50 74Q30 91 23 86Q16 81 27 59Q6 48 8 41Q9 32 35 35Z"/>
+        <use href="#starBody" fill="url(#pop)" stroke="#ff9e90" stroke-width="2"/>
+        <g fill="#ffe4bf" opacity=".9">
+          <circle cx="50" cy="21" r="3.3"/><circle cx="50" cy="30" r="2.3"/>
+          <circle cx="20" cy="42" r="3"/><circle cx="28" cy="44" r="2"/>
+          <circle cx="80" cy="42" r="3"/><circle cx="72" cy="44" r="2"/>
+          <circle cx="27" cy="76" r="3"/><circle cx="32" cy="69" r="2"/>
+          <circle cx="73" cy="76" r="3"/><circle cx="68" cy="69" r="2"/>
+        </g>
+        <use href="#eyes" transform="translate(50 50)"/>
+      </g>
+      <g id="turtle" transform="rotate(18 50 50)">
+        <path id="flippers" d="M45 47C21 19 5 39 5 52Q7 67 32 53L40 66Q19 79 24 85T50 78Q70 91 76 85Q81 78 60 66L68 53Q93 67 95 52C95 39 79 19 55 47Z"/>
+        <use href="#flippers" fill="url(#pop)"/>
+        <ellipse cx="50" cy="57" rx="27" ry="30" stroke="#beffac" stroke-width="3.2" fill="#179868"/>
+        <path d="M50 41L65 51 59 69H41L35 51ZM35 51L25 48M65 51L75 48M59 69L64 81M41 69L36 81" fill="#22bb7d" stroke="#70eb94" stroke-width="2.8" stroke-linejoin="round"/>
+        <ellipse cx="50" cy="30" rx="24" ry="20"/>
+        <ellipse cx="50" cy="30" rx="24" ry="20" fill="url(#pop)" stroke="#a9ffb4" stroke-width="1.5"/>
+        <use href="#eyes" transform="translate(50 31) scale(.91)"/>
+        <path d="M36 20Q40 16 47 16" stroke="#fff" opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="fish">
+        <path d="M34 36Q2 12 7 35L12 50L7 65Q2 88 34 64M41 34Q45 13 67 10L63 37M44 70Q48 90 66 86L61 66" stroke="#ffb237" stroke-linejoin="round" stroke-width="2.5"/>
+        <path id="fishBody" d="M23 51C36 9 89 14 92 52C91 87 36 87 23 51"/>
+        <use href="#fishBody" fill="url(#pop)" stroke="#ffe99d" stroke-width="2"/>
+        <path d="M46 29Q30 51 46 72M59 26Q43 51 59 75" stroke="#fff6cb" stroke-width="6" fill="none"/>
+        <use href="#oneEye" transform="translate(72 46)"/>
+        <path d="M78 58Q82 62 86 57" fill="none" stroke-linecap="round" stroke="#823740" stroke-width="2.5"/>
+      </g>
+      <g id="jelly">
+        <g stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="8">
+          <path d="M22 51C35 72 9 71 22 81M56 52C73 73 49 73 61 87"/>
+          <path d="M41 52C53 71 27 78 44 91M74 52C86 71 63 72 78 80" stroke="#ac6ff8"/>
+        </g>
+        <path id="bell" d="M13 53C13 -5 87 -5 87 53Q85 69 70 61Q60 71 50 62Q40 71 30 61Q15 69 13 53"/>
+        <use href="#bell" fill="url(#pop)" stroke="#efc1ff" stroke-width="2"/>
+        <path d="M24 37Q29 23 43 20" fill="none" stroke="#ffe5ff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+        <use href="#eyes" transform="translate(50 44)"/>
+        <circle cx="65" cy="27" r="3.5" fill="#f3c8ff"/>
+      </g>
+      <g id="whale">
+        <path id="whaleBody" d="M69 51Q77 57 81 46Q69 43 71 31Q82 31 85 39Q88 28 98 28Q99 41 90 45C91 70 70 82 44 82C-5 82 -3 26 36 26C51 26 63 36 69 51"/>
+        <use href="#whaleBody" fill="url(#pop)" stroke="#8bdcff" stroke-width="2"/>
+        <path d="M8 62Q22 68 45 63Q67 65 78 60Q64 82 42 81Q15 80 8 62" fill="#dcfaff"/>
+        <path d="M46 56Q48 78 67 63L58 53" fill="#238bff"/>
+        <use href="#oneEye" transform="translate(28 50) scale(-1 1)"/>
+        <path d="M10 58Q14 62 19 57" fill="none" stroke="#163458" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M37 24Q35 11 25 14M43 24Q45 9 54 11" fill="none" stroke="#96efff" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g id="crab">
+        <g id="claw">
+          <path d="M34 57Q19 52 16 38M31 59Q12 56 10 69M39 66Q21 69 21 80" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path id="pincer" d="M25 42C7 55 -5 29 11 19L19 30L23 16Q39 28 25 42"/>
+          <use href="#pincer" fill="url(#pop)" stroke="#ffb377" stroke-width="1.8"/>
+        </g>
+        <use href="#claw" transform="translate(100 0) scale(-1 1)"/>
+        <rect x="22" y="35" rx="21" width="56" height="43"/>
+        <rect x="22" y="35" rx="21" width="56" height="43" fill="url(#pop)" stroke="#ffbb80" stroke-width="2"/>
+        <circle cx="37" cy="38" r="9"/><circle cx="63" cy="38" r="9"/>
+        <use href="#eyes" transform="translate(50 40) scale(1.15)"/>
+        <path d="M39 69Q50 73 61 69" stroke="#ffcc89" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="shell">
+        <path id="shellBody" d="M37 87Q30 94 22 86L27 75 9 50Q1 35 15 31Q12 17 30 18Q38 3 50 14Q63 3 70 18Q88 17 85 31Q99 35 91 50L73 75 78 86Q70 94 63 87Z"/>
+        <use href="#shellBody" fill="url(#pop)" stroke="#ffdbef" stroke-width="2.5"/>
+        <path d="M16 33L29 50M31 19L38 42M50 16V40M69 19L62 42M84 33L71 50M33 78Q50 84 67 78" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <use href="#eyes" transform="translate(50 56) scale(1.02)"/>
+      </g>
+      <g id="ray">
+        <path d="M52 56Q69 69 60 81Q49 93 37 89" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path id="rayBody" d="M24 38Q30 26 31 16Q39 20 40 27Q50 23 60 27Q61 20 69 16Q70 26 76 38L96 48Q94 63 79 66L61 68Q50 82 39 68L21 66Q6 63 4 48Z"/>
+        <use href="#rayBody" fill="url(#pop)" stroke="#ccfcff" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M14 54L22 57M86 54L78 57M44 34H56" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+        <use href="#eyes" transform="translate(50 49)"/>
+      </g>
+      <g id="squid">
+        <path d="M27 57Q14 45 12 27Q24 31 38 31H62Q76 31 88 27Q86 45 73 57Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M28 62Q34 83 16 79M41 62Q45 73 37 91M59 62Q54 73 63 91M72 62Q66 83 84 79" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+        <path id="squidBody" d="M24 63Q18 32 50 5Q82 32 76 63Q50 74 24 63"/>
+        <use href="#squidBody" fill="url(#pop)" stroke="#edffcd" stroke-width="2.5"/>
+        <path d="M37 32Q39 25 46 20" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+        <use href="#eyes" transform="translate(50 46)"/>
+      </g>
+      <g id="seal">
+        <path d="M36 55Q5 50 10 69Q13 78 31 73M64 55Q95 50 90 69Q87 78 69 73M30 69Q18 83 23 88Q31 95 50 85Q69 95 77 88Q82 83 70 69Z"/>
+        <ellipse cx="50" cy="49" rx="35" ry="37"/>
+        <ellipse cx="50" cy="49" rx="35" ry="37" fill="url(#pop)" stroke="#fff" stroke-width="2"/>
+        <path d="M34 22Q39 19 46 19" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="50" cy="57" rx="18" ry="12" fill="white"/>
+        <use href="#eyes" transform="translate(50 45) scale(1.2)"/>
+        <path d="M43 49Q50 46 57 49Q50 59 43 49" fill="#192350"/>
+        <path d="M34 54L13 51M34 58L14 61M66 54L87 51M66 58L86 61" stroke="#35436a" stroke-width="2.3" stroke-linecap="round"/>
+      </g>
+      <radialGradient id="nacre" cx=".35" cy=".27" r=".7">
+        <stop stop-color="white"/><stop offset=".53" stop-color="#e4faff"/><stop offset=".8" stop-color="#b3a5e0"/><stop offset="1" stop-color="#f8d0f9"/>
+      </radialGradient>
+      <g id="pearl">
+        <circle cx="50" cy="50" r="24" fill="#0c2740" stroke="currentColor" stroke-width="6"/>
+        <circle cx="50" cy="50" r="16" fill="url(#nacre)"/>
+        <path d="M36 22Q37 34 48 35Q37 36 36 47Q35 36 24 35Q35 34 36 22" fill="#fff"/>
+      </g>
+      <g id="tiles" fill="none" stroke="currentColor" stroke-width="1.9">
+        <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
+        <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+      </g>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <a href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Canopy</a>
+      <h1>Tideways</h1>
+      <button id="help" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4.1 4.1 0 1 1 6 3.6Q12 12.5 12 15M12 19h.01" stroke-width="2.4"/></svg></button>
+    </header>
+    <section class="info" aria-label="Level progress">
+    <div class="modes" role="group" aria-label="Puzzle modes">
+      <button aria-pressed="true" id="choose" type="button" title="Choose level"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#tiles"/></svg><span></span></button>
+      <button id="endless" type="button" aria-pressed="false" title="Endless play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C8 6 6 6 4 8a5 5 0 0 0 0 8c2 2 4 2 8-4s6-6 8-4a5 5 0 0 1 0 8c-2 2-4 2-8-4Z"/></svg><span id="modeTitle">Endless</span></button>
+    </div>
+      <div class="stat"><span id="pairs"></span><span id="ring"></span><span id="filled"></span></div>
+    </section>
+    <section class="pool" aria-label="Puzzle board">
+      <div id="board" role="group" aria-describedby="instruction">
+        <svg id="lagoon" aria-hidden="true"><g id="routes"></g><g id="life"></g><g id="echo"></g></svg>
+        <div id="touch"></div>
+        <svg id="lens" aria-hidden="true" hidden>
+          <use href="#seabed"/><use href="#routes"/><use href="#life"/>
+          <rect id="target" width="94" height="94" rx="14" fill="none" stroke="white" stroke-width="5"/>
+        </svg>
+      </div>
+    </section>
+    <div id="feedback"><span id="instruction" role="status"></span><button id="continue" hidden></button></div>
+    <nav aria-label="Game controls">
+      <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M4 10h10a6 6 0 0 1 0 12h-2"/></svg>Undo</button>
+      <button id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>Reset</button>
+    </nav>
+  </main>
+  <dialog aria-labelledby="heading">
+    <button id="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <div id="panel"></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06383e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Play peg solitaire with sea-glass marbles. Ten boards, from a three-jump warm-up to the classic English cross.">
+  <title>Marble Cove · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./marbles.css">
+  <script type="module" src="./marbles.js"></script>
+</head>
+<body data-game="marbles">
+  <script type="module" src="./entry.js"></script>
+  <main>
+    <header>
+      <a href="./" class="round" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Marble <em>Cove</em></h1>
+      <button id="help" class="round" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <section id="stats" aria-label="Board progress">
+      <button id="boards" aria-haspopup="dialog">
+        <span><span id="level"></span><strong id="layout"></strong></span>
+        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div>Marbles<strong id="count"></strong></div>
+      <div>Time<strong id="clock">0:00</strong></div>
+    </section>
+    <section id="board" aria-label="Peg solitaire">
+      <svg class="tray" viewBox="0 0 500 500" aria-hidden="true">
+        <defs>
+          <linearGradient id="wood" x2=".28" y2="1">
+            <stop stop-color="#f6c287"/><stop offset=".23" stop-color="#e7ac6e"/>
+            <stop offset=".55" stop-color="#ca864d"/><stop offset="1" stop-color="#9d552c"/>
+          </linearGradient>
+          <linearGradient id="trim" x2=".28" y2="1">
+            <stop stop-color="#fff5b4"/><stop offset=".26" stop-color="#e7a255"/>
+            <stop offset=".44" stop-color="#985527"/><stop offset=".65" stop-color="#ffda88"/>
+            <stop offset=".9" stop-color="#ce8026"/><stop offset="1" stop-color="#734321"/>
+          </linearGradient>
+          <radialGradient id="groove">
+            <stop offset=".91" stop-color="#6f331a"/><stop offset=".95" stop-color="#4f2113"/>
+            <stop offset=".98" stop-color="#8f4a27"/><stop offset="1" stop-color="#ffc38d"/>
+          </radialGradient>
+          <pattern id="grain" patternUnits="userSpaceOnUse" width="510" height="98" patternTransform="rotate(-17)">
+            <g stroke="#642713" fill="none" stroke-width="1" opacity=".58">
+              <path d="M-5 3q120 13 210 2t306 1 M-2 9q155 12 267 0t250 5 M-1 16Q135 34 215 21T516 16"/>
+              <path d="M-5 19q175 19 245 5t280-3 M-1 27q146 23 218 6t298-5 M-4 38q141 17 251-5t269 7"/>
+              <path d="M-4 48C197 69 297 8 516 47 M-2 54q103 7 246-8t274 11 M-2 65Q238 40 516 63"/>
+              <path d="M-5 72q176-18 280-13t241 12 M-3 85q201-26 250-19t270 12 M-8 92Q186 66 284 76T515 87"/>
+              <path d="M-6 96q169-20 305-11t215 6 M50 97q100-16 216-5t184 4"/>
+            </g>
+            <path d="M-2 1q120 13 210 2t306 1 M-1 14Q135 32 215 19T516 14 M-4 35q141 17 251-5t269 7 M-3 82q201-26 250-19t270 12" fill="none" stroke="#fff4cc" stroke-width="2.4" opacity=".55"/>
+          </pattern>
+          <path id="star" d="M0-15Q1-2 11 0Q1 2 0 15Q-1 2-11 0Q-1-2 0-15Z"/>
+        </defs>
+        <circle cx="250" cy="250" r="247" fill="url(#wood)" stroke="#743e21" stroke-width="5"/>
+        <circle cx="250" cy="250" r="246" fill="url(#grain)" opacity=".37"/>
+        <circle cx="250" cy="250" r="244" fill="none" stroke="url(#trim)" stroke-width="5"/>
+        <circle cx="250" cy="250" r="240" fill="url(#groove)"/>
+        <circle cx="250" cy="250" r="211" fill="url(#wood)" stroke="#50200e" stroke-width="5"/>
+        <circle cx="250" cy="250" r="211" fill="url(#grain)" opacity=".33" stroke="#ffdda0" stroke-width="3"/>
+        <circle cx="250" cy="250" r="205" fill="none" stroke="#74351a" stroke-width="1.5"/>
+        <g fill="#713615" stroke="#ffd889" stroke-width="1.25">
+          <use href="#star" x="125" y="126"/><use href="#star" x="375" y="126"/>
+          <use href="#star" x="125" y="374"/><use href="#star" x="375" y="374"/>
+        </g>
+      </svg>
+      <div id="rim" aria-hidden="true"></div>
+      <div id="sockets" role="group" aria-label="Select a marble and then a highlighted hole. Use arrow keys to move."></div>
+      <div id="lift" class="ball" hidden aria-hidden="true"></div>
+    </section>
+    <div id="status">
+      <p id="note" role="status" aria-live="polite"></p>
+      <button id="next" class="sun" hidden>Next board</button>
+    </div>
+    <nav aria-label="Game controls">
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11q7 0 7 9"/></svg>Undo</button>
+      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="reset"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>Restart</button>
+    </nav>
+    <p id="storage" hidden>Progress can’t be saved on this device.</p>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <section id="rules">
+      <p>Leave just one marble. For an extra challenge, finish in the centre.</p>
+      <p>Jump over a neighbour into the empty hole just beyond it. Move up, down, left or right. The marble you jumped rolls onto the rim.</p>
+      <p>Drag a marble, or tap it and then a glowing hole. All colours play the same. You can undo as many jumps as you like.</p>
+      <p>Tap the board name to switch puzzles. Each one keeps its own progress. There’s no time limit.</p>
+    </section>
+    <section id="selector">
+      <p>Choose any board. Your place on each is saved.</p>
+      <div id="choices"></div>
+    </section>
+    <p id="confirm"></p>
+    <button id="accept" class="sun">Got it</button>
+    <button id="cancel">Keep playing</button>
+  </dialog>
+</body>
+</html>
