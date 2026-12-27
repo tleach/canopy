@@ -62,6 +62,7 @@ for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
 const degrees=[0,2,4,7,9];
 const voices={
  //             Hz     s   end/start  partial   volume
+ spider:       [415, .113, .93,        2.03,     .038],
  alibi:        [294, .108, .91,        2.37,     .046],
  crown:        [235, .14,  .87,        2.8,      .065],
  marbles:      [645, .145, .98,        2.45,     .05],

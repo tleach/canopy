@@ -42,3 +42,18 @@ jobs:
           git archive af9cbe7f9e59d3b7a6e2a70cc9c4ebae0419c75c:dist | tar -xf - -C previous
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           node qa/offline.mjs
+  spider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Play Spider Solitaire
+        env:
+          SHOW_FRAMES: ${{ github.ref == 'refs/heads/rebuild/sports-v30' && '1' || '' }}
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          python3 -m http.server 4182 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          node qa/spider.mjs

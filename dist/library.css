@@ -354,3 +354,15 @@ dialog .privacyLink{margin:-15px 0 16px}
  #pages button[aria-pressed=true]:before{width:16px}
 }
 @media(max-width:355px){#pages button{padding-inline:1.5px}}
+
+.spider{background-color:#06393e;background-image:url(./spider-cover.svg)}
+#slide[data-game=spider]{background:#053438}
+#slide .spider{background-size:auto 103%;background-position:right 5% center;mask-image:linear-gradient(90deg,transparent 30%,#000 55%);-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 55%)}
+#slide[data-game=spider] h1{font-size:clamp(39px,5vw,71px)}
+#slide[data-game=spider]:after{background:linear-gradient(90deg,#031822da,transparent 64%),linear-gradient(0deg,#03212a8a,transparent 26%)}
+@media(max-width:680px){
+ #slide .spider{height:61%;background-position:center 36%;background-size:auto 104%;mask-image:linear-gradient(#000 66%,transparent);-webkit-mask-image:linear-gradient(#000 66%,transparent)}
+ #slide[data-game=spider]:after{background:linear-gradient(0deg,#031424ee,#042b3188 36%,transparent 65%)}
+ #slide[data-game=spider] h1{font-size:clamp(32px,9.1vw,48px)}
+ [data-play=spider] h3{font-size:clamp(14px,4.35vw,19px);letter-spacing:-.03em}
+}

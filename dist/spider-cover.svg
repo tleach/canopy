@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 480">
+ <defs>
+  <radialGradient id="velvet" cx=".49" cy=".2" r=".83">
+   <stop stop-color="#20ab93"/><stop offset=".48" stop-color="#087466"/><stop offset="1" stop-color="#042137"/>
+  </radialGradient>
+  <linearGradient id="ivory" x2=".3" y2="1">
+   <stop stop-color="#fff"/><stop offset=".5" stop-color="#fffae7"/><stop offset="1" stop-color="#e4cca4"/>
+  </linearGradient>
+  <linearGradient id="foil" x2=".55" y2=".84"><stop stop-color="#b17132"/><stop offset=".35" stop-color="#ffe187"/><stop offset=".76" stop-color="#ffcb5b"/><stop offset="1" stop-color="#a55b17"/></linearGradient>
+  <path id="strand" d="M0 0V-480M0-47Q9-40 18-43M0-101Q19-87 39-93M0-161Q31-140 62-149M0-230Q45-200 88-212M0-313Q61-273 120-289M0-426Q83-369 163-394"/>
+  <g id="web"><use xlink:href="#strand" transform="rotate(0)"/><use xlink:href="#strand" transform="rotate(22.5)"/><use xlink:href="#strand" transform="rotate(45)"/><use xlink:href="#strand" transform="rotate(67.5)"/><use xlink:href="#strand" transform="rotate(90)"/><use xlink:href="#strand" transform="rotate(112.5)"/><use xlink:href="#strand" transform="rotate(135)"/><use xlink:href="#strand" transform="rotate(157.5)"/><use xlink:href="#strand" transform="rotate(180)"/><use xlink:href="#strand" transform="rotate(202.5)"/><use xlink:href="#strand" transform="rotate(225)"/><use xlink:href="#strand" transform="rotate(247.5)"/><use xlink:href="#strand" transform="rotate(270)"/><use xlink:href="#strand" transform="rotate(292.5)"/><use xlink:href="#strand" transform="rotate(315)"/><use xlink:href="#strand" transform="rotate(337.5)"/></g>
+  <filter id="shadow" x="-.45" y="-.45" width="1.9" height="2"><feDropShadow dx="-6" dy="14" stdDeviation="11" flood-color="#021124" flood-opacity=".56"/></filter>
+  <g id="card">
+   <rect x="-116" y="-164" width="232" height="336" rx="18" fill="#bda37b"/>
+   <rect x="-116" y="-168" width="232" height="336" rx="18" fill="url(#ivory)" stroke="#fffbea" stroke-width="3"/>
+   <rect x="-107" y="-159" width="214" height="318" rx="13" fill="none" stroke="#d7ab62" stroke-width="2"/>
+  </g>
+  <path id="spade" d="M0-84C-19-49-75-33-75 9C-75 51-33 62-8 32Q-9 58-33 74H33Q9 58 8 32C33 62 75 51 75 9C75-33 19-49 0-84Z"/>
+  <g id="ace" fill="#10243a"><text x="-84" y="-110">A</text><use xlink:href="#spade" transform="translate(-84 -83) scale(.197)"/></g>
+  <path id="star" d="M0-16Q1-1 13 0Q1 1 0 16Q-1 1-13 0Q-1-1 0-16Z" fill="#fff5c3"/>
+  <g id="legs" fill="none" stroke="url(#foil)" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+   <path d="M0-6L18-24 23-45M5-5L35-18 46-6M5 1L35 2 44 20M6 4L24 19 24 36"/>
+  </g>
+ </defs>
+ <rect width="720" height="480" fill="url(#velvet)"/>
+ <g fill="none" stroke="#86faec" stroke-width="2.2" opacity=".29"><use xlink:href="#web" transform="translate(-5 0) rotate(7)"/><use xlink:href="#web" transform="translate(720 36) rotate(3)"/></g>
+ <path d="M0 429Q320 305 720 416V480H0Z" fill="#001a2a" opacity=".16"/>
+ <g font-family="Georgia,serif" text-anchor="middle" font-weight="bold" font-size="48">
+  <g transform="translate(230 286) rotate(-25)" filter="url(#shadow)">
+   <use xlink:href="#card"/><text x="-84" y="-110" fill="#ad233b">Q</text>
+   <path fill="#d12742" d="M-84-88C-105-110-106-86-84-71C-62-86-63-110-84-88"/>
+   <path fill="#c6293f" d="M0-40C-84-137-112-24 0 60C112-24 84-137 0-40"/>
+  </g>
+  <g transform="translate(489 275) rotate(22)" filter="url(#shadow)" fill="#b51d37">
+   <use xlink:href="#card"/><text x="84" y="-110">K</text>
+   <path d="M84-105L99-84 84-63 69-84Z M0-90L62 0 0 90-62 0Z"/>
+  </g>
+  <g transform="translate(356 224) rotate(-5)" filter="url(#shadow)">
+   <use xlink:href="#card"/><use xlink:href="#ace"/><use xlink:href="#ace" transform="rotate(180)"/>
+   <use xlink:href="#spade" transform="scale(1.13)" fill="#092638" stroke="url(#foil)" stroke-width="4"/>
+   <path d="M0-89V-28" stroke="#ffda76" stroke-width="2"/>
+   <use xlink:href="#legs"/><use xlink:href="#legs" transform="scale(-1 1)"/>
+   <g fill="url(#foil)"><ellipse rx="15" ry="19" cy="-13"/><circle cy="10" r="9"/></g>
+   <path d="M0-23L7-13 0-3-7-13Z" fill="#8f411c"/>
+  </g>
+ </g>
+ <use xlink:href="#star" x="108" y="98"/><use xlink:href="#star" x="565" y="64"/><use xlink:href="#star" x="657" y="232"/><use xlink:href="#star" x="233" y="370"/>
+</svg>
