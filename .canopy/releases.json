@@ -1,0 +1,209 @@
+{
+  "name": "Canopy Games",
+  "description": "Release index for checking recovered Git commits and ChatGPT Sites deployment archives. Each SHA-256 covers the original tar file. The index contains metadata only.",
+  "releases": [
+    {
+      "version": 1,
+      "sourceCommit": "12fd24075ffc8337a820214e0c914ac30d015a4c",
+      "archive": "sha256:58eeaa0f97f90d0863398a0a48d6b4f59adbdc55f160966156d6cda2db9d49e0",
+      "files": 18,
+      "bytes": 450560
+    },
+    {
+      "version": 2,
+      "sourceCommit": "81d57ee901037621a448c74f83835ae993e99831",
+      "archive": "sha256:758edd8fa548c8f09cccb011e3dd50fa853b74381b12033e2cd7eaf60b1d9c71",
+      "files": 18,
+      "bytes": 450560
+    },
+    {
+      "version": 3,
+      "sourceCommit": "4f40bcac0e6171df62db76a4f0ee9a5989e9f7e1",
+      "archive": "sha256:a3d485f972a6533beafbb8853c577a377f7d00786e76cede2fbd7627772cd3e4",
+      "files": 18,
+      "bytes": 460800
+    },
+    {
+      "version": 4,
+      "sourceCommit": "f2b90bbda5f6c24560f6cdd21073138b8d4fbbfe",
+      "archive": "sha256:37d32e496c1d376537b640f4fedb271ae58cb570d719afb81d2661f29a5efdc6",
+      "files": 18,
+      "bytes": 460800
+    },
+    {
+      "version": 5,
+      "sourceCommit": "f66f07e0321c89610ebd385e3acf7551b3ce4626",
+      "archive": "sha256:7b52bd8785e5ee5de7ef361a18740610ddf06cff6457ca8bc15cbe3bd9355748",
+      "files": 44,
+      "bytes": 1730560
+    },
+    {
+      "version": 6,
+      "sourceCommit": "1a7a70e1edd7309db4f781d47809159b4d66fa55",
+      "archive": "sha256:1ba4cb78a5a20dd04e99674df62895b3e7b015faaafb3184947ae0fa076ea497",
+      "files": 69,
+      "bytes": 3737600
+    },
+    {
+      "version": 7,
+      "sourceCommit": "39611bed1d2415026a18bec3620484d503983e71",
+      "archive": "sha256:a2252a89a64f07971523ae47b90a1ca62b2ad7f8667de9a95a7c3a2a1998f0a7",
+      "files": 76,
+      "bytes": 4495360
+    },
+    {
+      "version": 8,
+      "sourceCommit": "c9df9609cb5ea042ee1b1669028b07ffbc96b84b",
+      "archive": "sha256:8e497f34e5dbc159e61da8fe75566eb013c28612e810fb2db59ef1eabaf85131",
+      "files": 100,
+      "bytes": 5529600
+    },
+    {
+      "version": 9,
+      "sourceCommit": "a58dffd662c7047752f7dd500a99cc7acd5cdec7",
+      "archive": "sha256:9e54f5627e3972e89c4315237fdd0b42a52b299d276929f112cd661d35097544",
+      "files": 113,
+      "bytes": 5918720
+    },
+    {
+      "version": 10,
+      "sourceCommit": "cf1910053b980836285c9e82db0d26b31f470a11",
+      "archive": "sha256:74e0178723f588fed6ba1d712e9e147385e697e6ee590939383f6fdc3387ae83",
+      "files": 113,
+      "bytes": 5918720
+    },
+    {
+      "version": 11,
+      "sourceCommit": "bc474a1ca0c0786d3755a9ab78f35d642cfa6323",
+      "archive": "sha256:b38413f62788230198f961ebadcabb0f131bf69bb3e523fe30ac9b32d3ff22bd",
+      "files": 113,
+      "bytes": 5928960
+    },
+    {
+      "version": 12,
+      "sourceCommit": "308d76c4d14c39349ae3989dd2f1b2abaa8bd91e",
+      "archive": "sha256:4d47ec1c11df05825e9bd7a6fd072c71704340f71350226e547b331ba1364884",
+      "files": 114,
+      "bytes": 5959680
+    },
+    {
+      "version": 13,
+      "sourceCommit": "5937ada714cff98cd3836817fe4c1b754ec5944e",
+      "archive": "sha256:3b8c5624f4120d4961beeb03760c16af841e0059596d012f346f5c3396484a53",
+      "files": 115,
+      "bytes": 5980160
+    },
+    {
+      "version": 14,
+      "sourceCommit": "6871aa9ae257235fbf97fbfb2a2a29f816dc248a",
+      "archive": "sha256:a7c0ecc11b6240cc7c57da92f664e4da88b37a4063799ba599770a22a97d6a34",
+      "files": 115,
+      "bytes": 5980160
+    },
+    {
+      "version": 15,
+      "sourceCommit": "4e0adb05292bfdcc7f1b3eb44b8774fa18e5c607",
+      "archive": "sha256:36ca343da11579d72dc50bce5989ba741c98b8624907256d873a5b60b757d895",
+      "files": 117,
+      "bytes": 6000640
+    },
+    {
+      "version": 16,
+      "sourceCommit": "9f25bf614054212c52fdb8347b0dbdf9da59cfbe",
+      "archive": "sha256:eddae433c88169356d371ea430f6ca8632731633bcc102b1e027240b46c2fb1e",
+      "files": 117,
+      "bytes": 6000640
+    },
+    {
+      "version": 17,
+      "sourceCommit": "bac006e0a548183558434882003f395222e064c1",
+      "archive": "sha256:5fd33b0c6164163e9a446221de49218931ba17131dddf9810e610a590275723c",
+      "files": 117,
+      "bytes": 6010880
+    },
+    {
+      "version": 18,
+      "sourceCommit": "7da4f1a008abe3c7ff6f20ac06de07e106d2ecf8",
+      "archive": "sha256:74c5bf4478ea46cf8fc9a57d0d85ce57454d5d3c2964b9e4e69a50ef6762f8de",
+      "files": 117,
+      "bytes": 6041600
+    },
+    {
+      "version": 19,
+      "sourceCommit": "1d60f2b2bb95bc4f58d517f26bb20790ea7262ec",
+      "archive": "sha256:f35369bcb480a932f7fa6246d54875349808da10d12606f00420df330da32a37",
+      "files": 117,
+      "bytes": 6041600
+    },
+    {
+      "version": 20,
+      "sourceCommit": "d5688fac8af00e03d2a9079e5a1ce6a345ecd7ce",
+      "archive": "sha256:d09618d1fca92c53ca795858b1f2a1c014d207b55ef30aa2fde3d4ca0b98118f",
+      "files": 117,
+      "bytes": 6051840
+    },
+    {
+      "version": 21,
+      "sourceCommit": "955e7a5bf3a75effaea1c1ad3812e12dea08fd0b",
+      "archive": "sha256:ee6fa05fc044f5742bd7bc5279fce88e568cdd108010d4e157788efc4acdfdc0",
+      "files": 120,
+      "bytes": 6123520
+    },
+    {
+      "version": 22,
+      "sourceCommit": "a816fb9f54673ce0f1807e55720494bac53871da",
+      "archive": "sha256:561d7e593dbe2a29edfef2370ddc42102e89b1df62d8e2fc39883cfe5573714e",
+      "files": 120,
+      "bytes": 6123520
+    },
+    {
+      "version": 23,
+      "sourceCommit": "91971c3d0c47ec6707ff5a22cc356bc44f4e42e7",
+      "archive": "sha256:64f3723101974668457f865d8344a553edcf57fd82462555dc7095c0849bd30b",
+      "files": 147,
+      "bytes": 6840320
+    },
+    {
+      "version": 24,
+      "sourceCommit": "d8c113401987d9399424db83ed6150679c53b2f7",
+      "archive": "sha256:cfeb4f25395b9dd77b11282502c185fefa25441abe0d6e87a9f276dd5b903ca3",
+      "files": 155,
+      "bytes": 7198720
+    },
+    {
+      "version": 25,
+      "sourceCommit": "96f4ffa905d50b4f779d22cdebdb9f2ba8ec9bbd",
+      "archive": "sha256:189e7344a6c0fa440488f4555b60ddd4cf209b50eb71ded37d41c026bf6d2481",
+      "files": 161,
+      "bytes": 7464960
+    },
+    {
+      "version": 26,
+      "sourceCommit": "47a68e755548fc707acd933c694008358696003d",
+      "archive": "sha256:a6a4bc4000857280c5e0ff653bceaffcf13d377a152cf4e0413bc42d9a8e2c0e",
+      "files": 161,
+      "bytes": 7475200
+    },
+    {
+      "version": 27,
+      "sourceCommit": "4fda4e4365b6f17741148139b8e47ac1db87168e",
+      "archive": "sha256:9364e81b6d3146431ca880b3f3d1a56808cc621d8c0cf842f29de73f950f5373",
+      "files": 168,
+      "bytes": 7761920
+    },
+    {
+      "version": 28,
+      "sourceCommit": "2493dcc5a3de2abade1b2c606a3ab567d2999ca3",
+      "archive": "sha256:1eeca0bbb87a3c5a0912ee43ed86075d8692490e125c3e4770d5bdce6f7ff093",
+      "files": 168,
+      "bytes": 7761920
+    },
+    {
+      "version": 29,
+      "sourceCommit": "3af748690cabb884b1cd7c4551b78a0f0acf4899",
+      "archive": "sha256:7ed3eea3f77d49b190d71b67b4f7d9880479c3011fbff4726fed4c504d16ed41",
+      "files": 195,
+      "bytes": 9799680
+    }
+  ]
+}
