@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {server,finished,newMatch,checkpoint,restore,serve,flight,sample,rest,advance,remaining,queue,receiving,begin,trace,HALF,NET,CONTACT,END,R} from '../dist/rally-engine.js';
+import {server,finished,newMatch,checkpoint,restore,serve,flight,sample,rest,advance,remaining,queue,receiving,begin,trace,HALF,NET,CONTACT,END,R,modes,timing,preview} from '../dist/rally-engine.js';
 
 const tap={power:.45,aim:0,spin:0};
 function seeded(seed=743){
@@ -23,7 +23,7 @@ test('Rally · short upward swipes, pulls for power and a sideways backswing on 
   assert.ok(hook.aim>.45&&hook.forward);
  }
 });
-test('Rally · every legal serve bounces once on each side and crosses above the net',()=>{
+test('Rally · every assisted serve bounces once on each side and crosses above the net',()=>{
  const random=seeded();
  for(let i=0;i<1500;i++){
   const side=i%2,s={power:random(),spin:random()*2-1,aim:random()*2-1};
@@ -108,5 +108,141 @@ test('Rally · 240 complete matches with realistic variation, usable response wi
   assert.ok(maxX<.71,'incoming strike beyond bat range '+maxX);
   if(!level)assert.ok(fast>1.3&&slow<2.1);
   if(level===2)assert.ok(wins<40&&fast>.49);
+ }
+});
+
+function receivingServe(level,random=()=>.56){
+ const g=newMatch(level);
+ g.score=[0,2];g.ball=rest(1);
+ assert.ok(serve(g));advance(g,.42,random);assert.ok(receiving(g));
+ return g;
+}
+test('Rally · timed levels have one release, progressively shorter windows and accurate net and out predictions',()=>{
+ let previous=Infinity;
+ for(let level=1;level<modes.length;level++){
+  const g=receivingServe(level);
+  const t=timing(g),duration=remaining(g);
+  assert.ok(t.early&&t.start<t.bounce&&t.bounce<1);
+  const span=(1-t.start)*duration;
+  assert.ok(span>.2&&span<previous);previous=span;
+  assert.ok(queue(g,tap));
+  const early=preview(g,g.pending);
+  assert.equal(early.fail,'net');
+  advance(g,duration*t.bounce);
+  assert.equal(timing(g).early,false);
+  assert.equal(queue(g,tap),false);
+  assert.deepEqual(preview(g,g.pending),early);
+  advance(g,remaining(g));
+  assert.deepEqual(g.plan,early);
+  assert.ok(g.plan.end.y<NET+R&&Math.abs(g.plan.end.z)<1e-9);
+  const sound=[];advance(g,remaining(g),()=>.56,name=>sound.push(name));
+  assert.equal(g.reason,'net');assert.deepEqual(g.score,[0,3]);
+  assert.deepEqual(sound,['net','error']);assert.equal(g.best,1);
+  for(const [stroke,fault] of [[{power:.36},'net'],[{power:1},'long'],[{aim:1,power:.74,spin:1},'out'],[{},null]]){
+   for(const serving of [true,false]){
+    const game=serving?newMatch(level):receivingServe(level);
+    if(!serving)advance(game,game.plan.landing.t/game.rate);
+    const shot={...tap,...stroke},guide=preview(game,shot);
+    assert.equal(guide.fail,fault);
+    if(serving){serve(game,shot);advance(game,.42);}
+    else{assert.ok(queue(game,shot));advance(game,remaining(game));}
+    assert.deepEqual(game.plan,guide);
+    if(!fault){assert.equal(guide.events.length,serving?2:1);continue;}
+    if(fault==='long')assert.ok(guide.end.z< -END);
+    if(fault==='out')assert.ok(Math.abs(guide.end.x)>HALF);
+    advance(game,remaining(game));
+    assert.equal(game.winner,1);assert.equal(game.reason,fault);
+    assert.equal(game.best,serving?0:1);
+   }
+  }
+ }
+});
+test('Rally · a timed straight return still has to counter a heavy hook in the indicated direction',()=>{
+ for(const value of [.44,.56])for(const level of [2,3,4]){
+  const rng=()=>value,g=receivingServe(level,rng);
+  for(let i=0;i<2;i++){
+   advance(g,g.plan.landing.t/g.rate,rng);assert.ok(queue(g,tap));
+   advance(g,remaining(g),rng);
+   assert.equal(queue(g,tap),false);
+   advance(g,remaining(g),rng);
+  }
+  const hook=timing(g).hook;
+  assert.equal(hook,Math.sign(value-.5));
+  advance(g,g.plan.landing.t/g.rate,rng);
+  assert.equal(preview(g,tap).fail,'out');
+  const counter={...tap,aim:-hook*.67};
+  assert.equal(preview(g,counter).fail,null);
+  assert.ok(queue(g,counter));advance(g,remaining(g),rng);
+  assert.equal(g.plan.fail,null);
+ }
+});
+test('Rally · Fast saves from v25 survive, wins belong to one level and survive a reload exactly once',()=>{
+ const g=restore({mode:2,record:21,best:8,score:[6,2]});
+ assert.equal(g.mode,2);assert.equal(g.best,8);assert.deepEqual(g.score,[6,2]);
+ assert.deepEqual(g.wins,[0,0,0,0,0]);
+ serve(g,tap);advance(g,.42,()=>.56);
+ advance(g,remaining(g),()=>.56);
+ advance(g,g.plan.landing.t/g.rate,()=>.56);
+ assert.ok(queue(g,tap));advance(g,remaining(g),()=>.56);
+ advance(g,remaining(g),()=>0);advance(g,remaining(g));
+ assert.equal(g.phase,'over');assert.equal(g.winner,0);
+ const saved=restore(checkpoint(restore(checkpoint(g))));
+ assert.deepEqual(saved.wins,[0,0,1,0,0]);
+ assert.equal(saved.record,21);
+ assert.deepEqual(restore({...checkpoint(g),wins:[null,-1,.1,'1',2]}).wins,[0,0,0,0,2]);
+});
+test('Rally · 12,000 varied timed shots have physically consistent bounds and reachable contacts',()=>{
+ const random=seeded(9421);
+ for(let i=0;i<12000;i++){
+  const level=1+i%4,serve=i%8<4,origin=serve?rest(0):{x:random()*1.38-.69,y:.07+.31*random(),z:CONTACT};
+  const f=flight(0,origin,{power:.30+.70*random(),aim:random()*2-1,spin:random()*2-1},serve,level);
+  assert.ok(f.duration>0&&f.end.y>=R-1e-9);
+  assert.ok(f.events.every(b=>b.t>0&&b.t<f.duration&&Math.abs(b.x)<=HALF&&Math.abs(b.z)<=END+1e-9));
+  if(f.fail==='net')assert.ok(Math.abs(f.end.z)<1e-8&&f.end.y<=NET+R);
+  if(!f.fail)assert.ok(Math.abs(f.end.z+CONTACT)<1e-8);
+ }
+});
+test('Rally · repeated early flicks lose, timed corner play beats Fast, advanced matches finish and keep contact on screen',()=>{
+ function matches(level,early){
+  const random=seeded(9261+level);let wins=0,passes=0;
+  for(let i=0;i<25;i++){
+   const g=newMatch(level);let n=0;
+   while(g.phase!=='over'){
+    assert.ok(++n<80);
+    serve(g,{...tap,power:.5});advance(g,.42,random);
+    while(g.phase==='flight'){
+     assert.ok(g.rally<120);
+     if(receiving(g)){
+      assert.ok(Math.abs(g.plan.end.x)<.71&&Math.abs(g.bot)<=1.12);
+      const hook=timing(g).hook;
+      const dir=hook?-hook:g.bot>0?-1:1;
+      advance(g,early?.29:g.plan.landing.t/g.rate-.04,random);
+      queue(g,early?tap:{power:.68,aim:dir*.64,spin:dir*.13});
+     }
+     advance(g,remaining(g),random);
+    }
+    if(g.reason==='passed')passes++;
+    if(g.phase==='point')advance(g,1.23,random);
+   }
+   if(!g.winner)wins++;
+  }
+  return {wins,passes};
+ }
+ assert.equal(matches(2,true).wins,0);
+ for(const level of [2,3,4]){
+  const result=matches(level,false);
+  assert.ok(result.wins>12&&result.passes>20);
+ }
+});
+test('Rally · restoring directly to Pip’s serve starts with fresh footwork on all difficulties',()=>{
+ for(const [level,mode] of modes.entries()){
+  const saved={mode:level,score:[1,1],best:5,record:10};
+  const g=restore(saved);
+  assert.equal(server(g.score),1);
+  assert.ok(serve(g));advance(g,.57,()=>.58);
+  assert.ok(receiving(g));assert.equal(g.speed,mode.speed);assert.equal(g.bot,0);
+  advance(g,g.plan.landing.t/g.rate-g.age);
+  assert.ok(queue(g,{...tap,aim:.4}));advance(g,remaining(g));
+  assert.ok(Number.isFinite(g.stretch)&&Number.isFinite(g.bot));
  }
 });

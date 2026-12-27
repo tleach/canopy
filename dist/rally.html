@@ -39,11 +39,11 @@
       <div id="away"><strong id="pip">0</strong><span><i></i>Pip</span></div>
     </section>
     <section id="info" aria-label="Rally statistics">
-      <button id="pace" aria-label="Choose game speed"><span id="mode">Easy</span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+      <button id="pace" aria-label="Choose difficulty"><span id="mode">Easy</span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
       <span id="streak">Hits <b id="hits">0</b></span><span>Best <b id="best">0</b></span>
     </section>
     <section id="guide" aria-label="Shot controls">
-      <div id="timing"><i></i></div>
+      <div id="timing" aria-hidden="true"><i id="zone"></i><b id="bounce"></b><span id="cursor"></span></div>
       <p id="call" role="status">Your serve</p>
       <p id="tip">Swipe up to serve</p>
       <div id="meters" hidden>
@@ -51,7 +51,7 @@
         <span>Spin <b id="spin"></b><i><u id="curve"></u></i></span>
       </div>
       <div id="swipe" aria-hidden="true"><i></i><i></i><b></b></div>
-      <button class="primary" id="play" hidden></button>
+      <div id="actions"><button class="primary" id="play" hidden></button><button id="promote" hidden></button></div>
     </section>
     <button class="round" id="help" aria-label="How to play">?</button>
     <span id="storage" role="alert" hidden>Local saves unavailable</span>

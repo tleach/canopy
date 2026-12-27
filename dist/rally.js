@@ -1,4 +1,4 @@
-import {modes,begin,trace,readStroke,server,newMatch,checkpoint,restore,serve,canQueue,queue,receiving,remaining,advance} from './rally-engine.js';
+import {modes,begin,trace,readStroke,server,newMatch,checkpoint,restore,serve,canQueue,queue,receiving,remaining,timing,preview,advance} from './rally-engine.js';
 import {createView} from './rally-view.js';
 
 const $=id=>document.getElementById(id);
@@ -32,42 +32,71 @@ function say(text,sec=.75){
 function text(id,value){
  if($(id).textContent!==String(value))$(id).textContent=String(value);
 }
+function fault(f){
+ if(f.side)return ['Pip hit wide','Pip missed the table'];
+ if(f.stroke.early)return ['Too early','Wait for the green zone'];
+ if(f.fail==='long')return ['Long','Ease off the power'];
+ if(f.fail==='net')return ['In the net','Use a longer swipe'];
+ if(f.stroke.hooked)return ['Wide on spin','Aim '+(f.stroke.drift>0?'left':'right')+' to counter the spin'];
+ return ['Wide','Try less angle or spin'];
+}
 function paint(){
  const g=game,ready=g.phase==='ready',servePip=ready&&server(g.score);
  const over=g.phase==='over',point=g.phase==='point',inbound=receiving(g);
- const charging=gesture?.stroke;
- let title='',tip='',label='';
+ const charging=gesture?.stroke,t=timing(g);
+ const aim=t?.hook>0?'left':t?.hook<0?'right':'';
+ const next=over&&!g.winner&&modes[g.mode+1];
+ let title='',tip='',label='',tone='';
  if(over){
   title=g.winner?'Pip wins':'You win!';
-  tip='Best rally · '+g.best+' hits';label='Play again';
+  tip=g.winner&&g.plan?.fail?fault(g.plan).join(' · '):'Best rally · '+g.best+' hits';
+  label=next?'Rematch':'Play again';
  }else if(point){
   title=g.winner?'Pip’s point':'Your point!';
-  tip=g.reason==='missed'?'Swipe earlier on the next one':g.reason==='out'?(g.winner?'Your shot went wide':'Pip hit it wide'):g.reason==='net'?'Into the net':'Past Pip’s bat!';
+  tip=g.reason==='missed'?'Too late · Swipe earlier':g.reason==='passed'?'Past Pip’s bat!':
+   g.winner?fault(g.plan).join(' · '):'Pip hit it wide';
  }else if(servePip){
-  title='Pip serves';tip='Get ready to swipe back';label='Ready';
+  title='Pip serves';tip=g.mode?'Release in the green zone':'Get ready to swipe back';label='Ready';
  }else if(charging){
   title=charging.forward?'Release to hit':charging.pulled?'Swipe up to aim':'Pull back for power';
   if(charging.ready&&!charging.forward)title='Release or swipe up';
+  const path=charging.ready&&preview(g,charging);
+  if(g.mode&&t?.early){title=aim?'Wait · Aim '+aim:'Wait for green';tone='wait';}
+  else if(path?.fail){
+   title=path.fail==='net'?'More power':path.fail==='long'?'Less power':aim?'Aim '+aim:'Less angle';
+   tone='fault';
+  }else if(aim&&!charging.ready)title='Aim '+aim+'!';
  }else if(ready){
   title='Your serve';
-  tip=g.score[0]+g.score[1]?'Swipe up · Pull back to add power':'Swipe up anywhere to serve';
+  tip=g.mode?'Swipe up · Aim inside the lines':
+   g.score[0]+g.score[1]?'Swipe up · Pull back to add power':'Swipe up anywhere to serve';
  }else if(g.phase==='toss'){
   title=server(g.score)?'Pip serves':'Serving';
-  tip='Watch the bounce';
+  tip=g.mode?'Release in the green zone':'Watch the bounce';
  }else if(g.pending){
-  title='Shot lined up';tip='Your bat will hit after the bounce';
+  const path=preview(g,g.pending);
+  if(path?.fail){[title,tip]=fault(path);tone='fault';}
+  else{title=g.mode?'On time!':'Shot lined up';tip=g.mode?'Watch Pip’s bat':'Your bat will hit after the bounce';}
  }else if(inbound){
-  title='Swipe up!';tip='Aim left or right';
+  if(aim){title='Aim '+aim+'!';tip=t.early?'Sidespin · Wait for green':'Sidespin · Swipe now';}
+  else if(t.early){title='Get ready';tip='Release in the green zone';}
+  else{title='Swipe up!';tip=g.mode?'Release now':'Aim left or right';}
+  if(t.early)tone='wait';
  }else if(g.plan.fail){
-  title=g.plan.fail==='net'?'Net!':'Wide!';tip=g.plan.side?'Pip missed the table':'Try less angle or spin';
+  [title,tip]=fault(g.plan);tone=g.plan.side?'':'fault';
  }else{
-  title='Pip’s turn';tip='Swipe when it comes back';
+  title='Pip’s turn';tip=g.mode?'Watch for the green zone':'Swipe when it comes back';
  }
- if(lost){title='Restoring the court…';tip='The game is paused';label='';}
- else if(flash&&expires>g.time&&!charging&&!point&&!over)tip=flash;
+ if(lost){title='Restoring the court…';tip='The game is paused';label='';tone='';}
+ else if(flash&&expires>g.time&&!charging&&!point&&!over&&!aim&&!g.pending)tip=flash;
  text('call',title);text('tip',tip);
+ $('guide').dataset.tone=tone;
+ $('guide').dataset.hook=aim;
+ $('guide').dataset.promote=next?'yes':'no';
+ $('promote').hidden=!next||lost;
+ if(next)text('promote','Try '+next.name);
  $('tip').hidden=!!charging;
- $('swipe').hidden=!!label||!!charging||point||over||(!ready&&!inbound)||!!g.pending;
+ $('swipe').hidden=!!label||!!charging||point||over||(!ready&&!inbound)||!!g.pending||!!t?.early;
  $('meters').hidden=!charging;
  if(charging){
   text('power',Math.round(charging.power*100)+'%');
@@ -77,7 +106,11 @@ function paint(){
  }
  $('guide').dataset.state=g.phase;
  $('guide').classList.toggle('incoming',!!inbound&&!g.pending);
- if(inbound)$('timing').firstElementChild.style.transform='scaleX('+Math.max(0,1-g.age*g.rate/g.plan.duration)+')';
+ if(t){
+  $('zone').style.left=t.start*100+'%';
+  $('bounce').style.left=t.bounce*100+'%';
+  $('cursor').style.left=t.progress*100+'%';
+ }
  $('play').hidden=!label;
  if(label)text('play',label);
  text('mode',modes[g.mode].name);
@@ -95,13 +128,13 @@ function loop(now){
  if(document.hidden||modal.open||lost)return;
  const dt=last===null?0:Math.min(.075,Math.max(0,(now-last)/1000));
  last=now;
- const prev=game.phase,rally=game.rally;
- // A stroke already moving upwards when the ball arrives counts even if
- // the player is still touching the glass. Ignore a held backswing here.
- if(gesture?.stroke?.forward&&receiving(game)&&remaining(game)<=dt+.035){
+ const prev=game.phase,rally=game.rally,waiting=game.mode&&!game.pending&&timing(game)?.early;
+ // Easy assists a stroke still in progress. Timed levels use release only.
+ if(!game.mode&&gesture?.stroke?.forward&&receiving(game)&&remaining(game)<=dt+.035){
   queue(game,gesture.stroke);release();
  }
  advance(game,dt,Math.random,sound);
+ if(waiting&&timing(game)?.early===false)sound('tick',4);
  if(game.phase!==prev||game.rally!==rally){
   flash='';
   if(game.phase==='point'||game.phase==='over'){
@@ -126,17 +159,20 @@ function act(stroke){
  }else if(stroke?.ready&&queue(game,stroke)){
   sound('tick',1);
  }else{
-  if(receiving(game))say('Swipe up a little further',.45);
+  if(receiving(game)&&!game.pending)say('Swipe up a little further',.45);
   else if(game.phase==='flight'&&!game.plan.side)say('Wait for Pip to hit',.46);
   return;
  }
  flash='';paint();draw();schedule();
 }
-function start(){
- release();game=newMatch(game.mode,game.record);save();last=null;flash='';
+function start(mode=game.mode){
+ release();game=newMatch(mode,game.record,game.wins);save();last=null;flash='';
  if(modal.open)modal.close();
  paint();draw();schedule();
 }
+$('promote').onclick=()=>{
+ if(game.phase==='over'&&!game.winner&&modes[game.mode+1])start(game.mode+1);
+};
 $('play').onclick=()=>{
  if(game.phase==='over')start();
  else if(game.phase==='ready'&&server(game.score))act(null);
@@ -157,6 +193,7 @@ scene.addEventListener('pointerdown',e=>{
  e.preventDefault();
  if(game.phase==='ready'&&server(game.score)){act(null);return;}
  if(game.phase!=='ready'&&game.phase!=='flight')return;
+ if(game.phase==='flight'&&(game.mode&&game.pending||game.plan.fail))return;
  if(game.phase==='flight'&&!canQueue(game)&&remaining(game)>.48){say('Wait for Pip to hit',.5);return;}
  scene.setPointerCapture(e.pointerId);
  gesture={id:e.pointerId,...begin(e.clientX,e.clientY,court.clientWidth,court.clientHeight)};
@@ -180,9 +217,9 @@ document.addEventListener('keydown',e=>{
  if(!['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key))return;
  if(e.key===' '&&['A','BUTTON'].includes(e.target.tagName))return;
  e.preventDefault();
- const aim=e.key==='ArrowRight'?.76:e.key==='ArrowLeft'?-.76:0;
+ const aim=e.key==='ArrowRight'?.66:e.key==='ArrowLeft'?-.66:0;
  if(game.phase==='over')start();
- else act({ready:true,power:e.shiftKey?.84:.46,aim,spin:e.shiftKey?aim*.75:0});
+ else act({ready:true,power:e.shiftKey?.75:.52,aim,spin:e.shiftKey?aim*.25:0});
 });
 function panel(title,body){
  release();last=null;flash='';
@@ -192,28 +229,45 @@ function panel(title,body){
 }
 function rules(){
  panel('How to play',
-  '<p><strong>Serve.</strong> Swipe up anywhere on the court. Tap Ready when it’s Pip’s serve.</p>'+
-  '<p><strong>Return.</strong> Swipe up while the ball is coming towards you. Your bat follows it and hits after the bounce. You can change your shot with another swipe before it arrives.</p>'+
-  '<p><strong>Power and spin.</strong> Pull down before swiping up. A longer pull hits harder. Pull diagonally left or right to curve the ball that way. Release at the bottom for a straight drive.</p>'+
-  '<p><strong>Aim.</strong> Angle the upward swipe towards the corner you want. The dotted line shows your shot. A red target means it will land wide.</p>'+
+  '<p><strong>Serve.</strong> Swipe up anywhere. Tap Ready when Pip serves.</p>'+
+  '<p><strong>Return.</strong> Your bat tracks the ball. On Easy, swipe early and swipe again to adjust. From Club up, release once while the white marker is in green. A chime and a green glow around the ball signal when to release. The gold line marks the bounce.</p>'+
+  '<p><strong>Control.</strong> From Club up, a short or early swipe hits the net. Too much power sends it long. Angle up to aim for a corner. Red dots warn of a miss. Adjust before you lift your finger.</p>'+
+  '<p><strong>Spin.</strong> Pull back for extra power or pull diagonally for sidespin, then flick up. From Fast up, Pip can put heavy spin on the ball. Follow the left or right cue to keep your return on the table.</p>'+
+  '<p><strong>Tactics.</strong> Hit away from Pip to force a softer reply. Mix up your aim as Pip learns to cover repeated shots.</p>'+
   '<p>First to 7 wins by two. Serve changes every two points, then every point from 6–6. The gold dot shows who serves.</p>'+
   '<p>On a keyboard use the left, up or right keys to hit. Hold Shift for a stronger shot. P pauses play.</p>');
 }
 function menu(){
- panel('Rally','<p>Game speed</p><div id="speeds">'+modes.map((m,i)=>'<button id="speed'+i+'" aria-pressed="'+(i===game.mode)+'">'+m.name+'</button>').join('')+
+ const tips=['Line up a return at any time. Swipe again to adjust.',
+  'Release in green. Red dots warn of a miss.',
+  'Pip punishes repeated shots with sidespin. Follow the aim cue.',
+  'Pip reads patterns. Change direction and watch for spin.',
+  'The shortest timing window. Vary your pace and aim for open space.'];
+ panel('Rally','<p>Difficulty · Match wins</p><div id="speeds">'+modes.map((m,i)=>
+  '<button id="speed'+i+'" aria-pressed="'+(i===game.mode)+'"><b>'+m.name+'</b>'+
+  '<span class="rungs" aria-hidden="true">'+Array.from({length:i+1},(_,j)=>'<i style="height:'+(5+3*j)+'px"></i>').join('')+'</span>'+
+  '<small>'+game.wins[i]+(game.wins[i]===1?' win':' wins')+'</small></button>').join('')+
   '</div><p id="description"></p><button id="how">How to play</button><button id="reset">New match</button>');
- function choose(i){
+ const fresh=game.phase==='ready'&&!game.score.some(Boolean);
+ function confirm(i){
+  const change=i!==game.mode;
+  panel(change?'Switch to '+modes[i].name+'?':'Start a new match?',
+   (change?'<p>'+tips[i]+'</p>':'')+'<p>The score will reset. Your wins and best rally stay saved.</p><button id="confirm">Start new match</button>');
+  $('confirm').onclick=()=>start(i);
+ }
+ modes.forEach((_,i)=>$('speed'+i).onclick=()=>{
+  if(i===game.mode)return;
+  if(!fresh&&game.phase!=='over'){confirm(i);return;}
+  if(game.phase==='over'){start(i);return;}
   game.mode=i;save();
   modes.forEach((_,j)=>$('speed'+j).setAttribute('aria-pressed',String(i===j)));
-  text('description',['Longer to line up your shot. A good place to start.','Quicker exchanges that build speed as you play.','Pip reacts faster and pushes you to the corners.'][i]);
- }
- modes.forEach((_,i)=>$('speed'+i).onclick=()=>choose(i));
- choose(game.mode);
+  text('description',tips[i]);
+ });
+ text('description',tips[game.mode]);
  $('how').onclick=rules;
  $('reset').onclick=()=>{
-  if(game.phase==='over'||game.phase==='ready'&&!game.score.some(Boolean)){start();return;}
-  panel('Start a new match?','<p>The score will reset. Your best rally stays saved.</p><button id="confirm">Start new match</button>');
-  $('confirm').onclick=start;
+  if(game.phase==='over'||fresh)start();
+  else confirm(game.mode);
  };
 }
 $('pause').onclick=$('pace').onclick=menu;$('help').onclick=rules;

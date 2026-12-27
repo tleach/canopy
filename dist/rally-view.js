@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js';
 import {makePip} from './rally-pip.js';
-import {HALF,END,NET,CONTACT,R,rest,server,remaining,sample,flight} from './rally-engine.js';
+import {HALF,END,NET,CONTACT,R,rest,server,remaining,sample,preview,timing} from './rally-engine.js';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -121,7 +121,7 @@ function moveBall(g){
  const a=g.age;
  if(g.phase==='point'&&g.plan){
   const b=sample(g.plan,g.plan.duration+Math.min(.45,a*.43));
-  if(g.reason==='net'){b.z=g.ball.z;b.y=Math.max(R,g.ball.y-a*.7);}
+  if(g.reason==='net'){b.x=g.ball.x;b.z=g.ball.z;b.y=Math.max(R,g.ball.y-a*.7);}
   return b;
  }
  return g.ball;
@@ -130,7 +130,6 @@ function figures(g,drag,time,reduce){
  const waiting=g.phase==='ready'||g.phase==='toss',side=server(g.score);
  const ended=g.phase==='point'||g.phase==='over';
  const moving=g.phase==='flight';
- const incoming=moving&&g.plan.side;
  const charge=drag||g.pending;
  const ball=moveBall(g);
  const until=moving?remaining(g):Infinity;
@@ -159,11 +158,13 @@ function figures(g,drag,time,reduce){
    roll:near?.56-.28*spin-swing*.78:-.21+swing*.55,swing
   };
  });
- const target=charge&&(!waiting||!side)&&!ended?
-  flight(0,waiting?rest(0):incoming?g.plan.end:rest(0),charge,waiting):null;
+ const target=preview(g,charge);
  const pipX=clamp(g.bot-.18,-.98,.83);
  const mood=ended?(g.winner===1?'won':'lost'):'idle';
- return {poses,pipX,mood,target,ball,hide:ended&&(g.phase==='over'||g.age>.62)};
+ // Use the same release cue on the ball and the gauge so the player
+ // can keep watching the table. The text cue also works without colour.
+ const live=g.mode>0&&!g.pending&&timing(g)?.early===false;
+ return {poses,pipX,mood,target,ball,live,hide:ended&&(g.phase==='over'||g.age>.62)};
 }
 function build(scene){
  const sun=new T.DirectionalLight(0xffe7cb,1.8);
@@ -228,6 +229,8 @@ function setPose(objects,g,state,time,reduce){
  ball.position.set(p.x,p.y+.012,p.z);halo.position.copy(ball.position);
  const far=clamp((CONTACT-p.z)/(2*CONTACT),0,1);
  ball.scale.setScalar(1+far*.38);
+ halo.material.color.setHex(state.live?0x43ffab:0xffc355);
+ halo.scale.setScalar(state.live?.235:.157);
  shadow.visible=!hide&&Math.abs(p.z)<END&&Math.abs(p.x)<HALF;
  shadow.position.set(p.x,.004,p.z);shadow.material.opacity=clamp(.94-1.5*p.y,.26,.93);
  const f=g.plan;
@@ -244,7 +247,7 @@ function setPose(objects,g,state,time,reduce){
  const spot=target?.landing;
  aim.visible=!!spot;
  if(spot){
-  aim.position.set(spot.x,.009,spot.z);
+  aim.position.set(spot.x,target.fail==='net'?spot.y+.016:.009,spot.z);
   aim.material.color.setHex(target.fail?0xff7b69:0xa7ffb7);
  }
  dots.forEach((d,i)=>{
@@ -303,7 +306,7 @@ function canvasDraw(ctx,camera,w,h,g,state,pixel){
  path([netL,netR],'#fff4ca',3);
  for(const x of [-.82,.82])path([at(x,-.07,0),at(x,NET,0)],'#101e3a',5);
  const next=g.phase==='flight'&&g.plan.side?g.plan.landing:null;
- if(next&&next.t>g.age*g.rate)oval(at(next.x,0,next.z),unit(next),unit(next)*.5,'#ffaf4b88');
+ if(next&&!g.plan.fail&&next.t>g.age*g.rate)oval(at(next.x,0,next.z),unit(next),unit(next)*.5,'#ffaf4b88');
  if(target?.landing){
   for(let i=1;i<=12;i++){
    const q=sample(target,i*target.landing.t/12);
@@ -314,7 +317,7 @@ function canvasDraw(ctx,camera,w,h,g,state,pixel){
  if(!hide){
   const r=Math.max(5,unit(ball)*.39);
   oval(at(ball.x,0,ball.z),r*1.3,r*.46,'#00142370');
-  ctx.shadowColor='#ffa415';ctx.shadowBlur=9;
+  ctx.shadowColor=state.live?'#38ffb0':'#ffa415';ctx.shadowBlur=state.live?14:9;
   oval(project(ball),r,r,'#fffbd7');ctx.shadowBlur=0;
  }
 }

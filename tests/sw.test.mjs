@@ -755,3 +755,13 @@ test('v24 retains Rally and offers Alibi as a separate offline download',async()
   await checkOfflineFiles(sw,['alibi-cover.webp','rally.html','rally-engine.js','rally-view.js','three.module.min.js']);
   assert.equal((await sw.get('alibi')).headers.get('location'),sw.url('./?unavailable=alibi'));
 });
+
+test('v25 players get the timed Rally modes and keep their own offline downloads',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'25';
+  for(const suffix of ['',':rally',':alibi'])await sw.caches.open(previous+suffix);
+  await sw.start();sw.navigator.onLine=false;
+  assert.deepEqual((await sw.message()).games.sort(),['alibi','rally']);
+  await checkOfflineFiles(sw,['rally.html','rally.css','rally.js','rally-engine.js','rally-view.js','rally-pip.js','three.module.min.js','alibi.js']);
+  assert.match(await (await sw.get('rally-engine.js')).text(),/name:'Ace'/);
+  assert.match(await (await sw.get('rally.html')).text(),/id="zone"/);
+});

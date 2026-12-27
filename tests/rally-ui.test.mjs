@@ -124,3 +124,54 @@ test('Rally · a refused GPU context still renders perspective shots in Canvas',
  assert.ok(calls.filter(c=>c[0]==='ellipse').length>40);
  for(const [, ...args] of calls)assert.ok(args.every(x=>typeof x!=='number'||Number.isFinite(x)));
 });
+
+test('Rally · release cue, held swing and early double swiping on Fast',()=>{
+ const {view,click,ids,swipe,wait,pointer,sounds}=open();
+ click('pace');click('speed2');click('resume');
+ swipe();wait(()=>engine.receiving(view.game));
+ assert.ok(parseFloat(ids.zone.style.left)>parseFloat(ids.cursor.style.left));
+ assert.equal(ids.call.textContent,'Get ready');
+ swipe();assert.equal(ids.call.textContent,'Too early');
+ const pending=view.game.pending;
+ wait(()=>!engine.timing(view.game).early);swipe(50);
+ assert.equal(view.game.pending,pending);
+ wait(()=>view.game.phase==='point');
+ assert.match(ids.tip.textContent,/Too early/);
+ wait(()=>view.game.phase==='ready');
+ swipe();wait(()=>engine.receiving(view.game));
+ pointer('down',180,410);pointer('move',220,320);
+ assert.equal(ids.call.textContent,'Wait for green');
+ const count=sounds.length;
+ wait(()=>ids.call.textContent==='Release to hit');
+ assert.ok(sounds.slice(count).includes('tick'));
+ assert.ok(parseFloat(ids.cursor.style.left)>=parseFloat(ids.zone.style.left));
+ pointer('up',220,320);assert.equal(ids.call.textContent,'On time!');
+ wait(()=>view.game.rally===3);
+ assert.equal(view.game.plan.fail,null);
+});
+test('Rally · mobile net, long and wide calls and switching difficulty with an ongoing score',()=>{
+ const {click,ids,swipe,wait,view,store}=open();
+ click('pace');click('speed3');click('resume');
+ for(const [x,y,reason] of [[0,-32,'net'],[0,105,'long'],[100,-80,'out']]){
+  if(engine.server(view.game.score)){
+   for(let k=0;k<2;k++){click('play');wait(()=>view.game.phase==='ready');}
+  }
+  swipe(x,y);
+  wait(()=>view.game.phase==='point');assert.equal(view.game.reason,reason);wait(()=>view.game.phase==='ready');
+ }
+ click('pace');click('speed4');
+ assert.equal(view.game.mode,3);
+ click('resume');assert.equal(view.game.score[1],5);
+ click('pace');click('speed4');click('confirm');
+ assert.equal(view.game.mode,4);assert.deepEqual(view.game.score,[0,0]);
+ assert.equal(open(store).view.game.mode,4);
+});
+test('Rally · rematch or move up from a saved win, keeping the best rally and per-level wins',()=>{
+ const g=engine.newMatch(2,23,[0,2,1,0,0]);g.score=[8,6];g.best=9;
+ const saved=new Map([[key,JSON.stringify(engine.checkpoint(g))]]);
+ const {ids,click,view}=open(saved,320,568);
+ assert.equal(ids.promote.hidden,false);assert.equal(ids.promote.textContent,'Try Pro');
+ click('promote');assert.equal(view.game.mode,3);assert.equal(view.game.record,23);
+ assert.equal(view.game.wins[2],1);assert.equal(ids.promote.hidden,true);
+ assert.deepEqual(view.game.score,[0,0]);assert.equal(open(saved).view.game.mode,3);
+});

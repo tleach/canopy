@@ -1,7 +1,7 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=25;
+const build=26;
 const games = [
-  {id:'rally', name:'Rally', category:'Sports', type:'Table tennis', tags:'3D ping pong ping-pong pingpong paddle bat sidespin computer opponent', copy:'Swipe to serve and spin your shots in 3D table tennis.'},
+  {id:'rally', name:'Rally', category:'Sports', type:'Table tennis', tags:'3D ping pong ping-pong pingpong paddle bat sidespin computer opponent', copy:'Time your swing and outplay Pip across five difficulties.'},
   {id:'alibi', name:'Alibi', category:'Logic', type:'Mysteries', tags:'mystery detective grid puzzle deduction whodunit suspects clues investigation evidence case', copy:'Cross suspects off your grid and work out who did it.'},
   {id:'crown', name:'Crown', category:'Logic', type:'Chess', tags:'computer opponents local two players checkmate knight strategy board game', copy:'Play chess against three computer rivals or share the board with a friend.'},
   {id:'marbles', name:'Marble Cove', category:'Logic', type:'Peg solitaire', tags:'marbles jumps English cross puzzle wooden peg board', copy:'Jump marbles until one remains, from three jumps to the classic board.'},
