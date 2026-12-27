@@ -1,0 +1,246 @@
+{
+  "branch": "source",
+  "description": "Public source snapshots in commit order. Each backupCommit contains the original project files except for the private hosting configuration. Author and committer details have been replaced and timestamps reduced to dates. A null version marks an intermediate commit. Tags identify the sanitised snapshots.",
+  "commits": [
+    {
+      "version": 1,
+      "sourceCommit": "12fd24075ffc8337a820214e0c914ac30d015a4c",
+      "backupCommit": "c5c5dc018252eaeb2cbba2821336c8bfbab905bf",
+      "tag": "sites/v1",
+      "files": 19,
+      "tests": 2
+    },
+    {
+      "version": 2,
+      "sourceCommit": "81d57ee901037621a448c74f83835ae993e99831",
+      "backupCommit": "8b86d93c5dcfbc41e8533c9309cc72805aea8e08",
+      "tag": "sites/v2",
+      "files": 19,
+      "tests": 2
+    },
+    {
+      "version": null,
+      "sourceCommit": "88c9d0d470a311cb50bf59a9d42e458707e0261c",
+      "backupCommit": "3f00f57da1df3af1ffb6ea097a85ac63ba35731d",
+      "tag": null,
+      "files": 20,
+      "tests": 3
+    },
+    {
+      "version": 3,
+      "sourceCommit": "4f40bcac0e6171df62db76a4f0ee9a5989e9f7e1",
+      "backupCommit": "ca0692dad29f6d87d42776682443c0cce01a6852",
+      "tag": "sites/v3",
+      "files": 20,
+      "tests": 3
+    },
+    {
+      "version": 4,
+      "sourceCommit": "f2b90bbda5f6c24560f6cdd21073138b8d4fbbfe",
+      "backupCommit": "b9750abe429cb332441cc59b8ecab12df1226841",
+      "tag": "sites/v4",
+      "files": 20,
+      "tests": 3
+    },
+    {
+      "version": 5,
+      "sourceCommit": "f66f07e0321c89610ebd385e3acf7551b3ce4626",
+      "backupCommit": "0f98c0df16331f29dca01d0b5b8ecbc76e7d926b",
+      "tag": "sites/v5",
+      "files": 52,
+      "tests": 8
+    },
+    {
+      "version": 6,
+      "sourceCommit": "1a7a70e1edd7309db4f781d47809159b4d66fa55",
+      "backupCommit": "6480c7ac718822365d0583b4a31f7a89fcf2deb0",
+      "tag": "sites/v6",
+      "files": 87,
+      "tests": 18
+    },
+    {
+      "version": 7,
+      "sourceCommit": "39611bed1d2415026a18bec3620484d503983e71",
+      "backupCommit": "acb8a6314ae9909c0910c73ad51e4677d51d8301",
+      "tag": "sites/v7",
+      "files": 96,
+      "tests": 20
+    },
+    {
+      "version": 8,
+      "sourceCommit": "c9df9609cb5ea042ee1b1669028b07ffbc96b84b",
+      "backupCommit": "65035756c7b9946d269df44c5b8da082bacaf830",
+      "tag": "sites/v8",
+      "files": 124,
+      "tests": 24
+    },
+    {
+      "version": 9,
+      "sourceCommit": "a58dffd662c7047752f7dd500a99cc7acd5cdec7",
+      "backupCommit": "e60e0a504340eac6506cde51e7e1efe8793290fc",
+      "tag": "sites/v9",
+      "files": 141,
+      "tests": 28
+    },
+    {
+      "version": 10,
+      "sourceCommit": "cf1910053b980836285c9e82db0d26b31f470a11",
+      "backupCommit": "6d18d03aa934fde866ddb1a5184912137b62ac58",
+      "tag": "sites/v10",
+      "files": 141,
+      "tests": 28
+    },
+    {
+      "version": 11,
+      "sourceCommit": "bc474a1ca0c0786d3755a9ab78f35d642cfa6323",
+      "backupCommit": "d62f78b2e8cb0d6656af002afd75ecaca14e18f7",
+      "tag": "sites/v11",
+      "files": 141,
+      "tests": 28
+    },
+    {
+      "version": 12,
+      "sourceCommit": "308d76c4d14c39349ae3989dd2f1b2abaa8bd91e",
+      "backupCommit": "4ab22cc459d5811e6946e98cda65f04730cee704",
+      "tag": "sites/v12",
+      "files": 143,
+      "tests": 29
+    },
+    {
+      "version": 13,
+      "sourceCommit": "5937ada714cff98cd3836817fe4c1b754ec5944e",
+      "backupCommit": "a1ed3b1caad23e8e621c43cae4e27775026958ea",
+      "tag": "sites/v13",
+      "files": 146,
+      "tests": 31
+    },
+    {
+      "version": 14,
+      "sourceCommit": "6871aa9ae257235fbf97fbfb2a2a29f816dc248a",
+      "backupCommit": "964acd2cdc7fd3c0cc95640915e894b9a83d037a",
+      "tag": "sites/v14",
+      "files": 146,
+      "tests": 31
+    },
+    {
+      "version": 15,
+      "sourceCommit": "4e0adb05292bfdcc7f1b3eb44b8774fa18e5c607",
+      "backupCommit": "33d3dba5b42aca2e0314f4f20ae5b54fa82d0dcc",
+      "tag": "sites/v15",
+      "files": 149,
+      "tests": 32
+    },
+    {
+      "version": 16,
+      "sourceCommit": "9f25bf614054212c52fdb8347b0dbdf9da59cfbe",
+      "backupCommit": "73323590ae03efbb9450d16e0c1a0811de8d35f0",
+      "tag": "sites/v16",
+      "files": 149,
+      "tests": 32
+    },
+    {
+      "version": 17,
+      "sourceCommit": "bac006e0a548183558434882003f395222e064c1",
+      "backupCommit": "90e3d3c146c6856a4ab827c5c7b24ee7a744e10d",
+      "tag": "sites/v17",
+      "files": 149,
+      "tests": 32
+    },
+    {
+      "version": 18,
+      "sourceCommit": "7da4f1a008abe3c7ff6f20ac06de07e106d2ecf8",
+      "backupCommit": "51281146da1fc58636603fe27705fe030c60bb3f",
+      "tag": "sites/v18",
+      "files": 149,
+      "tests": 32
+    },
+    {
+      "version": 19,
+      "sourceCommit": "1d60f2b2bb95bc4f58d517f26bb20790ea7262ec",
+      "backupCommit": "0b2c9c5b1303d6fb99c96887711a1fa1924b916b",
+      "tag": "sites/v19",
+      "files": 149,
+      "tests": 32
+    },
+    {
+      "version": 20,
+      "sourceCommit": "d5688fac8af00e03d2a9079e5a1ce6a345ecd7ce",
+      "backupCommit": "79ef330684e23eae2e5622727316ad148c75ab8c",
+      "tag": "sites/v20",
+      "files": 149,
+      "tests": 32
+    },
+    {
+      "version": 21,
+      "sourceCommit": "955e7a5bf3a75effaea1c1ad3812e12dea08fd0b",
+      "backupCommit": "b6de94637b02a6c9c63d44a873116ca89df95460",
+      "tag": "sites/v21",
+      "files": 154,
+      "tests": 34
+    },
+    {
+      "version": 22,
+      "sourceCommit": "a816fb9f54673ce0f1807e55720494bac53871da",
+      "backupCommit": "7daf92eaedcd54b6be05566196d50fbb47621799",
+      "tag": "sites/v22",
+      "files": 154,
+      "tests": 34
+    },
+    {
+      "version": 23,
+      "sourceCommit": "91971c3d0c47ec6707ff5a22cc356bc44f4e42e7",
+      "backupCommit": "a576c875e3d7537f681eb07778bf23ed4639aa06",
+      "tag": "sites/v23",
+      "files": 186,
+      "tests": 39
+    },
+    {
+      "version": 24,
+      "sourceCommit": "d8c113401987d9399424db83ed6150679c53b2f7",
+      "backupCommit": "477425a44fda67483b5e34e034aaf826aba5fc0f",
+      "tag": "sites/v24",
+      "files": 197,
+      "tests": 42
+    },
+    {
+      "version": 25,
+      "sourceCommit": "96f4ffa905d50b4f779d22cdebdb9f2ba8ec9bbd",
+      "backupCommit": "431b24f3521c134f6ca6d387f0dfc47b2c26f34d",
+      "tag": "sites/v25",
+      "files": 205,
+      "tests": 44
+    },
+    {
+      "version": 26,
+      "sourceCommit": "47a68e755548fc707acd933c694008358696003d",
+      "backupCommit": "3da2efb668a3541eb1e7d897f296b151e1334dfc",
+      "tag": "sites/v26",
+      "files": 205,
+      "tests": 44
+    },
+    {
+      "version": 27,
+      "sourceCommit": "4fda4e4365b6f17741148139b8e47ac1db87168e",
+      "backupCommit": "0dc344cbb575c807f113565adeec697eb5541dbd",
+      "tag": "sites/v27",
+      "files": 214,
+      "tests": 46
+    },
+    {
+      "version": 28,
+      "sourceCommit": "2493dcc5a3de2abade1b2c606a3ab567d2999ca3",
+      "backupCommit": "7c024ae4d60a5ae9df6c7677ee70ec2a150561f0",
+      "tag": "sites/v28",
+      "files": 215,
+      "tests": 47
+    },
+    {
+      "version": 29,
+      "sourceCommit": "3af748690cabb884b1cd7c4551b78a0f0acf4899",
+      "backupCommit": "5e169a4cd82a35270831268989fe210d2aa4d06c",
+      "tag": "sites/v29",
+      "files": 246,
+      "tests": 51
+    }
+  ]
+}

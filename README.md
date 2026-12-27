@@ -19,6 +19,20 @@ The `main` branch contains the version 31 build. See the [published snapshots](h
 
 Serve `dist/` locally with the Python command below. Run the tests on Node 24 with `node --test --test-isolation=none tests/*.mjs`. [The browser checks](.github/workflows/sports-qa.yml) also exercise gestures and a real service worker upgrade from version 29 in a fresh browser profile.
 
+## Restore a saved source version
+
+The [source branch](https://github.com/tleach/canopy/tree/source) preserves 30 revisions through Sites version 29, including an intermediate change between versions 2 and 3. Each saved version has a fixed tag from `sites/v1` to `sites/v29`. The [source history index](.canopy/source-history.json) maps original commit IDs to the corresponding public commits. The version numbers in those tags refer to Sites saves. The build number in the service worker can differ.
+
+The public copies retain the game files, tests, assets and project README from each revision. They omit the private hosting configuration and use neutral author details and date-only timestamps. These changes give the public commits different IDs. Local edits that were never committed and player saves are outside this history.
+
+To check out version 29 and run its original test suite with Node 24, use a fresh directory.
+
+```sh
+git clone --branch sites/v29 --single-branch https://github.com/tleach/canopy.git canopy-v29
+cd canopy-v29
+node --test --test-isolation=none tests/*.mjs
+```
+
 ## Restore a published build
 
 The [version 29 snapshot](https://github.com/tleach/canopy/tree/published/v29/dist) contains all 194 static files for the storefront and games, including JavaScript, styles, artwork, fonts and licence notices. Download the [version 29 ZIP](https://github.com/tleach/canopy/archive/refs/heads/published/v29.zip) and extract it, or clone the branch.
@@ -44,4 +58,4 @@ node -e "const fs=require('node:fs'),crypto=require('node:crypto'),m=require('./
 - The [GitHub workflow](.github/workflows/published-backup.yml) checks the public service worker hourly and can be run manually. Each new build it observes gets a separate `published/vN` branch. Look there for newer snapshots. Updates to the public site between checks may be missed.
 - The snapshot uses the site's service worker inventory. It checks local references, removes the hosting provider's request-specific HTML script, checks JavaScript syntax and verifies the files after pushing. The process stops for inspection if the expected format changes.
 - [The release index](.canopy/releases.json) records original source revisions and deployment archive checksums. These are identifiers for recovery. A revision listed in the index does not establish that its Git objects are present here.
-- The initial recovery covers the deployed version 29 app. Original development history, tests, hosting configuration and unpublished changes were outside the public files. The portable copy has its own file checksums because its packaging differs from the original deployment archive.
+- The public file snapshots and the source history have separate recovery paths. For tests or an earlier revision, use the source tags above. For a portable copy of a live build, use its published branch.
