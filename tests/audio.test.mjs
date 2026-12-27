@@ -75,7 +75,7 @@ test('Game audio · the library switch persists globally without touching game s
 
 test('Game audio · every shared voice makes a distinct, brief cue after a gesture',()=>{
  const profiles=new Set();
- for(const id of ['crown','marbles','fern','prism','gems','bloom','cats','flowers','glow','jade','loose','slip','sudoku','summit','tide','wind']){
+ for(const id of ['alibi','crown','marbles','fern','prism','gems','bloom','cats','flowers','glow','jade','loose','slip','sudoku','summit','tide','wind']){
   assert.match(read(id+'.js'),/canopySound\?\.play/);
   const {sound,tones,contexts,emit}=start(id);
   sound.play('move');assert.equal(contexts.length,0);
@@ -91,7 +91,7 @@ test('Game audio · every shared voice makes a distinct, brief cue after a gestu
   }
   assert.equal(contexts.length,1,'reuse one context per page');
  }
- assert.equal(profiles.size,16);
+ assert.equal(profiles.size,17);
 });
 
 test('Game audio · interrupted iOS audio, fast swipe events and hidden pages',()=>{

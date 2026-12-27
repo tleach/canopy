@@ -13,7 +13,6 @@ main{position:fixed;inset:0;height:100vh;height:100dvh;isolation:isolate;overflo
 #scene{background:linear-gradient(transparent 53%,#0e1f32 75%),url(./rally-sky.webp) 58% top/auto 58% no-repeat,#293e4f;cursor:grab}
 #scene:active{cursor:grabbing}
 .vignette{pointer-events:none;background:linear-gradient(#0d143b78,transparent 19%,transparent 64%,#091530c7 83%,#07162b 100%),linear-gradient(90deg,#0b1e3436,transparent 12%,transparent 88%,#0b1e3436)}
-#trace[hidden]{display:none}
 #trace{pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:4px;filter:drop-shadow(0 2px 3px #07213491)}
 #trace path{stroke-dasharray:3 10}
 #trace circle{fill:#ffffff49;stroke:#fffee3;stroke-width:2px}

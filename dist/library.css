@@ -38,6 +38,7 @@ kbd{font:14px Outfit,sans-serif;width:22px;height:23px;border:1px solid #ffffff2
 .sudoku{background-image:url(./sudoku-cover.webp);background-position:80% 16%}
 .orchard{background-image:url(./orchard-cover.webp);background-position:85% 50%}
 .rally{background-image:url(./rally-cover.webp)}
+.alibi{background-image:url(./alibi-cover.webp)}
 .snooker{background-image:url(./snooker-cover.webp);background-position:88% 52%}
 .tide{background-image:url(./tide-cover.webp);background-position:65% 47%}
 .wind{background-image:url(./wind-cover.webp);background-position:64% 15%}
@@ -46,11 +47,12 @@ kbd{font:14px Outfit,sans-serif;width:22px;height:23px;border:1px solid #ffffff2
 #slide[data-game=orchard]{background:#082522}
 #slide[data-game=orchard] h1,[data-play=orchard] h3{white-space:nowrap}
 #slide[data-game=rally]{background:#102339}
+#slide[data-game=alibi]{background:#10292e}
 #slide[data-game=snooker]{background:#0b241e}
 @media(min-width:681px){
  #slide[data-game=orchard]:after{background:linear-gradient(90deg,#021813bd,#05221e96 33%,transparent 63%),linear-gradient(0deg,#1d130d55,transparent 28%)}
- #slide .rally{background-size:auto 104%;background-position:right center;-webkit-mask-image:linear-gradient(90deg,transparent 33%,#000 54%);mask-image:linear-gradient(90deg,transparent 33%,#000 54%)}
- #slide[data-game=rally]:after{background:linear-gradient(90deg,#071530ec,#102543ab 30%,transparent 65%),linear-gradient(0deg,#0314278a,transparent 26%)}
+ #slide :is(.rally,.alibi){background-size:auto 104%;background-position:right center;-webkit-mask-image:linear-gradient(90deg,transparent 33%,#000 54%);mask-image:linear-gradient(90deg,transparent 33%,#000 54%)}
+ #slide:is([data-game=rally],[data-game=alibi]):after{background:linear-gradient(90deg,#071530ec,#102543ab 30%,transparent 65%),linear-gradient(0deg,#0314278a,transparent 26%)}
  #slide[data-game=snooker]:after{background:linear-gradient(90deg,#061611e3,#0921198c 29%,transparent 58%),linear-gradient(0deg,#03181575,transparent 25%)}
 }
 .featureText{position:absolute;top:50%;transform:translateY(-50%);left:5.1%;z-index:2;max-width:48%}
@@ -84,7 +86,7 @@ article a{border-radius:18px}
 .cover .bloom{background-position:82% center}
 .cover .glow{background-position:56% center}
 .cover .orchard{background-position:97% 50%;background-size:auto 110%}
-.cover .rally{background-position:right center}
+.cover :is(.rally,.alibi){background-position:right center}
 .cover .snooker{background-position:100% center;background-size:auto 115%}
 .cover .sudoku{background-position:93% center}
 .cover .tide{background-position:91% center}
@@ -207,8 +209,8 @@ dialog .remove{background:#ffd9d6;color:#720d1c}
  #slide .art{background-position:70% 45%}
  #slide .orchard{bottom:30%;background-position:92% 52%;-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
  #slide[data-game=orchard]:after{background:linear-gradient(0deg,#041e1ce6,#041e1c96 40%,transparent 64%)}
- #slide .rally{bottom:35%;background-position:82% 46%;-webkit-mask-image:linear-gradient(#000 68%,transparent);mask-image:linear-gradient(#000 68%,transparent)}
- #slide[data-game=rally]:after{background:linear-gradient(0deg,#080f22df,#0b1c3288 39%,transparent 64%)}
+ #slide :is(.rally,.alibi){bottom:35%;background-position:82% 46%;-webkit-mask-image:linear-gradient(#000 68%,transparent);mask-image:linear-gradient(#000 68%,transparent)}
+ #slide:is([data-game=rally],[data-game=alibi]):after{background:linear-gradient(0deg,#080f22df,#0b1c3288 39%,transparent 64%)}
  #slide .snooker{bottom:38%;background-position:94% 52%;-webkit-mask-image:linear-gradient(#000 73%,transparent);mask-image:linear-gradient(#000 73%,transparent)}
  #slide .glow{background-position:76% 10%}
  #slide .sudoku{background-position:82% 10%}

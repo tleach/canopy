@@ -48,9 +48,10 @@ test('Rally · serve, pull and curve, preview and re-aim on a small phone and la
   pointer('down',160,200);pointer('move',110,300);
   assert.ok(view.stroke.power>.85&&view.stroke.spin<-.5);
   assert.equal(ids.meters.hidden,false);
+  assert.equal(ids.trace.style.display,'block');
   pointer('up',198,178);
   assert.ok(view.game.stroke.aim>.68&&view.game.stroke.spin<-.5);
-  assert.equal(ids.trace.hidden,true);
+  assert.equal(ids.trace.style.display,'none');
   wait(()=>engine.receiving(view.game));
   swipe(-49);assert.ok(view.game.pending.aim<0);
   swipe(40);assert.ok(view.game.pending.aim>0);

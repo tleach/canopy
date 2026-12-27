@@ -11,7 +11,7 @@ const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
   rally:['rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
-  crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
+  alibi:['alibi-cases.js'], crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
   orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
@@ -742,3 +742,16 @@ for(const [keep,remove] of [['rally','snooker'],['snooker','rally']]){
     assert.equal((await sw.get(remove)).headers.get('location'),sw.url('./?unavailable='+remove));
   });
 }
+
+test('v24 retains Rally and offers Alibi as a separate offline download',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'24';
+  await sw.caches.open(previous);
+  await sw.caches.open(previous+':rally');
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['rally']);
+  assert.ok(sw.requests.includes(sw.url('alibi-cover.webp')));
+  assert.ok(!sw.requests.some(path=>/\/alibi(?:\.|-engine\.|-cases\.)/.test(path)));
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['alibi-cover.webp','rally.html','rally-engine.js','rally-view.js','three.module.min.js']);
+  assert.equal((await sw.get('alibi')).headers.get('location'),sw.url('./?unavailable=alibi'));
+});

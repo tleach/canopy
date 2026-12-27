@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=24;
+const build=25;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -8,7 +8,7 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  'rally-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
+  'rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
   'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
@@ -18,6 +18,7 @@ const endless = ['endless.js','endless.css'];
 const tabletop=['tabletop.css','tabletop.js'];
 const packs = {
   rally:['rally.html','rally.css','rally.js','rally-engine.js','rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
+  alibi:['alibi.html','alibi.css','alibi.js','alibi-engine.js','alibi-cases.js'],
   crown:['crown.html','crown.css','crown.js','crown-engine.js'],
   marbles:['marbles.html','marbles.css','marbles.js','marbles-engine.js'],
   fern:['fern.html','fern.css','fern.js','fern-engine.js',...tabletop],

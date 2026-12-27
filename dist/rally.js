@@ -88,7 +88,7 @@ function paint(){
  $('away').classList.toggle('serving',!over&&!!server(g.score));
 }
 function release(){
- gesture=null;$('trace').hidden=true;
+ gesture=null;$('trace').style.display='none';
 }
 function loop(now){
  frame=0;
@@ -149,7 +149,7 @@ function pointer(e){
  $('grip').setAttribute('cx',e.clientX);$('grip').setAttribute('cy',e.clientY);
  $('pull').setAttribute('d','M'+g.x+' '+g.y+'L'+g.pivot+' '+g.low);
  $('flick').setAttribute('d','M'+g.pivot+' '+g.low+'L'+e.clientX+' '+e.clientY);
- $('trace').hidden=false;
+ $('trace').style.display='block';
  paint();draw();
 }
 scene.addEventListener('pointerdown',e=>{
