@@ -145,10 +145,10 @@ test('Slipstream · only blocked arrows earn strikes. Reload and undo preserve t
 test('Slipstream · third blocked move immediately ends the level and only a fresh attempt can continue',()=>{
   let ui=start();
   ui.tapCell(board.paths[open][0],board.n);
-  const blocked=board.paths.findIndex((_,i)=>engine.block(board,[open],i));
+  const blocked=board.paths.flatMap((_,i)=>engine.block(board,[open],i)?[i]:[]);
   for(let i=1;i<=3;i++){
     ui.advance(551);
-    ui.tapCell(board.paths[blocked][0],board.n);
+    ui.tapCell(board.paths[blocked[i-1]][0],board.n);
     checkStrikes(ui,i);
     assert.equal(ui.nodes.modal.open,i===3);
   }
@@ -181,12 +181,13 @@ test('Slipstream · hint, keyboard activation, final exit and next level survive
   ui.nodes.keys.children[closed].onclick({detail:0});
   checkStrikes(ui,1);
   let gone=[];
-  for(let turn=0;turn<board.paths.length;turn++){
+  while(gone.length<board.paths.length){
     const id=engine.hint(board,gone);
     ui.press('hint');
     assert.deepEqual(ui.game().gone,gone);
     ui.nodes.keys.children[id].onclick({detail:0});
     gone=engine.release(board,gone,id);
+    if(!gone.includes(closed)&&!engine.block(board,gone,closed))gone=engine.release(board,gone,closed);
     assert.deepEqual(ui.game().gone,gone);
     ui.advance(300);
   }
@@ -365,22 +366,27 @@ test('Slipstream · a last exit after the deadline loses even before the next ti
   assert.ok(ui.nodes.modal.open);
 });
 
-test('Slipstream · blocked arrows return to their exact path even after repeated taps',()=>{
-  const ui=start(new Map(),false,false);
+function animatedArrow(ui,id){
   // Supply the three SVG children for the animated arrow in the minimal DOM.
-  const group=ui.nodes['stream'+closed],Element=group.constructor;
+  const group=ui.nodes['stream'+id],Element=group.constructor;
   const line=new Element(),shine=new Element(),head=new Element();
   group.children=[line,shine,head];
   group.isConnected=true;
   group.firstElementChild=line;
   line.getTotalLength=()=>300;
   const curve=line.d=shine.d='M50,50 L350,50',origin=head.transform='translate(350,50)';
+  return {group,line,shine,head,curve,origin};
+}
+
+test('Slipstream · blocked arrows return to their exact path even after repeated taps',()=>{
+  const ui=start(new Map(),false,false);
+  const {group,line,shine,head,curve,origin}=animatedArrow(ui,closed);
   for(let n=1;n<=2;n++){
     ui.tapCell(board.paths[closed][0],board.n);
     ui.advance(64);
     assert.notEqual(head.transform,origin);
     assert.notEqual(line.d,curve);
-    checkStrikes(ui,n);
+    checkStrikes(ui,1);
   }
   ui.advance(600);
   for(const item of [line,shine]){
@@ -391,6 +397,28 @@ test('Slipstream · blocked arrows return to their exact path even after repeate
   assert.equal(head.transform,origin);
   assert.equal(group.display,'inline');
   assert.deepEqual(ui.game().gone,[]);
+});
+
+test('Slipstream · clearing a blocker mid-bounce cancels the bounce and animates the automatic exit once',()=>{
+  const ui=start(new Map(),false,false);
+  const follower=animatedArrow(ui,0),leader=animatedArrow(ui,6);
+  tapArrow(ui,0);
+  ui.advance(48);
+  assert.notEqual(follower.head.transform,follower.origin);
+  tapArrow(ui,6);
+  assert.deepEqual(ui.game().gone,[6,0]);
+  ui.advance(48);
+  assert.notEqual(leader.head.transform,leader.origin);
+  assert.equal(follower.head.transform,follower.origin);
+  ui.advance(96);
+  assert.notEqual(follower.head.transform,follower.origin);
+  ui.advance(800);
+  for(const arrow of [leader,follower]){
+    assert.equal(arrow.group.display,'none');
+    assert.equal(arrow.line.d,arrow.curve);
+    assert.equal(arrow.head.transform,arrow.origin);
+  }
+  checkStrikes(ui,1);
 });
 
 test('Slipstream · an old level 103 stays intact until cleared, then advances to a larger maze',()=>{
@@ -740,4 +768,153 @@ test('Slipstream · early lessons explain previews and count down to the first u
   ui.tapCell(b.paths[engine.hint(b,ui.game().gone)].at(-1),b.n,b.h);
   assert.match(ui.nodes.note.textContent,expected);
  }
+});
+
+// Level 1 has a short chain. Arrow 1 needs 2 to move. Arrow 2 first
+// meets 5 and then 3. Arrow 0, on a separate route, needs only 6.
+function tapArrow(ui,id,maze=board){
+ const event=ui.cellEvent(maze.paths[id].at(-1),maze.n,maze.h);
+ const target=ui.nodes.board;
+ target.events.pointerdown(event);
+ target.events.pointerup(event);
+ target.onclick(event);
+}
+
+test('Slipstream · two pending arrows leave in route order on the same tap, and Undo restores the whole action',()=>{
+ let ui=start();
+ for(const id of [1,2,2])tapArrow(ui,id);
+ checkStrikes(ui,2);
+ assert.deepEqual(ui.game().gone,[]);
+ tapArrow(ui,5);
+ assert.equal(engine.block(board,[5],2).by,3,'a second obstacle is still present');
+ assert.deepEqual(ui.game().gone,[5]);
+ assert.equal(ui.nodes.stream2.display,'inline');
+ checkStrikes(ui,2);
+ ui.advance(750);
+ tapArrow(ui,3);
+ assert.deepEqual(ui.game().gone,[5,3,2,1]);
+ assert.equal(ui.nodes.left.textContent,3);
+ for(const id of [1,2]){
+  assert.equal(ui.nodes['stream'+id].display,'none');
+  assert.equal(ui.nodes.keys.children[id].hidden,true);
+ }
+ checkStrikes(ui,2);
+ ui=start(ui.storage);
+ ui.press('undo');
+ assert.deepEqual(ui.game().gone,[5]);
+ assert.equal(ui.game().left,standard-750);
+ checkStrikes(ui,2);
+ for(const id of [1,2])assert.ok(ui.nodes['stream'+id].classes.has('wrong'));
+ tapArrow(ui,3);
+ assert.deepEqual(ui.game().gone,[5,3,2,1]);
+ tapArrow(ui,6);
+ assert.deepEqual(ui.game().gone,[5,3,2,1,6],'untouched 0 stays even after 6 leaves');
+});
+
+test('Slipstream · an older save with an open red arrow settles once, without reviving failed attempts',()=>{
+ const previous={level:1,layout:4,gone:[6],misses:[0],strikes:1,left:12000};
+ let ui=start(storageFor({drift:previous}));
+ assert.deepEqual(ui.game().gone,[6,0]);
+ ui=start(ui.storage);
+ assert.deepEqual(ui.game().gone,[6,0]);
+ ui.press('undo');
+ assert.deepEqual(ui.game().gone,[]);
+ assert.equal(ui.nodes.stream0.classes.has('wrong'),true);
+ assert.match(ui.nodes.keys.children[0]['aria-description'],/automatically/);
+ for(const end of [{left:0},{strikes:3}]){
+  ui=start(storageFor({drift:{...previous,...end}}));
+  assert.deepEqual(ui.game(),{...previous,...end});
+  assert.ok(ui.nodes.modal.open);
+ }
+});
+
+test('Slipstream · previewing a blocked arrow never queues it, even when the blocker subsequently exits',()=>{
+ const ui=start(),b=ui.nodes.board,event=ui.cellEvent(board.paths[0].at(-1),board.n);
+ b.events.pointerdown(event);
+ ui.advance(400);
+ assert.match(ui.nodes.cue.innerHTML,/path/);
+ b.events.pointerup(event);b.onclick(event);
+ tapArrow(ui,6);
+ ui.advance(1000);
+ assert.deepEqual(ui.game().gone,[6]);
+ assert.equal(ui.nodes.stream0.display,'inline');
+ checkStrikes(ui,0);
+});
+
+test('Slipstream · pending exits persist offline and stay in the mode where they were requested',()=>{
+ let ui=start();
+ tapArrow(ui,0);
+ ui.press('rush');
+ ui=start(ui.storage);
+ tapArrow(ui,6);
+ assert.deepEqual(ui.game().gone,[6]);
+ checkStrikes(ui,0);
+ ui.press('drift');
+ ui=start(ui.storage);
+ assert.deepEqual(ui.game().gone,[]);
+ ui.nodes.keys.children[6].onclick({detail:0});
+ assert.deepEqual(ui.game().gone,[6,0]);
+ checkStrikes(ui,1);
+ assert.deepEqual(ui.saved().games.rush.gone,[6]);
+});
+
+test('Slipstream · a pending arrow can complete the level and the timer stops immediately',()=>{
+ const ui=start();
+ for(const id of [5,3,2,1,4,0,6])tapArrow(ui,id);
+ assert.deepEqual(ui.game().gone,[5,3,2,1,4,6,0]);
+ checkStrikes(ui,1);
+ assert.equal(ui.nodes.next.hidden,false);
+ const finished=ui.game();
+ ui.advance(standard);
+ assert.deepEqual(ui.game(),finished);
+ ui.press('next');
+ assert.equal(ui.game().level,2);
+ assert.deepEqual(ui.game().gone,[]);
+ checkStrikes(ui,0);
+});
+
+test('Slipstream · three different collisions end the attempt and restart forgets pending arrows',()=>{
+ let ui=start();
+ for(const id of [0,1,2])tapArrow(ui,id);
+ checkStrikes(ui,3);
+ assert.equal(ui.nodes.heading.textContent,'Three strikes');
+ ui=start(ui.storage);
+ tapArrow(ui,6);
+ assert.deepEqual(ui.game().gone,[]);
+ ui.press('accept');
+ tapArrow(ui,6);
+ assert.deepEqual(ui.game().gone,[6]);
+ checkStrikes(ui,0);
+});
+
+test('Slipstream · a pipe wall can disappear and release a waiting arrow, Undo restores the last pipe use',()=>{
+ const level=10,maze=engine.puzzle(level),gone=[12,13,1,11,10,9,8,14];
+ assert.equal(engine.block(maze,gone,7).pipe,0);
+ assert.equal(engine.counts(maze,gone)[0],1);
+ let ui=start(storageFor({drift:{level,layout:4,gone,strikes:0,left:engine.budget(maze,'drift')}}));
+ tapArrow(ui,7,maze);
+ tapArrow(ui,15,maze);
+ assert.deepEqual(ui.game().gone,[...gone,15,7]);
+ assert.equal(ui.nodes.tube0.display,'none');
+ checkStrikes(ui,1);
+ ui=start(ui.storage);
+ ui.press('undo');
+ assert.deepEqual(ui.game().gone,gone);
+ assert.equal(ui.nodes.tube0.display,'inline');
+ assert.equal(ui.nodes.count0.textContent,1);
+ tapArrow(ui,15,maze);
+ assert.deepEqual(ui.game().gone,[...gone,15,7]);
+});
+
+test('Slipstream · opening the gold region does not bypass an arrow still blocking the route inside it',()=>{
+ const level=18,maze=engine.puzzle(level);
+ assert.equal(engine.block(maze,[],1).lock,0);
+ const ui=start(storageFor({drift:{level,layout:4,gone:[],strikes:0,left:engine.budget(maze,'drift')}}));
+ for(const id of [1,17,21,22])tapArrow(ui,id,maze);
+ assert.equal(ui.nodes.lock0.display,'none');
+ assert.deepEqual(ui.game().gone,[17,21,22]);
+ assert.equal(engine.block(maze,ui.game().gone,1).by,19);
+ tapArrow(ui,19,maze);
+ assert.deepEqual(ui.game().gone,[17,21,22,19,1]);
+ checkStrikes(ui,1);
 });

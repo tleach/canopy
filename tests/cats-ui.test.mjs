@@ -93,6 +93,11 @@ function open(storage=new Map()){
   return {nodes,storage,saved,document,window,buttons,tap,doubleTap,swipe,pointer,wait,state,press,action,quilt,puzzle,choose,keypress};
 }
 
+function checkHearts(ui,left){
+  assert.equal(ui.quilt().hearts,left);
+  assert.equal(ui.nodes.hearts['aria-label'],left+' of 3 hearts');
+}
+
 test('Catnap · individual taps toggle marks, quick taps on different squares never form a double tap',()=>{
   const ui=open(new Map([[key,'invalid']]));
   assert.equal(ui.buttons().length,25);
@@ -110,20 +115,23 @@ test('Catnap · a wrong first guess is flagged on the second tap without using u
   const ui=open(),solution=ui.puzzle().solution;
   const wrong=ui.buttons().findIndex((_,i)=>!solution.includes(i));
   const before=ui.quilt();
+  checkHearts(ui,3);
   ui.doubleTap(wrong);
+  checkHearts(ui,2);
   assert.equal(ui.state(wrong),'empty');
   assert.ok(ui.buttons()[wrong].classList.contains('warning'));
   assert.match(ui.nodes.note.textContent,/No cat here/i);
   assert.ok(ui.buttons().every(el=>!el.classList.contains('clue')));
   assert.ok(ui.nodes.undo.disabled);
   ui.wait(700);
-  assert.deepEqual(ui.quilt(),before);
+  assert.deepEqual(ui.quilt(),{...before,hearts:2});
   ui.tap(wrong);
+  checkHearts(ui,2);
   const crossed=ui.quilt();
   ui.doubleTap(wrong);
   assert.match(ui.nodes.note.textContent,/No cat here/i);
   ui.wait(700);
-  assert.deepEqual(ui.quilt(),crossed);
+  assert.deepEqual(ui.quilt(),{...crossed,hearts:1});
   ui.doubleTap(solution[0]);
   assert.equal(ui.state(solution[0]),'cat');
   ui.wait(700);
@@ -131,7 +139,45 @@ test('Catnap · a wrong first guess is flagged on the second tap without using u
   assert.ok(ui.buttons().every(el=>el.dataset.state!=='blocked'));
   assert.equal(ui.nodes.light,undefined);
   ui.press('undo');
-  assert.deepEqual(ui.quilt(),crossed);
+  assert.deepEqual(ui.quilt(),{...crossed,hearts:1});
+});
+
+test('Catnap · a third wrong double-tap ends the attempt, even across reloads, and retry starts the same quilt clean',()=>{
+  let ui=open();
+  const initial=ui.quilt(),{solution}=ui.puzzle();
+  const wrong=ui.buttons().flatMap((_,i)=>solution.includes(i)?[]:[i]);
+  ui.doubleTap(solution[0]);
+  ui.tap(wrong[3]);
+  ui.doubleTap(wrong[0]);
+  ui.doubleTap(wrong[1]);
+  checkHearts(ui,1);
+  assert.ok(!ui.nodes.modal.open);
+  const before=ui.quilt();
+  ui=open(ui.storage);
+  checkHearts(ui,1);
+  ui.doubleTap(wrong[2]);
+  const lost={...before,hearts:0};
+  for(let pass=0;pass<2;pass++){
+    if(pass)ui=open(ui.storage);
+    checkHearts(ui,0);
+    const modal=ui.nodes.modal;
+    assert.ok(modal.open);
+    let prevented=false;
+    (modal.oncancel||modal.events.cancel).call(modal,{preventDefault(){prevented=true;}});
+    assert.ok(prevented,'Escape cannot resume a failed quilt');
+    ui.doubleTap(solution[1]);
+    ui.keypress(solution[2],'Enter');
+    ui.swipe(15,19);
+    assert.deepEqual(ui.quilt(),lost);
+  }
+  ui.action(0);
+  assert.ok(!ui.nodes.modal.open);
+  checkHearts(ui,3);
+  assert.deepEqual(ui.quilt(),initial);
+  assert.ok(ui.nodes.undo.disabled);
+  ui.doubleTap(solution[0]);
+  assert.equal(ui.state(solution[0]),'cat');
+  checkHearts(ui,3);
 });
 
 test('Catnap · a swipe marks the full row, skips cats and prior marks, and undoes as one move',()=>{
@@ -143,6 +189,7 @@ test('Catnap · a swipe marks the full row, skips cats and prior marks, and undo
   ui.tap(marked);
   const before=ui.quilt();
   ui.swipe(9,0);
+  checkHearts(ui,3);
   assert.deepEqual(ui.quilt().cells.slice(0,10),Array.from({length:10},(_,i)=>i===cat?1:2));
   assert.ok(ui.quilt().cells.slice(10).every(c=>!c));
   assert.equal(ui.quilt().history.length,before.history.length+1);
@@ -176,6 +223,7 @@ test('Catnap · explicit hints, completion, reloads and fresh puzzles on each of
     const {solution,regions}=ui.puzzle();
     const singletons=rs=>new Set(rs.filter(c=>rs.indexOf(c)===rs.lastIndexOf(c))).size;
     assert.equal(singletons(regions),1);
+    ui.doubleTap(regions.findIndex((_,i)=>!solution.includes(i)));
     ui.tap(solution[0]);
     for(let i=0;i<size;i++){
       ui.press('hint');
@@ -187,10 +235,13 @@ test('Catnap · explicit hints, completion, reloads and fresh puzzles on each of
       if(i===2)ui=open(ui.storage);
     }
     assert.equal(ui.nodes.next.hidden,false);
+    checkHearts(ui,2);
     ui=open(ui.storage);
     assert.equal(ui.nodes.next.hidden,false);
+    checkHearts(ui,2);
     const prior=ui.quilt().seed;
     ui.press('next');
+    checkHearts(ui,3);
     assert.notEqual(ui.quilt().seed,prior);
     assert.equal(ui.quilt().number,2);
     assert.equal(singletons(ui.puzzle().regions),0);
@@ -206,9 +257,12 @@ test('Catnap · keyboard movement, reset and independent progress by size',()=>{
   ui.keypress(4,'ArrowDown');assert.equal(ui.document.activeElement,ui.buttons()[9]);
   ui.keypress(cat,'c');assert.equal(ui.state(cat),'cat');
   ui.keypress(4,'x');assert.equal(ui.state(4),'cross');
+  ui.keypress(cat-5,'Enter'); // Same column as the cat in row two.
+  checkHearts(ui,2);
   const first=ui.quilt();
   ui.choose(9);
   ui.tap(7);
+  checkHearts(ui,3);
   const larger=ui.quilt();
   ui=open(ui.storage);
   ui.choose(5);
@@ -217,6 +271,7 @@ test('Catnap · keyboard movement, reset and independent progress by size',()=>{
   assert.deepEqual(ui.quilt(),first);
   ui.press('reset');ui.action(1);
   assert.ok(ui.quilt().cells.every(v=>!v));
+  checkHearts(ui,2);
   ui.press('undo');
   assert.deepEqual(ui.quilt(),first);
   ui.choose(9);
@@ -231,12 +286,14 @@ test('Catnap · existing v9 saves retain their puzzles and mark an old incorrect
   cells[3]=1;cells[4]=2;cells[10]=1;
   const old={size:5,light:true,quilts:{5:{number:1,seed:13,cells,history:[]}}};
   const ui=open(new Map([[key,JSON.stringify(old)]]));
+  checkHearts(ui,3);
   assert.deepEqual(ui.puzzle().solution,[3,5,12,19,21]);
   assert.equal(ui.state(3),'cat');
   assert.equal(ui.state(4),'cross');
   assert.ok(ui.buttons()[10].classList.contains('warning'));
   assert.ok(ui.buttons().every(el=>el.dataset.state!=='blocked'));
   ui.doubleTap(10);
+  checkHearts(ui,3);
   assert.equal(ui.state(10),'empty');
   assert.equal(ui.nodes.count.textContent,'1 / 5');
   ui.press('undo');
@@ -270,10 +327,16 @@ test('Catnap · pressing C and double-tapping both reject a wrong square that fi
   ui.doubleTap(wrong);
   assert.ok(ui.buttons()[wrong].classList.contains('warning'));
   assert.match(ui.nodes.note.textContent,/No cat here/i);
-  assert.deepEqual(ui.quilt(),before);
+  assert.deepEqual(ui.quilt(),{...before,hearts:2});
   ui.keypress(wrong,'c');
   assert.equal(ui.state(wrong),'empty');
-  assert.deepEqual(ui.quilt(),before);
+  assert.deepEqual(ui.quilt(),{...before,hearts:1});
+  ui.buttons()[wrong].onclick({detail:0});
+  checkHearts(ui,1);
+  ui.action(0);
+  checkHearts(ui,0);
+  assert.ok(ui.nodes.modal.open);
+  assert.deepEqual(ui.quilt(),{...before,hearts:0});
 });
 
 test('Catnap · assistive activation offers both actions without a timed double tap',()=>{
@@ -288,6 +351,7 @@ test('Catnap · assistive activation offers both actions without a timed double 
   ui.keypress(cat,' ');assert.equal(ui.state(cat),'cat');
   ui.doubleTap(cat);assert.equal(ui.state(cat),'empty');
   ui.keypress(cat,' ');assert.equal(ui.state(cat),'cross');
+  checkHearts(ui,3);
 });
 
 test('Catnap · repeated swipes leave crosses in place and an interrupted gesture is never committed',()=>{

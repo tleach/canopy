@@ -1,4 +1,4 @@
-import {puzzle,budget,valid,release,hint,route,visible} from './slip-engine.js';
+import {puzzle,budget,valid,release,waitingExits,hint,route,visible} from './slip-engine.js';
 
 const $=id=>document.getElementById(id);
 const board=$('board'),modal=$('modal'),key='canopy.slip.v1';
@@ -224,10 +224,14 @@ function syncBoard(move){
   if(i===move)continue;
   if(before&&before.arrows[i]===show)continue;
   line.setAttribute('display',show?'inline':'none');
-  line.classList.toggle('wrong',!!game.misses?.includes(i));
+  if(show&&game.misses?.includes(i))markWaiting(i);
   if(before&&show)pop(line);
  }
  return unlocked?'Region unlocked!':lifted?'Layer cleared! A new route is open.':'';
+}
+function markWaiting(id){
+ $('stream'+id).classList.add('wrong');
+ buttons[id].setAttribute('aria-description','Blocked. Leaves automatically when the route clears.');
 }
 function draw(){
  highlighted=null;shown=null;
@@ -283,7 +287,7 @@ function cue(id,move,preview=false){
   (obstacle?'<g transform="translate('+pt(obstacle.cell)+')"><circle r="33" fill="#821636" stroke="#fff" stroke-width="5"/><path d="M-12 -12 12 12M-12 12 12 -12" stroke="white" stroke-width="8" stroke-linecap="round"/></g>':
    '<circle cx="'+tip[0]+'" cy="'+tip[1]+'" r="44" stroke="white" stroke-width="6" fill="none"/>');
 }
-function moveArrow(id,move){
+function moveArrow(id,move,delay=0){
  const group=$('stream'+id),obstacle=move.obstacle;
  group.finishMotion?.();
  if(reduced.matches||!group.firstElementChild?.getTotalLength){
@@ -302,7 +306,7 @@ function moveArrow(id,move){
   item.setAttribute('stroke-dasharray',length+' '+(total+100));
  }
  group.style.color=obstacle?'#ff4667':colour;
- const start=performance.now(),duration=obstacle?330:Math.min(700,160+distance*.15);
+ const start=performance.now()+delay,duration=obstacle?330:Math.min(700,160+distance*.15);
  function restore(){
   group.finishMotion=null;
   for(const item of [body,shine]){
@@ -318,6 +322,7 @@ function moveArrow(id,move){
  let lastSpark=0;
  function frame(now){
   if(!group.isConnected||group.finishMotion!==restore)return;
+  if(now<start){requestAnimationFrame(frame);return;}
   const t=Math.max(0,Math.min(1,(now-start)/duration));
   const shift=distance*(obstacle?Math.sin(t*Math.PI):.55*t+.45*t*t);
   for(const item of [body,shine])item.setAttribute('stroke-dashoffset',-shift);
@@ -349,37 +354,49 @@ function play(id){
  highlighted=null;
  const move=route(maze,game.gone,id);
  if(move.obstacle){
+  cue(id,move);
+  if(game.misses?.includes(id)){
+   message('Still blocked. This arrow will leave automatically.',true);
+   return;
+  }
   globalThis.canopySound?.play('error');
   streak=0;game.strikes++;
-  game.misses=[...new Set([...(game.misses||[]),id])];
-  $('stream'+id).classList.add('wrong');
-  cue(id,move);moveArrow(id,move);
+  (game.misses??=[]).push(id);
+  markWaiting(id);
+  moveArrow(id,move);
   if(lost())return endAttempt();
-  save();stats();message(move.obstacle.lock!=null?'Blocked by a locked region. Strike '+game.strikes+' of 3.':
-   move.obstacle.layer!=null?'Clear the shaded layer first.':move.obstacle.pipe!=null?
-   'Blocked by the pipe wall. Strike '+game.strikes+' of 3.':game.strikes===1?
-   'Blocked. Hold an arrow to preview its route.':'Blocked. Strike '+game.strikes+' of 3.',true);
+  const cause=move.obstacle.lock!=null?' by a lock':move.obstacle.layer!=null?' by a layer':
+   move.obstacle.pipe!=null?' by a pipe wall':'';
+  save();stats();message('Blocked'+cause+'. It’ll leave when the path clears.',true);
   return;
  }
  const next=release(maze,game.gone,id);
  if(!next)return;
  const now=performance.now();
  streak=now-streakTime<1300?streak+1:1;streakTime=now;
- const focus=document.activeElement===buttons[id];
- game.gone=next;
+ const followers=waitingExits(maze,next,game.misses);
+ const exits=[{id,move,gone:next},...followers];
+ const focus=exits.some(exit=>document.activeElement===buttons[exit.id]);
  $('cue').innerHTML='';
- const notice=syncBoard(id);
- const sound=won()?'win':(notice||move.through.length>1)?'bonus':move.through.length?'pair':'move';
+ let notice='';
+ // Commit the entire tap together. Only the animation is staggered.
+ for(const [index,exit] of exits.entries()){
+  game.gone=exit.gone;
+  if(index)(game.auto??=[]).push(exit.id);
+  notice=syncBoard(exit.id)||notice;
+  $('stream'+exit.id).classList.remove('wrong');
+  moveArrow(exit.id,exit.move,index*110);
+ }
+ const sound=won()?'win':(followers.length||notice||move.through.length>1)?'bonus':move.through.length?'pair':'move';
  globalThis.canopySound?.play(sound,Math.min(4,streak-1));
- $('stream'+id).classList.remove('wrong');
- moveArrow(id,move);
  if(won()){resetZoom();endAttempt();}
  else{
   save();stats();
   const stillLocked=shown.locks.some(Boolean);
   const followUp=game.layout===4&&game.level===18&&stillLocked?
    (shown.locks[0]===1?'One more clear opens the lock.':'Two more clears open the lock.'):'';
-  message(notice||followUp||(move.through.length>2?move.through.length+' linked pipes!':move.through.length===2?'Double bend!':
+  const automatic=followers.length===1?'One waiting arrow flew out!':followers.length?'Both waiting arrows flew out!':'';
+  message(notice||automatic||followUp||(move.through.length>2?move.through.length+' linked pipes!':move.through.length===2?'Double bend!':
    streak>=3?streak+' in a row!':move.through.length?'Through the pipe!':''));
  }
  if(focus)(won()?$('next'):buttons.find(el=>!el.hidden&&!el.disabled)).focus({preventScroll:true});
@@ -500,6 +517,13 @@ function load(mode,level){
  const layout=previous?.level===current?previous.layout:currentLayout;
  maze=puzzle(current,layout);rows=maze.h||maze.n;
  game=data.games[mode]=level||!previous?{level:current,layout,gone:[],left:budget(maze,mode),strikes:0}:previous;
+ // A pre-update save may already have cleared a red arrow's last blocker.
+ if(game.gone.length&&!lost()&&!won()){
+  for(const exit of waitingExits(maze,game.gone,game.misses)){
+   game.gone=exit.gone;
+   (game.auto??=[]).push(exit.id);
+  }
+ }
  streak=0;resetZoom();
  for(const id of ['drift','rush'])$(id).setAttribute('aria-pressed',String(mode===id));
  save();draw();
@@ -545,7 +569,11 @@ $('hint').onclick=()=>{
 };
 $('undo').onclick=()=>{
  if(!game.gone.length||!canPlay())return;
- game.gone=game.gone.slice(0,-1);streak=0;save();draw();
+ let last=game.gone.length-1;
+ while(last>0&&game.auto?.includes(game.gone[last]))last--;
+ game.gone=game.gone.slice(0,last);
+ if(game.auto)game.auto=game.auto.filter(id=>game.gone.includes(id));
+ streak=0;save();draw();
  globalThis.canopySound?.play('undo');
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else startTimer();});

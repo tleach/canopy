@@ -669,3 +669,21 @@ test('v20 upgrades selected games, the Orchard trail and shared audio together f
   assert.match(await (await sw.get('entry.js')).text(),/canopySound/);
   assert.match(await (await sw.get('orchard')).text(),/id="map"/);
 });
+
+test('v21 upgrades Catnap hearts and Slipstream automatic exits for offline play',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'21';
+  await sw.caches.open(previous);
+  for(const id of ['cats','slip']){
+    const old=await sw.caches.open(previous+':'+id);
+    await old.put(sw.url(id+'.js'),new Response('v21'));
+  }
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['cats','slip']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['cats.html','cats.css','cats-engine.js','cats.js',
+    'slip.html','slip-engine.js','slip.js','slip.css']);
+  assert.match(await (await sw.get('cats')).text(),/id="hearts"/);
+  assert.match(await (await sw.get('cats.js')).text(),/outOfHearts/);
+  assert.match(await (await sw.get('slip')).text(),/automatically/);
+  assert.match(await (await sw.get('slip-engine.js')).text(),/waitingExits/);
+});

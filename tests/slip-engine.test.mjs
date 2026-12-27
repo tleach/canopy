@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {puzzle,block,hint,ray,valid,budget,release,visible,counts,route} from '../dist/slip-engine.js';
+import {puzzle,block,hint,ray,valid,budget,release,visible,counts,route,waitingExits} from '../dist/slip-engine.js';
 
 test('Slipstream · a ray stops at an edge without wrapping and reports the nearest blocker',()=>{
  const maze={n:5,paths:[[0,1],[7,2],[9,4],[12,17],[16,21]]};
@@ -16,6 +16,27 @@ test('Slipstream · a ray stops at an edge without wrapping and reports the near
  assert.equal(release(maze,[1],1),null);
  assert.equal(release(maze,[1],99),null);
  assert.deepEqual(release(maze,[1,2],0),[1,2,0]);
+});
+
+test('Slipstream · peeling a layer reveals a second blocker before a waiting arrow can escape',()=>{
+ const maze={n:6,paths:[[12,13],[15,9],[9,15]],layers:[{x:3,y:1,w:1,h:2,top:[2],under:[1]}]};
+ assert.equal(block(maze,[],0).layer,0);
+ const peeled=release(maze,[],2);
+ assert.deepEqual(peeled,[2]);
+ assert.deepEqual(waitingExits(maze,peeled,[0]),[]);
+ const clear=release(maze,peeled,1);
+ const [exit]=waitingExits(maze,clear,[0]);
+ assert.deepEqual(exit.move.cells,[14,15,16,17]);
+ assert.deepEqual(exit.gone,[2,1,0]);
+ assert.deepEqual(clear,[2,1]);
+});
+
+test('Slipstream · automatic exits must be recorded as legal followers of a manual exit',()=>{
+ const state={level:1,layout:4,left:1000,gone:[6,0],strikes:1,misses:[0],auto:[0]};
+ assert.ok(valid(state));
+ for(const auto of [null,1,[3],[6],[0,0]])assert.equal(valid({...state,auto}),false);
+ assert.equal(valid({...state,misses:[]}),false);
+ assert.equal(valid({...state,gone:[0,6]}),false);
 });
 
 test('Slipstream · 160 fresh boards have winding, non-overlapping paths and a guaranteed way out',()=>{

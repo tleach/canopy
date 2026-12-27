@@ -5,12 +5,14 @@ const board=$('board'),modal=$('modal'),key='canopy.cats.v1';
 const patches=['#ffafbb','#95dfcf','#ffdc86','#bcb7fa','#ffb17c','#94cdfb','#c4e694','#efa9e4','#54b1ae','#fff5d5'];
 const sizes=[5,6,7,8,9,10],names=['Easy','Medium','Hard','Expert','Master','Grandmaster'];
 const blank=n=>Array(n*n).fill(0);
+const fullHearts=3;
+const attempt=n=>({cells:blank(n),history:[],hearts:fullHearts});
 const seed=()=>Math.floor(2147483646*Math.random())+1;
 function fresh(n,number=1,previous=0){
  const value=seed();
  // Start each size with one small patch and vary the next quilts. A saved
  // board without this flag always uses the original v9 generator.
- return {number,seed:value===previous?value+1:value,single:number%3===1,cells:blank(n),history:[]};
+ return {number,seed:value===previous?value+1:value,single:number%3===1,...attempt(n)};
 }
 function valid(quilt,n){
  const validBoard=list=>Array.isArray(list)&&list.length===n*n&&list.every(v=>[0,1,2].includes(v));
@@ -29,6 +31,8 @@ function save(){
 function select(size){
  n=data.size=size;
  quilt=data.quilts[n]??=fresh(n);
+ // Earlier quilts stored only the marks. Keep their puzzle and undo history.
+ if(!Number.isInteger(quilt.hearts)||quilt.hearts<0||quilt.hearts>fullHearts)quilt.hearts=fullHearts;
  puzzle=generate(n,quilt.seed,quilt.single===true);
  board.replaceChildren();
  board.style.setProperty('--n',n);
@@ -52,7 +56,7 @@ function select(size){
   button.style.borderWidth=[edge(i>=n,i-n),edge(i%n<n-1,i+1),edge(i<n*(n-1),i+n),edge(i%n>0,i-1)].join(' ');
   // VoiceOver activation sends a click without a preceding pointer gesture.
   button.onclick=e=>{
-   if(e.detail!==0||done||gesture||modal.open)return;
+   if(e.detail!==0||done||!quilt.hearts||gesture||modal.open)return;
    flushTap();
    const actions=quilt.cells[i]===1?[['Remove cat',()=>cat(i)]]:
     [['Place cat',()=>cat(i)],[quilt.cells[i]?'Remove cross':'Add cross',()=>mark(i)]];
@@ -67,6 +71,7 @@ function select(size){
  $('level').textContent='Quilt '+quilt.number;
  save();
  render();
+ if(!quilt.hearts)outOfHearts();
 }
 function position(i){return 'Row '+(Math.floor(i/n)+1)+', column '+(i%n+1);}
 function paint(i,value){
@@ -90,16 +95,23 @@ function render(note='',clue=-1,wrong=-1){
   b.classList.toggle('warning',warning);
   b.setAttribute('aria-label',position(i)+', patch '+(puzzle.regions[i]+1)+', '+b.dataset.state+
     (warning?', incorrect cat':i===clue?', hint':''));
-  b.setAttribute('aria-disabled',String(done));
+  b.setAttribute('aria-disabled',String(done||!quilt.hearts));
  });
+ $('hearts').setAttribute('aria-label',quilt.hearts+' of '+fullHearts+' hearts');
+ for(let i=1;i<=fullHearts;i++){
+  const heart=$('heart'+i);
+  heart.classList.toggle('empty',i>quilt.hearts);
+  heart.classList.toggle('lost',wrong>=0&&i===quilt.hearts+1);
+ }
  $('count').textContent=(asleep.length-oldErrors.length)+' / '+n;
  $('count').setAttribute('aria-label',(asleep.length-oldErrors.length)+' of '+n+' cats');
  $('next').hidden=!done;
- $('undo').disabled=!quilt.history.length;
- $('hint').disabled=done;
- $('reset').disabled=!quilt.cells.some(Boolean);
+ $('undo').disabled=!quilt.hearts||!quilt.history.length;
+ $('hint').disabled=done||!quilt.hearts;
+ $('reset').disabled=!quilt.hearts||!quilt.cells.some(Boolean);
  const message=done?'All tucked in! Every cat has its own patch.':
-  wrong>=0?'No cat here. Try another square.':
+  !quilt.hearts?'No hearts left.':
+  wrong>=0?'No cat here. '+(quilt.hearts===1?'One heart left.':quilt.hearts+' hearts left.'):
   oldErrors.length?'Double-tap the cats outlined in red to remove them.':
   note||'One cat per row, column and patch. No touching, even diagonally.';
  $('note').classList.toggle('error',wrong>=0||oldErrors.length>0);
@@ -120,10 +132,14 @@ function mark(i){
  commit(next);
 }
 function cat(i){
- if(done)return;
+ if(done||!quilt.hearts)return;
  if(quilt.cells[i]!==1&&!puzzle.solution.includes(i)){
+  // Only a placement can cost a heart. Undo stores marks, never hearts.
+  quilt.hearts--;
+  save();
   globalThis.canopySound?.play('error');
   render('',-1,i);
+  if(!quilt.hearts)outOfHearts();
   return;
  }
  const next=quilt.cells.slice();
@@ -155,7 +171,7 @@ function squareAt(e,r){
  return y*n+x;
 }
 board.addEventListener('pointerdown',e=>{
- if(done||modal.open||gesture||e.button!==0||e.isPrimary===false)return;
+ if(done||!quilt.hearts||modal.open||gesture||e.button!==0||e.isPrimary===false)return;
  const box=board.getBoundingClientRect();
  const bx=board.clientLeft||0,by=board.clientTop||0;
  const r={left:box.left+bx,top:box.top+by,width:box.width-2*bx,height:box.height-2*by};
@@ -218,6 +234,8 @@ for(const type of ['pointercancel','lostpointercapture'])board.addEventListener(
 function suspend(){cancel();flushTap();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
 window.addEventListener('pagehide',suspend);
+// Safari can restore this page after the player left via the loss dialog.
+window.addEventListener('pageshow',()=>{if(!quilt.hearts&&!modal.open)outOfHearts();});
 
 function hint(){
  if(done)return;
@@ -238,7 +256,7 @@ function focus(i){
  buttons[i].focus({preventScroll:true});
 }
 function keys(e,i){
- if(e.altKey||e.ctrlKey||e.metaKey||modal.open||gesture)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||!quilt.hearts||modal.open||gesture)return;
  const dest={ArrowLeft:i%n?i-1:i,ArrowRight:i%n<n-1?i+1:i,ArrowUp:i>=n?i-n:i,ArrowDown:i<n*(n-1)?i+n:i}[e.key];
  if(dest!==undefined){e.preventDefault();flushTap();focus(dest);return;}
  const key=e.key.toLowerCase();
@@ -271,8 +289,18 @@ function advance(){
  select(n);
  focus(0);
 }
+function outOfHearts(){
+ show('Out of hearts','Three wrong guesses. Try quilt '+quilt.number+' again with a clear board and three hearts.',[
+  ['Try again',()=>{
+   Object.assign(quilt,attempt(n));
+   save();render('Same quilt, fresh start.');focus(0);
+  }],
+  ['Back to Canopy',()=>location.assign('./')]
+ ]);
+}
+modal.oncancel=e=>{if(!quilt.hearts)e.preventDefault();};
 function control(id,action){
- $(id).onclick=()=>{if(!gesture){flushTap();action();}};
+ $(id).onclick=()=>{if(!gesture&&quilt.hearts&&!modal.open){flushTap();action();}};
 }
 control('new',()=>show('Choose a quilt','Each size saves its own puzzle.',[
  ...sizes.map((size,i)=>[names[i]+'\n'+size+' × '+size,()=>select(size)]),
@@ -282,9 +310,10 @@ control('new',()=>show('Choose a quilt','Each size saves its own puzzle.',[
 control('help',()=>show('How to play',
  '<b>Place one cat in every row, column and coloured patch.</b> Cats cannot touch, even corner to corner.</p>'+
  '<p><b>Tap</b> to add or remove a cross. <b>Swipe</b> to cross out several squares. Swiping leaves cats in place. Undo reverses a whole swipe.</p>'+
- '<p><b>Double-tap</b> to place or remove a cat. A red outline means there’s no cat there. You can try again straight away.</p>'+
+ '<p><b>Double-tap</b> to place or remove a cat. Each wrong placement costs one of your <b>three hearts</b> and outlines that square in red. Lose all three and you’ll start the same quilt again.</p>'+
+ '<p>Crosses and removing cats are free. Undo and Reset keep your remaining hearts.</p>'+
  '<p>Choose the size above the quilt to switch puzzles. With a keyboard, use the arrows to move, C for cat and X for cross.',[['Got it']]));
-control('reset',()=>show('Clear this quilt?','Remove your cats and crosses without changing the puzzle.',[
+control('reset',()=>show('Clear this quilt?','Remove your cats and crosses. Your remaining hearts stay the same.',[
  ['Keep playing'],['Clear quilt',()=>commit(blank(n),'Quilt cleared. Undo can bring your cats back.')]
 ]));
 control('undo',()=>{

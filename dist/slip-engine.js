@@ -110,6 +110,21 @@ export function release(board,gone,id){
  snapshots.set(next,copy);
  return next;
 }
+// A waiting arrow may still have another obstruction. Re-trace after each
+// exit because a pipe, lock or layer may have changed for the next arrow.
+export function waitingExits(board,gone,misses=[]){
+ const exits=[];
+ for(let i=0;i<misses.length;){
+  const id=misses[i++];
+  if(gone.includes(id))continue;
+  const next=release(board,gone,id);
+  if(!next)continue;
+  exits.push({id,move:route(board,gone,id),gone:next});
+  gone=next;
+  i=0;
+ }
+ return exits;
+}
 // Layout 1 lets existing players finish their current maze with exactly
 // the same cell positions, arrow IDs, time and strikes as before.
 function original(level){
@@ -616,6 +631,8 @@ export function valid(state,mode='rush'){
  if(state.freezeLeft!==undefined&&(!Number.isFinite(state.freezeLeft)||state.freezeLeft<0||state.freezeLeft>10000))return false;
  if(state.misses!==undefined&&(!Array.isArray(state.misses)||state.misses.length>(state.strikes||0)||
     state.misses.some(id=>!Number.isInteger(id)||!board.paths[id])))return false;
+ if(state.auto!==undefined&&(!Array.isArray(state.auto)||new Set(state.auto).size!==state.auto.length||
+    state.auto.some(id=>!state.misses?.includes(id)||state.gone.indexOf(id)<1)))return false;
  if(state.gone.length===board.paths.length&&state.strikes===3)return false;
  let gone=[];
  for(const id of state.gone){
