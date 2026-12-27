@@ -8,7 +8,9 @@ const dist = new URL('../dist/', import.meta.url);
 const read = file => readFileSync(new URL(file,dist));
 const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
+const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
+  crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
   orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
@@ -686,4 +688,27 @@ test('v21 upgrades Catnap hearts and Slipstream automatic exits for offline play
   assert.match(await (await sw.get('cats.js')).text(),/outOfHearts/);
   assert.match(await (await sw.get('slip')).text(),/automatically/);
   assert.match(await (await sw.get('slip-engine.js')).text(),/waitingExits/);
+});
+
+test('v22 keeps existing knots and snooker downloads, with five opt-in games',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'22';
+  await sw.caches.open(previous);
+  for(const id of ['loose','snooker'])await sw.caches.open(previous+':'+id);
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['loose','snooker']);
+  for(const id of ['crown','fern','marbles','prism','gems']){
+    assert.ok(sw.requests.includes(sw.url(id+'-cover.webp')));
+    assert.ok(!sw.requests.includes(sw.url(id+'.html')));
+  }
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['loose.html','loose.js','loose-engine.js','snooker.js','snooker-engine.js','library.js']);
+  assert.match(await (await sw.get('snooker.js')).text(),/foulStatus/);
+  assert.match(await (await sw.get('loose-engine.js')).text(),/blocker/);
+});
+test('removing a second tabletop game leaves shared files usable offline',async()=>{
+  const sw=setup('/library/');await sw.start();
+  for(const id of ['prism','fern','gems'])await sw.save(id);
+  await sw.remove('prism');await sw.remove('gems');
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['fern.html','fern.js','fern.css','fern-engine.js',...tabletop]);
 });

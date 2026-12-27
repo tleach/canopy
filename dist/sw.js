@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=22;
+const build=23;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -8,13 +8,20 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
+  'crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
   'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
 ];
 // Keep common mode controls in either pack so each download is self-contained.
 const endless = ['endless.js','endless.css'];
+const tabletop=['tabletop.css','tabletop.js'];
 const packs = {
+  crown:['crown.html','crown.css','crown.js','crown-engine.js'],
+  marbles:['marbles.html','marbles.css','marbles.js','marbles-engine.js'],
+  fern:['fern.html','fern.css','fern.js','fern-engine.js',...tabletop],
+  prism:['prism.html','prism.css','prism.js','prism-engine.js',...tabletop],
+  gems:['gems.html','gems.css','gems.js','gems-engine.js',...tabletop],
   solitaire:['solitaire.html','style.css','app.js','engine.js','forest.webp',
     'pines.svg','back.svg','king.svg','queen.svg','jack.svg'],
   bloom:['bloom.html','bloom.css','bloom.js','bloom-engine.js','words.js','garden.webp'],

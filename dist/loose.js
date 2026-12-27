@@ -1,4 +1,4 @@
-import {puzzle,valid,crossings,move,hint} from './loose-engine.js';
+import {puzzle,valid,crossings,move,hint,barriers,blocker,leadsHome,shortcut,reroute} from './loose-engine.js';
 
 const $=id=>document.getElementById(id);
 const board=$('board'),targets=$('targets'),modal=$('modal');
@@ -7,26 +7,45 @@ const colours=['#ff746d','#41ddd0','#ffbe38','#ae97ff','#55bcff','#f67fbe','#b1e
 // Label in initial clockwise order so the lettering does not give away the solution.
 const letter=i=>'ABCDEFGHIJKL'[game.start.filter(s=>s<game.start[i]).length];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let level,game,pos,history,moves,points,buttons,lines,pins;
+let level,game,pos,route,history,moves,points,buttons,lines,pins;
 let selected=-1,clue=-1,gesture=null,complete=false,frame=0;
 
 function save(){
  try{
-  localStorage.setItem(key,JSON.stringify({level,pos,history,moves}));
+  localStorage.setItem(key,JSON.stringify({level,pos,route,history,moves}));
   $('storage').hidden=true;
  }catch{$('storage').hidden=false;}
+}
+function previousPull(previous,current){
+ const i=previous.findIndex((s,k)=>s!==current[k]);
+ if(i===-1||previous.some((s,k)=>k!==i&&s!==current[k]))return null;
+ const from=previous[i],to=current[i];
+ return move(game,previous,from,to)?[from,to]:null;
 }
 function start(n,saved){
  game=puzzle(n);
  level=n;
  pos=game.start;
+ route=game.route;
+ let retied=false;
  history=[];
  moves=0;
  if(saved&&valid(saved.pos,game)&&Array.isArray(saved.history)&&saved.history.length<=100&&
     saved.history.every(p=>valid(p,game))&&Number.isSafeInteger(saved.moves)&&saved.moves>=saved.history.length){
-  pos=saved.pos;
-  moves=saved.moves;
-  history=saved.history;
+  // Legacy games allowed swaps, and their random layouts may be
+  // permanently knotted. Keep a board only if we can still finish it.
+  const path=leadsHome(game,saved.pos,saved.route)?saved.route:shortcut(game,saved.pos);
+  if(path){
+   pos=saved.pos;
+   route=path;
+   moves=saved.moves;
+   // Old swaps cannot be undone by sliding a single peg.
+   for(let i=saved.history.length-1;i>=0;i--){
+    const previous=saved.history[i];
+    if(!previousPull(previous,history[0]??pos))break;
+    history.unshift(previous);
+   }
+  }else retied=true;
  }
  gesture=null;
  points=Array.from({length:game.slots},(_,i)=>{
@@ -37,6 +56,7 @@ function start(n,saved){
  selected=clue=-1;
  save();
  render();
+ if(retied)message('Same level, freshly tied for the new rope rules.');
 }
 function makeBoard(){
  $('holes').innerHTML=points.map(({x,y},i)=>
@@ -78,6 +98,9 @@ function draw(){
   pin.setAttribute('transform','translate('+x+' '+y+') scale('+(lift?1.18:1)+')');
  });
 }
+function markRope(rope){
+ lines.forEach((line,i)=>line.classList.toggle('blocked',game.edges[i]===rope));
+}
 function describe(){
  buttons.forEach((button,s)=>{
   const id=pos.indexOf(s);
@@ -87,16 +110,20 @@ function describe(){
    name='Socket '+(s+1)+', peg '+letter(id)+', joined to '+links.join(', ');
    button.setAttribute('aria-pressed',String(selected===s));
   }else button.removeAttribute('aria-pressed');
+  const available=selected>=0&&!!move(game,pos,selected,s);
+  if(available)name+=', available';
+  button.classList.toggle('available',available);
   if(s===clue)name+=', hint destination';
   button.setAttribute('aria-label',name);
   button.classList.toggle('destination',s===clue);
  });
 }
 function message(text){
- $('note').textContent=text;
+ if($('note').textContent!==text)$('note').textContent=text;
 }
 function render(){
  draw();
+ markRope(null);
  describe();
  const count=crossings(game.edges,pos);
  complete=count===0;
@@ -110,33 +137,46 @@ function render(){
  $('count').classList.toggle('solved',complete);
  board.classList.toggle('complete',complete);
  if(complete)message('All untied!');
- else if(selected>=0)message('Tap an empty socket or a peg to swap.');
- else if(!moves)message('Tap or drag a gold peg to untangle the ropes.');
+ else if(selected>=0){
+  const free=points.some((_,s)=>move(game,pos,selected,s));
+  message(free?'Choose a glowing socket.':'This peg is pinned. Try another peg.');
+ }else if(!moves)message('Move the top rope to a free socket.');
  else message(count===1?'One crossing left.':count+' crossings left.');
 }
+function blockedMessage(rope){
+ return 'Rope '+letter(rope[0])+'–'+letter(rope[1])+' is in the way. Free it first.';
+}
 function place(from,to){
- const next=move(pos,from,to,game.slots);
- if(!next||complete)return;
+ if(complete)return;
+ const next=move(game,pos,from,to);
+ if(!next){
+  selected=from;
+  clue=-1;
+  render();
+  const rope=!pos.includes(to)&&blocker(game,pos,from,to);
+  markRope(rope);
+  message(rope?blockedMessage(rope):'That socket is occupied. Choose an empty one.');
+  globalThis.canopySound?.play('error');
+  return;
+ }
  const fewer=crossings(game.edges,next)<crossings(game.edges,pos);
  history.push(pos);
  if(history.length>100)history.shift();
  moves++;
+ route=reroute(game,route,next,from,to);
  pos=next;
  selected=clue=-1;
  save();
  render();
  if(!reduce.matches){
-  for(const s of [to,from]){
-   const pin=pins[pos.indexOf(s)];
-   pin?.animate?.([{opacity:.55},{opacity:1}],{duration:165});
-  }
+  pins[pos.indexOf(to)].animate?.([{opacity:.55},{opacity:1}],{duration:165});
  }
  globalThis.canopySound?.play(complete?'win':fewer?'pair':'move');
  if(complete)$('next').focus({preventScroll:true});
 }
 function tap(s){
  if(complete||s===-1)return;
- if(selected!==-1&&s!==selected){place(selected,s);return;}
+ if(selected!==-1&&!pos.includes(s)){place(selected,s);return;}
  if(!pos.includes(s)){message('Choose a gold peg first.');return;}
  selected=selected===s?-1:s;
  clue=-1;
@@ -154,23 +194,60 @@ function nearest({x,y}){
  });
  return closest;
 }
-function hover(s){
- buttons.forEach((button,i)=>button.classList.toggle('destination',i===s));
+// The legal side of each blocking rope is a half-plane. Clip every
+// pointer sample from the original socket, even for a single fast flick.
+// Wiggling round the end of a rope cannot change which side the peg is on.
+function preview(point){
+ const {source,dest}=gesture,origin=points[source];
+ const scale=Math.min(1,171/Math.hypot(point.x-210,point.y-210));
+ const aim={x:210+(point.x-210)*scale,y:210+(point.y-210)*scale};
+ const target=points[dest],occupied=source!==dest&&pos.includes(dest);
+ const obstruction=target&&!occupied&&blocker(game,pos,source,dest);
+ const validTarget=target&&!occupied&&source!==dest&&!obstruction;
+ if(target&&Math.hypot(point.x-target.x,point.y-target.y)<20)Object.assign(aim,target);
+ let t=1,rope=null;
+ for(const edge of barriers(game,pos.indexOf(source))){
+  const [a,b]=edge.map(i=>points[pos[i]]);
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const side=p=>(p.x-a.x)*dy-(p.y-a.y)*dx;
+  const at=side(origin),end=side(aim)*Math.sign(at);
+  // Stop the front of the peg on contact. Crowded rim sockets
+  // sometimes lie within a peg radius, so let it settle there.
+  const clearance=Math.min(Math.abs(at)*.9,27*Math.hypot(dx,dy),
+   validTarget?Math.abs(side(target)):Infinity);
+  if(end>=clearance)continue;
+  const contact=(Math.abs(at)-clearance)/(Math.abs(at)-end);
+  if(contact<t){t=contact;rope=edge;}
+ }
+ if(occupied){
+  const distance=Math.hypot(origin.x-target.x,origin.y-target.y);
+  t=Math.min(t,1-40/distance);
+ }
+ gesture.x=origin.x+(aim.x-origin.x)*t;
+ gesture.y=origin.y+(aim.y-origin.y)*t;
+ buttons.forEach((button,i)=>button.classList.toggle('destination',validTarget&&i===dest));
+ markRope(obstruction||rope);
+ if(occupied)message('That socket is occupied.');
+ else if(!validTarget&&(obstruction||rope))message(blockedMessage(obstruction||rope));
+ else message(validTarget?'Release to move the peg.':'Drag to a glowing socket.');
+ draw();
 }
 function drag(e){
  if(!gesture||gesture.id!==e.pointerId||!pos.includes(gesture.source))return;
  const point=coords(e);
  if(!gesture.dragging&&Math.hypot(point.x-gesture.x0,point.y-gesture.y0)<9)return;
- gesture.dragging=true;
- // Clamp the lifted peg to the dial even if a finger leaves the board.
- const scale=Math.min(1,182/Math.hypot(point.x-210,point.y-210));
- gesture.x=210+(point.x-210)*scale;
- gesture.y=210+(point.y-210)*scale;
+ if(!gesture.dragging){
+  gesture.dragging=true;
+  selected=gesture.source;
+  clue=-1;
+  describe();
+  board.classList.add('dragging');
+ }
  gesture.dest=nearest(point);
- board.classList.add('dragging');
+ gesture.point=point;
  if(!frame)frame=requestAnimationFrame(()=>{
   frame=0;
-  if(gesture?.dragging){hover(gesture.dest);draw();}
+  if(gesture?.dragging)preview(gesture.point);
  });
 }
 board.addEventListener('pointerdown',e=>{
@@ -217,17 +294,20 @@ targets.addEventListener('keydown',e=>{
 $('undo').onclick=()=>{
  if(gesture||!history.length)return;
  selected=clue=-1;
- pos=history.pop();
+ const previous=history.pop();
+ const [from,to]=previousPull(previous,pos);
+ route=reroute(game,route,previous,to,from);
+ pos=previous;
  moves--;
  save();
  render();
 };
 $('hint').onclick=()=>{
  if(gesture||complete)return;
- [selected,clue]=hint(game,pos);
+ route=hint(game,pos,route);
+ [selected,clue]=route[0];
  render();
- const target=pos.indexOf(clue);
- message('Peg '+letter(pos.indexOf(selected))+' selected. Tap '+(target===-1?'socket '+(clue+1):'peg '+letter(target))+' in the dashed ring.');
+ message('Peg '+letter(pos.indexOf(selected))+' selected. Tap socket '+(clue+1)+' in the dashed ring.');
 };
 $('next').onclick=()=>{
  if(!complete)return;

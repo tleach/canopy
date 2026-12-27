@@ -283,6 +283,7 @@ test('Snooker · mode selection, cancellation, and a 15-red two-player foul and 
   assert.equal(ui.saved().frame.player,1);
   assert.ok(ui.ids.two.classes.has('active'));
   assert.equal(Number(ui.ids.score2.textContent),4);
+  assert.equal(ui.ids.state.textContent,'Foul · No contact · +4 to Player 2');
   const resumed=start(ui.storage);
   assert.ok(resumed.ids.two.classes.has('active'));
   assert.deepEqual(resumed.saved(),ui.saved());
@@ -637,7 +638,7 @@ test('Rivals · a foul triggers a visible reply, locked controls and automatic h
  assert.ok(ui.saved().linedUp&&ui.ids.pull.disabled&&!ui.ids.watch.hidden);
  assert.equal(ui.view.options.focus,null);
  assert.equal(ui.ids.contact.attrs['aria-disabled'],'true');
- assert.match(ui.ids.state.textContent,/Foul.*Ash/);
+ assert.equal(ui.ids.state.textContent,'Foul · No contact · +4 to Ash');
  assert.equal(ui.view.frame.scores[1],4);
  const lined=ui.saved();
  ui.pointer('pointerdown',30,82,1,'pull');
@@ -654,6 +655,8 @@ test('Rivals · a foul triggers a visible reply, locked controls and automatic h
  assert.ok(resumed.view.options.pull>0&&!resumed.view.frame.rolling);
  resumed.tick(28);
  assert.ok(resumed.view.frame.rolling);
+ assert.equal(resumed.ids.state.textContent,'Foul · No contact · +4 to Ash');
+ assert.deepEqual(resumed.saved().frame.scores,[0,4]);
  resumed.press('watch');
  assert.equal(resumed.ids.rate.textContent,'3× speed');
  resumed.hide(true);

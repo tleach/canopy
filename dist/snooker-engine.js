@@ -197,6 +197,7 @@ function resolve(state){
   const points=foul?0:pots.reduce((n,b)=>n+value[b.colour],0);
   delete shot.spin;delete shot.spins;delete shot.drops;
   state.lastShot={...shot,points,penalty,player};
+  if(foul)state.lastShot.fault=scratch?'scratch':!first?'miss':wrongFirst?'first':'pot';
   state.shot=null;state.rolling=false;state.carry=0;
 
   // Reds stay down on fouls. Colours come back until the ordered clearance,

@@ -1,12 +1,17 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=22;
+const build=23;
 const games = [
+  {id:'crown', name:'Crown', category:'Logic', type:'Chess', tags:'computer opponents local two players checkmate knight strategy board game', copy:'Play chess against three computer rivals or share the board with a friend.'},
+  {id:'marbles', name:'Marble Cove', category:'Logic', type:'Peg solitaire', tags:'marbles jumps English cross puzzle wooden peg board', copy:'Jump marbles until one remains, from three jumps to the classic board.'},
+  {id:'fern', name:'Fern Hunt', category:'Word', type:'Word search', tags:'wordsearch find letters swipe hunt themed puzzles', copy:'Find hidden words in the woods, at sea and under the stars.'},
+  {id:'prism', name:'Prism', category:'Logic', type:'Code breaker', tags:'colour color peg codebreaker deduction gems mastermind', copy:'Read the clues and unlock a four-gem code in eight tries.'},
+  {id:'gems', name:'Gemsmith', category:'Arcade', type:'Blocks', tags:'jewels gem block puzzle grid lines shapes tray', copy:'Fit the jewels together. Clear rows and columns in a single move.'},
   {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
   {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},
   {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer strikes standard sprint tubes bends pipes hidden locks regions', copy:'Send arrows through pipes, unlock regions and uncover hidden layers.'},
   {id:'summit', name:'Summit', category:'Logic', type:'Merge', tags:'number sliding swipe puzzle doubles powers of two', copy:'Slide matching numbers together and climb to 2048.'},
   {id:'jade', name:'Jade Mahjong', category:'Logic', type:'Tile pairs', tags:'mahjongg solitaire match tiles bamboo pairs', copy:'Match free pairs to clear the layers of ivory tiles.'},
-  {id:'loose', name:'Loose Ends', category:'Logic', type:'Knots', tags:'untie untangle untying ropes pegs knots string tangle', copy:'Move the pegs to untangle a knot of coloured ropes.'},
+  {id:'loose', name:'Loose Ends', category:'Logic', type:'Knots', tags:'untie untangle untying ropes pegs knots string tangle', copy:'Free the top ropes to untangle the pegs beneath.'},
   {id:'solitaire', name:'Solitaire', category:'Cards', type:'Klondike', tags:'patience draw', copy:'Stack the suits and clear the table in a quiet forest.'},
   {id:'bloom', name:'Wordbloom', category:'Word', type:'Daily puzzle', tags:'letters guessing free play', copy:'Find the hidden five-letter word in six guesses.'},
   {id:'glow', name:'Glowtrail', category:'Arcade', type:'Matching', tags:'firefly 30 moves 60 seconds 60s sprint zen', copy:'Link fireflies, close loops and catch moonlight.'},
@@ -16,7 +21,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
-const slides = ['cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',

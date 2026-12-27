@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import * as engine from '../dist/loose-engine.js';
-const {puzzle,valid,hint,move,crossings}=engine;
+const {puzzle,valid,hint,move,crossings,leadsHome,reroute}=engine;
 
 test('Loose Ends · chord crossings exclude adjacent ropes and shared pegs',()=>{
  const pos=[0,1,2,3,4,5];
@@ -23,6 +23,7 @@ test('Loose Ends · each level has an untied solution and connected pegs',()=>{
   assert.ok(valid(start,q));
   assert.ok(slots<=16);
   assert.ok(crossings(edges,start)>0);
+  assert.ok(leadsHome(q,start,q.route));
   assert.equal(crossings(edges,start.map((_,i)=>i)),0);
   const links=edges.flat();
   assert.ok(links.every(i=>i>=0&&i<start.length));
@@ -33,25 +34,46 @@ test('Loose Ends · each level has an untied solution and connected pegs',()=>{
  assert.equal(levels.size,600);
 });
 
-test('Loose Ends · moves preserve peg identities on exchanges and reject illegal sockets',()=>{
+test('Loose Ends · a lower rope cannot slip through the upper one or swap sockets',()=>{
  const q=puzzle(1);
- assert.deepEqual(move(q.start,1,5,q.slots),[5,1,3,7]);
- assert.deepEqual(move(q.start,3,4,q.slots),[1,5,4,7]);
+ assert.equal(move(q,q.start,1,5),null);
+ assert.equal(move(q,q.start,1,4),null);
+ assert.deepEqual(move(q,q.start,3,4),[1,5,4,7]);
+ assert.deepEqual(move(q,q.start,1,0),[0,5,3,7]);
  assert.deepEqual(q.start,[1,5,3,7]);
- for(const [a,b] of [[1,-1],[1,1],[1,8],[1,2.1],[2,1]])assert.equal(move(q.start,a,b,q.slots),null);
+ for(const [a,b] of [[1,-1],[1,1],[1,8],[1,2.1],[2,1]])assert.equal(move(q,q.start,a,b),null);
  for(const p of [undefined,[],[1,2,3,4,5],[1,1,2,3],[0,2,3,8],[-1,0,1,2],[2,4,6,6.1]])assert.equal(valid(p,q),false);
+ // A peg with a free strand and a trapped one is still trapped.
+ const shared={slots:8,edges:[[0,1],[2,3],[0,4]]};
+ const pos=[1,5,3,7,2];
+ assert.equal(move(shared,pos,1,4),null);
+ // Move the top rope out of the way, then the blocked peg can pass.
+ const loose=move(shared,pos,3,6);
+ assert.ok(move(shared,loose,1,4));
 });
 
 test('Loose Ends · hints terminate even after arbitrary prior moves',()=>{
  for(let level=1;level<=84;level++){
   const q=puzzle(level),{start,slots,edges}=q;
-  let p=start;
-  for(let i=0;i<6;i++)p=move(p,p[i%p.length],(level+i*3)%slots,slots)??p;
-  for(let steps=0;crossings(edges,p);steps++){
-   assert.ok(steps<p.length);
-   const [from,to]=hint(q,p);
-   p=move(p,from,to,slots);
+  let p=start,route=q.route;
+  for(let i=0;i<30&&crossings(edges,p);i++){
+   const from=p[i%p.length],to=(level+i*3)%slots;
+   const next=move(q,p,from,to);
+   if(!next)continue;
+   assert.deepEqual(move(q,next,to,from),p);
+   p=next;
+   route=reroute(q,route,p,from,to);
+   assert.ok(leadsHome(q,p,route));
+  }
+  let remaining=route.length;
+  while(crossings(edges,p)){
+   route=hint(q,p,route);
+   const [[from,to]]=route;
+   p=move(q,p,from,to);
    assert.ok(valid(p,q));
+   route=reroute(q,route,p,from,to);
+   assert.ok(route.length<remaining);
+   remaining=route.length;
   }
   assert.equal(hint(q,p),null);
  }
@@ -116,7 +138,7 @@ test('Loose Ends · drag, cancellation, reload, undo and reset confirmation',()=
  assert.deepEqual(ui.saved().pos,[0,5,3,7]);
  ui.press('undo');
  assert.deepEqual(ui.saved().pos,puzzle(1).start);
- ui.tap(1);ui.tap(5);
+ ui.tap(1);ui.tap(0);
  ui.press('reset');ui.press('cancel');
  assert.equal(ui.saved().moves,1);
  ui.press('reset');ui.press('accept');
@@ -125,7 +147,7 @@ test('Loose Ends · drag, cancellation, reload, undo and reset confirmation',()=
 
 test('Loose Ends · hints, keyboard, next level and interrupted win',()=>{
  let ui=launch();
- const [from,to]=hint(puzzle(1),puzzle(1).start);
+ const [[from,to]]=hint(puzzle(1),puzzle(1).start);
  const t=ui.nodes.targets;
  t.events.keydown({key:'ArrowLeft',target:t.children[0],preventDefault(){}});
  assert.equal(ui.document.activeElement,t.children.at(-1));
@@ -140,4 +162,56 @@ test('Loose Ends · hints, keyboard, next level and interrupted win',()=>{
  assert.equal(ui.saved().level,2);
  assert.equal(ui.saved().moves,0);
  assert.deepEqual(ui.saved().pos,puzzle(2).start);
+});
+
+test('Loose Ends · taps, wiggling around a rope end, swaps, fast flicks and keyboard respect the same block',()=>{
+ const ui=launch(),{nodes,tap,pointer,saved}=ui,t=nodes.targets.children;
+ tap(1);
+ assert.ok(t[0].classes.has('available'));
+ assert.ok(!t[4].classes.has('available'));
+ tap(4);
+ assert.match(nodes.note.textContent,/in the way/);
+ assert.ok(nodes.ropes.children[1].classes.has('blocked'));
+ assert.equal(saved().moves,0);
+ t[4].onclick({detail:0});
+ assert.equal(saved().moves,0);
+ tap(5);
+ assert.equal(saved().moves,0);
+ pointer('pointerdown',1);
+ pointer('pointerup',5);
+ assert.match(nodes.note.textContent,/occupied/);
+ assert.equal(saved().moves,0);
+ for(let i=0;i<5;i++){
+  pointer('pointerdown',1);
+  if(i){
+   for(const s of [0,7,6,7,0,2,3,4])pointer('pointermove',s);
+   assert.match(nodes.note.textContent,/in the way/);
+   const [,x,y]=nodes.pegs.children.at(-1).transform.match(/translate\(([.\d]+) ([.\d]+)/);
+   assert.ok(Number(x)>Number(y),'drag preview remains on the original side of the upper diagonal');
+  }
+  pointer('pointerup',4);
+  assert.deepEqual(saved().pos,puzzle(1).start);
+  assert.equal(saved().moves,0);
+ }
+ tap(3);tap(0);
+ assert.equal(nodes.count.textContent,0);
+ ui.press('undo');
+ assert.equal(nodes.count.textContent,1);
+ assert.ok(leadsHome(puzzle(1),saved().pos,saved().route));
+});
+
+test('Loose Ends · migrate previous progress, retire old swaps and preserve the level if a knot needs retying',()=>{
+ const legacy=(level,pos,history=[])=>launch(new Map([['canopy.loose.v1',JSON.stringify({level,pos,history,moves:5})]]));
+ const ui=legacy(1,[0,5,3,7],[[5,1,3,7],[1,5,3,7]]);
+ assert.deepEqual(ui.saved().pos,[0,5,3,7]);
+ assert.equal(ui.saved().moves,5);
+ assert.deepEqual(ui.saved().history,[[1,5,3,7]]);
+ ui.press('undo');
+ assert.equal(ui.nodes.undo.disabled,true);
+ const solved=legacy(7,[0,1,2,3,4,5,6,7]);
+ assert.equal(solved.nodes.next.hidden,false);
+ const migrated=legacy(5,[6,8,2,10,9,1,3]);
+ const {level,pos,route}=migrated.saved();
+ assert.equal(level,5);
+ assert.ok(leadsHome(puzzle(5),pos,route));
 });

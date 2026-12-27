@@ -62,6 +62,11 @@ for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
 const degrees=[0,2,4,7,9];
 const voices={
  //             Hz     s   end/start  partial   volume
+ crown:        [235, .14,  .87,        2.8,      .065],
+ marbles:      [645, .145, .98,        2.45,     .05],
+ gems:         [587, .17,  1.04,       2.1,      .04],
+ fern:         [494, .13,  1.16,       2.5,      .042],
+ prism:        [415, .25,  .997,       3,        .044],
  bloom:        [440, .084, .84,        2.4,      .047],
  cats:         [392, .155, 1.18,       2,        .049],
  flowers:      [329, .46,  1,          2,        .04],

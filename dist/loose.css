@@ -39,6 +39,8 @@ h1 em{display:inline-block;font:italic 700 1.1em/1 Georgia,serif;letter-spacing:
 #instrument{pointer-events:none}
 #targets button{position:absolute;transform:translate(-50%,-50%);width:clamp(44px,14%,74px);aspect-ratio:1;border-radius:50%;touch-action:none}
 #targets button[aria-pressed=false],#targets button[aria-pressed=true]{cursor:grab}
+#ropes .blocked rect:first-child{stroke:#ff655f;stroke-width:5;opacity:1}
+#targets button.available{box-shadow:inset 0 0 0 2px #77f0d7,0 0 13px #77f0d779;background:#77f0d721}
 #targets button.destination{outline:3px dashed #6dffe7;outline-offset:1px}
 #targets button:focus-visible{outline:3px solid white}
 #targets button[aria-pressed=true]{outline:3px solid #ffebac;outline-offset:1px;box-shadow:0 0 22px 4px #ffcf5f8c}

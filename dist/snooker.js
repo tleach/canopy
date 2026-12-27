@@ -204,13 +204,24 @@ function updateButtons(){
   placing?'Tap inside the D to place the white':orbit?'Drag to orbit · Tap Orbit again to aim':
   rival&&frame.inHand&&frame.target==='black'&&!drag&&!striking?'Re-spotted black · '+(cpu()?rival.name:'Your turn'):
   cpu()?opponentStatus():busy()?'Balls in motion':drag?'Release to shoot · Slide left to cancel':
-  rival?(frame.lastShot?.penalty?'Foul · +'+frame.lastShot.penalty+' to you':frame.breakScore?'Your break · '+frame.breakScore:frame.lastShot?'Your turn':'You break first'):
+  !solo&&frame.lastShot?.penalty?foulStatus():
+  rival?(frame.breakScore?'Your break · '+frame.breakScore:frame.lastShot?'Your turn':'You break first'):
   training?drills[drill].goal:frame.message==='Break off on a red'?'Drag to turn the cue · Pull down to shoot':frame.message;
  showStatus();
 }
+// The opponent receives a penalty as soon as the previous shot settles.
+// Leave its explanation in the control strip during the computer's reply.
+function foulStatus(){
+ const {player,penalty,fault,first}=frame.lastShot;
+ const recipient=rival?(player===0?rival.name:'you'):(player===0?'Player 2':'Player 1');
+ const reason=fault==='miss'?'No contact':fault==='scratch'?'White potted':
+  fault==='first'&&frame.balls[first]?capital(frame.balls[first].colour)+' first':
+  fault==='pot'?'Wrong pot':'';
+ return 'Foul'+(reason?' · '+reason:'')+' · +'+Number(penalty)+' to '+recipient;
+}
 function opponentStatus(){
+ if(frame.lastShot?.penalty)return foulStatus();
  if(frame.rolling)return rival.name+(frame.breakScore?' · Break '+frame.breakScore:' is playing');
- if(frame.lastShot?.penalty)return 'Foul · +'+frame.lastShot.penalty+' to '+rival.name;
  if(frame.breakScore)return rival.name+' · Break '+frame.breakScore;
  return rival.name+(linedUp?' is aiming':' is thinking');
 }
@@ -590,11 +601,12 @@ function result(){
   return;
  }
  const s=frame.scores;
+ const last=frame.players===2&&frame.lastShot?.penalty?'<p>'+foulStatus()+'</p>':'';
  if(rival){
   const won=s[0]>s[1],next=won&&opponents[opponents.indexOf(rival)+1];
   panel(won?'You win':rival.name+' wins',
    '<div class="versus">'+portrait(rival)+'<div>You <strong>'+s[0]+' – '+s[1]+'</strong> '+rival.name+
-   '<br><span>'+rival.rank+' · Best break '+frame.bestBreak+'</span></div></div>'+
+   '<br><span>'+rival.rank+' · Best break '+frame.bestBreak+'</span></div></div>'+last+
    (next?'<button id="nextRival" class="primary">Challenge '+next.name+' · '+next.rank+'</button>':'')+
    '<button id="rematch" class="'+(next?'':'primary')+'">Play '+rival.name+' again</button>'+
    '<button id="again">New frame</button><a href="./">Back to Canopy</a>');
@@ -602,7 +614,7 @@ function result(){
   $('rematch').onclick=()=>startFrame(frame.reds,2,rival);
  }else{
   panel(frame.players===2?'Player '+(s[0]>s[1]?1:2)+' wins':'Frame complete',
-   '<p>'+(frame.players===2?s[0]+' – '+s[1]:s[0]+' points · '+s[1]+' foul points')+'</p><p>Best break <strong>'+frame.bestBreak+'</strong></p><button class="primary" id="again">New frame</button><a href="./">Back to Canopy</a>');
+   last+'<p>'+(frame.players===2?s[0]+' – '+s[1]:s[0]+' points · '+s[1]+' foul points')+'</p><p>Best break <strong>'+frame.bestBreak+'</strong></p><button class="primary" id="again">New frame</button><a href="./">Back to Canopy</a>');
  }
  $('again').onclick=()=>optionsPanel();
 }
@@ -654,7 +666,8 @@ $('help').onclick=()=>{
   '<p>Gold shows the likely direction of the object ball. It spreads out on thin cuts because a small aiming error matters more. Blue shows the white’s path after contact. Coral warns of a foul. A dim line means the white may stop short.</p>'+
   '<p>The camera cycles through Cue, Table and Above. Tap Orbit and drag to look around. Tap it again to aim. Place lets you move the white inside the D before a break or after potting the white.</p>'+
   '<p>Alternate reds (1) with a colour. The first colour hit is your nomination. After the last red and its colour, clear yellow (2), green (3), brown (4), blue (5), pink (6), then black (7).</p>'+
-  '<p>Keep playing after a legal pot. Fouls award at least four points to your opponent. Practice tracks fouls separately. Free balls and referee calls are omitted.</p>'+
+  '<p>Keep playing after a legal pot. A legal shot without a pot passes the turn for no points.</p>'+
+  '<p><strong>Fouls.</strong> Miss every ball, hit the wrong ball first or pot the white or a wrong ball and your opponent immediately gets 4–7 points, before their shot. Hitting black first when a red is on costs 7. Practice tracks fouls separately. Free balls and referee calls are omitted.</p>'+
   '<p>Tap the circular arrow for a new frame. This frame uses '+match.frame.reds+' reds. '+(view.gpu?'WebGL 2 rendering':'Canvas rendering')+'.</p><button id="got" class="primary">Got it</button>');
  $('got').onclick=()=>modal.close();
 };

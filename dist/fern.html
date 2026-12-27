@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#082e2a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Find hidden words in themed letter grids. Play new puzzles offline.">
+  <title>Fern Hunt · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./tabletop.css">
+  <link rel="stylesheet" href="./fern.css">
+  <script type="module" src="./fern.js"></script>
+</head>
+<body data-game="fern">
+  <script type="module" src="./entry.js"></script>
+  <main>
+    <header>
+      <a class="round" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Fern <em>Hunt</em></h1>
+      <button class="round" id="help" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <div class="stats"><button class="small" id="size"></button><strong id="theme"></strong><span id="time">0:00</span></div>
+    <div class="playfield"><div id="paper"><div id="board" role="group" aria-label="Word search"></div><svg id="ink" aria-hidden="true"></svg></div></div>
+    <aside>
+      <div id="words" aria-label="Find these words"></div>
+      <p id="note" role="status"></p><nav><button id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button><button id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>New game</button></nav>
+      <p id="storage" hidden>Storage unavailable. Progress may be lost.</p>
+    </aside>
+  </main>
+  <dialog id="modal" aria-labelledby="heading"><h2 id="heading"></h2><section id="sheet"></section><button id="close">Close</button></dialog>
+</body>
+</html>
