@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Canopy">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Choose flowers for a vase on a sunny windowsill. Take as long as you like.">
+  <meta name="description" content="Choose flowers, berries and foliage for a vase on a sunny windowsill. Take as long as you like.">
   <title>Flower Room · Canopy</title>
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -60,16 +60,38 @@
         <g id="stems"></g>
       </svg>
       <div id="heads" role="img" aria-label="A blue vase on a windowsill"></div>
-      <button id="arrange" aria-label="Add a flower to the vase" aria-describedby="heads"></button>
+      <button id="arrange" aria-label="Add a stem to the vase" aria-describedby="heads"></button>
     </div>
     <section aria-labelledby="prompt">
       <h2 id="prompt" tabindex="-1">Tap a flower</h2>
-      <div id="choices">
-        <button id="poppy"><img src="./flowers-poppy.webp" alt="">Poppy</button>
-        <button id="sunflower"><img src="./flowers-sunflower.webp" alt="">Sunflower</button>
-        <button id="daisy"><img src="./flowers-daisy.webp" alt="">Daisy</button>
+      <div id="palette">
+        <div id="trays" role="group" aria-label="Choose a tray">
+          <button id="garden">Flowers</button>
+          <button id="blooms">More flowers</button>
+          <button id="foliage">Greenery</button>
+        </div>
+        <div id="choices">
+          <button id="poppy"><img src="./flowers-poppy.webp" alt="">Poppy</button>
+          <button id="sunflower"><img src="./flowers-sunflower.webp" alt="">Sunflower</button>
+          <button id="daisy"><img src="./flowers-daisy.webp" alt="">Daisy</button>
+          <button id="rose"><img src="./flowers-rose.webp" alt="">Rose</button>
+          <button id="hydrangea"><img src="./flowers-hydrangea.webp" alt="">Hydrangea</button>
+          <button id="dahlia"><img src="./flowers-dahlia.webp" alt="">Dahlia</button>
+          <button id="anemone"><img src="./flowers-anemone.webp" alt="">Anemone</button>
+          <button id="peony"><img src="./flowers-peony.webp" alt="">Peony</button>
+          <button id="lily"><img src="./flowers-lily.webp" alt="">Lily</button>
+          <button id="gypsophila"><img src="./flowers-gypsophila.webp" alt="">Baby’s breath</button>
+          <button id="fern"><img src="./flowers-fern.webp" alt="">Fern</button>
+          <button id="eucalyptus"><img src="./flowers-eucalyptus.webp" alt="">Eucalyptus</button>
+          <button id="pampas"><img src="./flowers-pampas.webp" alt="">Pampas grass</button>
+          <button id="berries"><img src="./flowers-berries.webp" alt="">Berries</button>
+          <button id="bunny"><img src="./flowers-bunny.webp" alt="">Bunny tails</button>
+        </div>
       </div>
-      <div id="finished" hidden><button id="again">Make another</button></div>
+      <div id="finished" hidden>
+        <button id="more">Add more</button>
+        <button id="again">Make another</button>
+      </div>
     </section>
     <p id="feedback" class="sr" role="status" aria-live="polite"></p>
   </main>

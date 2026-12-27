@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=28;
+const build=29;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -8,7 +8,7 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  'kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
+  'golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
   'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
@@ -17,7 +17,8 @@ const shell = [
 const endless = ['endless.js','endless.css'];
 const tabletop=['tabletop.css','tabletop.js'];
 const packs = {
-  kickabout:['kickabout.html','kickabout.css','kickabout.js','kickabout-engine.js','kickabout-view.js','kickabout-players.js'],
+  golf:['golf.html','golf.css','golf.js','golf-engine.js','golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-sky.webp','three.module.min.js'],
+  kickabout:['kickabout.html','kickabout.css','kickabout.js','kickabout-engine.js','kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
   rally:['rally.html','rally.css','rally.js','rally-engine.js','rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
   alibi:['alibi.html','alibi.css','alibi.js','alibi-engine.js','alibi-cases.js'],
   crown:['crown.html','crown.css','crown.js','crown-engine.js'],
@@ -34,7 +35,7 @@ const packs = {
   sudoku:['sudoku.html','sudoku.css','sudoku.js','sudoku-engine.js','mist.webp'],
   snooker:['snooker.html','snooker.css','snooker.js','snooker-engine.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg','three.module.min.js'],
   orchard:['orchard.html','orchard.css','orchard.js','orchard-fruit.js','orchard-engine.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'],
-  flowers:['flowers.html','flowers.css','flowers.js','flowers-engine.js','flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'],
+  flowers:['flowers.html','flowers.css','flowers.js','flowers-engine.js','flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp','flowers-rose.webp','flowers-hydrangea.webp','flowers-dahlia.webp','flowers-anemone.webp','flowers-peony.webp','flowers-lily.webp','flowers-gypsophila.webp','flowers-fern.webp','flowers-eucalyptus.webp','flowers-pampas.webp','flowers-berries.webp','flowers-bunny.webp'],
   summit:['summit.html','summit.css','summit.js','summit-engine.js'],
   jade:['jade.html','jade.css','jade.js','jade-engine.js'],
   loose:['loose.html','loose.css','loose.js','loose-engine.js'],

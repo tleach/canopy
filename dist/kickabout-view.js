@@ -1,5 +1,5 @@
 import {W,H,GOAL,BR} from './kickabout-engine.js';
-import {drawPlayer} from './kickabout-players.js';
+import {drawPlayer,drawKeeper} from './kickabout-players.js';
 
 const TAU=Math.PI*2;
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -197,9 +197,23 @@ function runner(c,v,g,i,aim,clock,kick,step,reduce){
  drawPlayer(c,i,{dx:d.x,dy:d.y,step,run:reduce?0:Math.min(1,speed/5),kick,mood:g.scorer===null?'idle':won?'win':'lose'});
  c.restore();
 }
+function goalkeeper(c,v,g,i,reduce,contact){
+ const k=g.keepers[i],pos=v.screen(k.x,k.y),d=v.vector(k.dx,k.dy),u=v.u;
+ const save=reduce?0:k.save/.32;
+ c.save();c.translate(pos.x,pos.y);
+ oval(c,.05*u,.52*u,.82*u,.43*u,'#093a37a3');
+ oval(c,0,.12*u,.73*u,.73*u,team[i]+'98');
+ c.strokeStyle=i?'#ffa28f':'#a8e8ff';c.lineWidth=.09*u;
+ c.beginPath();c.arc(0,.12*u,.73*u,0,TAU);c.stroke();
+ c.scale(u/52,u/52);
+ drawKeeper(c,i,{dx:d.x,dy:d.y,dive:k.dive,save,wide:v.wide,contact,
+  run:reduce?0:Math.min(1,Math.abs(k.vx)/4),step:g.time*18,
+  mood:g.scorer===null?'idle':g.scorer===i?'win':'lose'});
+ c.restore();
+}
 export function createView(ground,canvas){
  const staticCtx=ground.getContext('2d'),c=canvas.getContext('2d');
- let v,scale=1,spin=0,steps=[0,0],foot=[-1,-1],particles=[],trail=[];
+ let v,scale=1,spin=0,steps=[0,0],foot=[-1,-1],contacts=[],particles=[],trail=[];
  function resize(info,dpr){
   v=info;scale=Math.max(1,Math.min(dpr||1,2.55,Math.sqrt(2350000/(v.w*v.h))));
   for(const layer of [ground,canvas]){
@@ -211,18 +225,25 @@ export function createView(ground,canvas){
  function effect(g,name,i,clock,reduce){
   if(name==='kick')foot[i]=clock;
   if(reduce||!v)return;
-  const goal=name==='goal',tackle=name==='tackle';
-  if(!goal&&!tackle&&name!=='block'&&name!=='post'&&name!=='kick')return;
+  const goal=name==='goal',tackle=name==='tackle',save=name==='save';
+  if(!goal&&!tackle&&!save&&name!=='block'&&name!=='post'&&name!=='kick')return;
+  if(save){
+   // Keep the glove on the contact point for the follow-through, even
+   // when the ball is already travelling away by the next frame.
+   const k=g.keepers[i],x=g.ball.x-k.x,y=g.ball.y-k.y;
+   const ratio=1-(BR+.12)/Math.max(BR+.12,Math.hypot(x,y));
+   contacts[i]=v.vector(x*ratio,y*ratio);
+  }
   const pos=v.screen(g.ball.x,g.ball.y);
-  for(let j=0;j<(goal?60:tackle?11:6);j++){
+  for(let j=0;j<(goal?60:tackle||save?11:6);j++){
    const a=(j+.2)*2.39996,mag=v.u*(2+Math.random()*(goal?16:6));
    const life=goal?.7+Math.random()*.72:.25+Math.random()*.14;
-   const palette=goal?[team[i],'#fff4da','#ffe061','#88ebff']:[team[i],'#fff7b5'];
+   const palette=goal?[team[i],'#fff4da','#ffe061','#88ebff']:save?['#ffdb3a','#fff8c6',team[i]]:[team[i],'#fff7b5'];
    particles.push({x:pos.x,y:pos.y,vx:Math.cos(a)*mag,vy:Math.sin(a)*mag-(goal?3:0)*v.u,birth:clock,life,
     col:palette[j%palette.length],r:v.u*(goal?.33:.19),a,goal});
   }
  }
- function reset(){particles=[];trail=[];foot=[-1,-1];steps=[0,0];}
+ function reset(){contacts=[];particles=[];trail=[];foot=[-1,-1];steps=[0,0];}
  function draw(g,aim,clock,dt,reduce){
   if(!v)return;
   const {w,h,u,screen}=v;
@@ -237,6 +258,8 @@ export function createView(ground,canvas){
    if(trail.length>8)trail.shift();
    for(const [j,t] of trail.entries())oval(c,t.x,t.y,u*.31,u*.31,'rgba(255,244,175,'+(.03+.043*j)+')');
   }else trail=[];
+  // The aim guide, attackers and live ball all stay in front of the keepers.
+  for(let i=0;i<2;i++)goalkeeper(c,v,g,i,reduce,contacts[i]);
   const front=screen(g.players[0].x,g.players[0].y).y>screen(g.players[1].x,g.players[1].y).y?0:1;
   for(const i of [1-front,front]){
    runner(c,v,g,i,aim,clock,Math.max(0,1-(clock-foot[i])/.24),steps[i],reduce);

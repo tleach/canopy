@@ -68,6 +68,7 @@ const voices={
  gems:         [587, .17,  1.04,       2.1,      .04],
  fern:         [494, .13,  1.16,       2.5,      .042],
  prism:        [415, .25,  .997,       3,        .044],
+ golf:         [438, .192, .93,       1.99,     .05],
  kickabout:    [330, .17,  .99,        2.03,     .046],
  rally:        [392, .18,  .996,       2.01,     .043],
  bloom:        [440, .084, .84,        2.4,      .047],
@@ -119,6 +120,7 @@ const footballHits={
  tackle:    [165,   380,    .094,   .086,   .61],
  block:     [266,   770,    .101,   .072,   .70],
  take:      [324,   578,    .071,   .049,   .76],
+ save:      [147,   892,    .183,   .098,   .60],
  wall:      [228,   480,    .086,   .061,   .69],
  post:      [714,  1567,    .207,   .052,   .98]
 };
@@ -136,6 +138,14 @@ function play(event,step=0){
  try{
   if(game==='rally'&&Object.hasOwn(impacts,event))return rallyImpact(ctx,event,step);
   const now=ctx.currentTime;
+  if(game==='golf'&&['strike','putt','bounce','splash'].includes(event)){
+   const hz={strike:1740,putt:830,bounce:293,splash:530}[event];
+   note(ctx,hz*.34,now,.095,.044,.46,.001);
+   note(ctx,hz,now+.004,.048,.029,.79,.001);
+   if(event==='strike')note(ctx,hz*1.52,now,.092,.032,.87,.001);
+   if(event==='splash')for(let i=0;i<5;i++)note(ctx,hz-i*66,now+i*.027,.145,.041,1.53);
+   return;
+  }
   if(game==='kickabout'){
    if(Object.hasOwn(footballHits,event))return footballImpact(ctx,event,step);
    if(event==='goal'){

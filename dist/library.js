@@ -1,7 +1,8 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=28;
+const build=29;
 const games = [
-  {id:'kickabout', name:'Kickabout', category:'Sports', type:'Football', tags:'soccer 1v1 one on one tackle dribble shoot kick off goals joystick red panda bear', copy:'Take on Pip in one-on-one football.'},
+  {id:'golf', name:'Pinewater Golf', category:'Sports', type:'Golf', tags:'3D golf golfer swing par 18 holes dogleg driver greens putting Rowan Vale bunkers', copy:'Shape your swing across 18 mountain holes at Rowan Vale.'},
+  {id:'kickabout', name:'Kickabout', category:'Sports', type:'Football', tags:'soccer 3D goalkeeper keeper 1v1 one on one tackle dribble shoot kick off goals joystick red panda bear', copy:'Take on Pip and beat the keeper in 3D football.'},
   {id:'rally', name:'Rally', category:'Sports', type:'Table tennis', tags:'3D ping pong ping-pong pingpong paddle bat sidespin computer opponent', copy:'Time your swing and outplay Pip across five difficulties.'},
   {id:'alibi', name:'Alibi', category:'Logic', type:'Mysteries', tags:'mystery detective grid puzzle deduction whodunit suspects clues investigation evidence case', copy:'Cross suspects off your grid and work out who did it.'},
   {id:'crown', name:'Crown', category:'Logic', type:'Chess', tags:'computer opponents local two players checkmate knight strategy board game', copy:'Play chess against three computer rivals or share the board with a friend.'},
@@ -9,7 +10,7 @@ const games = [
   {id:'fern', name:'Fern Hunt', category:'Word', type:'Word search', tags:'wordsearch find letters swipe hunt themed puzzles', copy:'Find hidden words in the woods, at sea and under the stars.'},
   {id:'prism', name:'Prism', category:'Logic', type:'Code breaker', tags:'colour color peg codebreaker deduction gems mastermind', copy:'Read the clues and unlock a four-gem code in eight tries.'},
   {id:'gems', name:'Gemsmith', category:'Arcade', type:'Blocks', tags:'jewels gem block puzzle grid lines shapes tray', copy:'Fit the jewels together. Clear rows and columns in a single move.'},
-  {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy arrange garden simple gentle untimed', copy:'Pick a flower with a tap and make a bouquet at your own pace.'},
+  {id:'flowers', name:'Flower Room', category:'Calm', type:'Bouquets', tags:'poppy sunflower daisy rose peony hydrangea lily anemone dahlia greenery fern eucalyptus bunny tails grass pampas berries bouquet arrange garden simple gentle untimed', copy:'Mix flowers, berries and greenery in a sunny window.'},
   {id:'cats', name:'Catnap', category:'Logic', type:'Cat puzzle', tags:'cats kitten queens star battle region patches quilt place', copy:'Give each cat a patch of the quilt, with room to stretch.'},
   {id:'slip', name:'Slipstream', category:'Logic', type:'Arrows', tags:'maze out escape arrow clear winding paths timer strikes standard sprint tubes bends pipes hidden locks regions', copy:'Send arrows through pipes, unlock regions and uncover hidden layers.'},
   {id:'summit', name:'Summit', category:'Logic', type:'Merge', tags:'number sliding swipe puzzle doubles powers of two', copy:'Slide matching numbers together and climb to 2048.'},
@@ -24,7 +25,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
-const slides = ['kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',

@@ -94,7 +94,7 @@ test('Kickabout · walking into Pip, pause mid-drag, reload, options and a keybo
 test('Kickabout · goal celebration persists the winning goal once, restart keeps the win and clears scores',()=>{
  const store=new Map([[key,JSON.stringify({level:0,score:[2,1],side:0,wins:[1,0,0]})]]);
  const {view,point,tick,ids,events,press}=open(390,844,store);
- view.g.players[1].x=2;view.g.players[0].x=9;
+ view.g.players[1].x=2;view.g.players[0].x=6.75;view.g.players[0].y=4;
  point('kick','down',320,768);point('kick','up',320,835);tick(60);
  assert.equal(view.g.phase,'goal');assert.ok(events.includes('goal'));assert.equal(ids.banner.hidden,false);
  const reload=open(390,844,store);
@@ -140,7 +140,7 @@ test('Kickabout · a first pull can wait, active aiming uses real time, switchin
 test('Kickabout · the third goal is not a timed win, backgrounding during a celebration freezes play',()=>{
  const store=new Map([[key,JSON.stringify({score:[2,2],level:0,duration:180,remaining:12})]]);
  const {view,point,tick,ids,press,window}=open(390,844,store);
- view.g.players[0].x=9;view.g.players[1].x=2;
+ view.g.players[0].x=6.75;view.g.players[0].y=4;view.g.players[1].x=2;
  point('kick','down',320,768);point('kick','up',320,835);tick(61);
  assert.deepEqual([...view.g.score],[3,2]);assert.equal(ids.call.textContent,'Pip restarts');
  assert.deepEqual(JSON.parse(store.get(key)).wins,[0,0,0]);

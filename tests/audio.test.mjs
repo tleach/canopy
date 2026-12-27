@@ -260,7 +260,7 @@ test('Kickabout · distinct impacts, short goal whistle and match cues use the s
   sound.play(event,step);
   return tones.slice(before);
  }
- const hits=['kick','tackle','block','take','wall','post'];
+ const hits=['kick','tackle','block','take','wall','post','save'];
  const frequencies=new Set();
  for(const event of hits){
   const soft=cue(event),loud=cue(event,6);
@@ -283,4 +283,15 @@ test('Kickabout · distinct impacts, short goal whistle and match cues use the s
  assert.equal(contexts.length,1);
  store.set(key,'off');emit('storage',{key});
  for(const event of [...hits,'goal','error','win'])assert.equal(cue(event).length,0);
+});
+
+test('Pinewater · swing cues and water impacts use the shared mute setting',()=>{
+ const {sound,emit,tones,store}=start('golf');
+ emit('touchend');
+ for(const name of ['strike','putt','bounce','splash']){
+  const n=tones.length;sound.play(name);assert.ok(tones.length>=n+2);
+ }
+ const n=tones.length;
+ store.set(key,'off');emit('storage',{key});sound.play('strike');
+ assert.equal(tones.length,n);
 });

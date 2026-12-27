@@ -69,15 +69,18 @@ test('Kickabout · fast kick down the middle is blockable, goalpost and sideboar
 });
 test('Kickabout · scoring, conceding kick-off, own goal, third goal, and reload during celebration',()=>{
  const g=clearLane(0),events=[],emit=(...args)=>events.push(args);
+ g.players[0].x=W/2-2.25;g.players[0].y=5;
  kick(g,drive);advance(g,.65,still,rng,emit);
  assert.equal(g.phase,'goal');assert.deepEqual(g.score,[1,0]);assert.equal(g.scorer,0);
  assert.equal(kick(g,drive),false);
  const restored=restore(checkpoint(g));assert.equal(restored.owner,1);assert.equal(restored.phase,'ready');
  advance(g,2,still,rng,emit);assert.deepEqual(checkpoint(g),checkpoint(restored));
  assert.deepEqual(events,[['goal',0]]);
- const own=clearLane(0);kick(own,{...drive,y:1});advance(own,3,still,rng);
+ const own=clearLane(0);own.players[0].x=W/2+2.25;own.players[0].y=H-5;
+ kick(own,{...drive,y:1});advance(own,3,still,rng);
  assert.deepEqual(own.score,[0,1]);assert.equal(own.owner,0);
- const last=clearLane(0);last.score=[2,2];kick(last,drive);advance(last,1,still,rng);
+ const last=clearLane(0);last.score=[2,2];last.players[0].x=W/2-2.25;last.players[0].y=5;
+ kick(last,drive);advance(last,1,still,rng);
  assert.equal(restore(checkpoint(last)).phase,'over');
  advance(last,3,still,rng);assert.equal(last.phase,'over');assert.equal(last.scorer,0);
  assert.equal(start(last),false);assert.deepEqual(last.score,[3,2]);
@@ -88,7 +91,7 @@ test('Kickabout · fixed physics clock reproduces the same attack at different d
   const g=newMatch(1),random=seeded(88),events=[];
   start(g);
   for(let i=0;i<4*hz;i++)advance(g,1/hz,still,random,(...e)=>events.push(e));
-  return [g.phase,g.time,g.score,g.owner,g.players,g.ball,events];
+  return [g.phase,g.time,g.score,g.owner,g.players,g.keepers,g.ball,events];
  }
  const reference=run(60);
  for(const hz of [1,24,30,90,120,144])assert.deepEqual(run(hz),reference);

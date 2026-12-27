@@ -1,4 +1,4 @@
-// Kickabout's two outfield players. The neutral pose is centred around (0,0)
+// Kickabout's players. The neutral pose is centred around (0,0)
 // and stands 100 drawing units tall. The face stays visible even on upfield runs.
 const ink='#201932', cocoa='#482033', cream='#fff5d9';
 const sides=[-1,1];
@@ -128,14 +128,14 @@ function crown(c,pip){
   path(c,null,'#ffd961',2.3,[-8,-18],[-3,-23,1,-18,6,-18]);
  }
 }
-function eye(c,s,win,lose,pip){
+function eye(c,s,win,lose,pip,browColour){
  c.save();c.scale(s,1);
  if(pip){
   path(c,cream,null,0,[17,10],[22,9,24,1,31,1],[32,3,33,5],[30,6],[33,10],[26,18,17,19],[15,17,17,10]);
   path(c,'#832a25',null,0,[6,3],[7,-4,16,-2,17,4],[19,10,22,12,24,15],[15,15,8,11,6,3]);
  }
  const brow=lose?-3:-5;
- oval(c,12,brow,5,pip?2.45:1.75,pip?cream:'#a3521d',null,0,lose?.38:win?0:-.22);
+ oval(c,12,brow,5,pip?2.45:1.75,browColour||(pip?cream:'#a3521d'),null,0,lose?.38:win?0:-.22);
  if(win){
   path(c,null,ink,3.4,[7,5],[11,-3,17,5]);
  }else{
@@ -147,9 +147,9 @@ function eye(c,s,win,lose,pip){
  oval(c,21,11,4.8,2.3,pip?'#ff8b79':'#f77b47');
  c.restore();
 }
-function face(c,pip,dx,dy,win,lose){
+function face(c,pip,dx,dy,win,lose,browColour){
  c.save();c.translate(dx*4.4,dy*2.1+(lose?1:0));c.scale(1-Math.abs(dx)*.08,1);
- for(const s of sides)eye(c,s,win,lose,pip);
+ for(const s of sides)eye(c,s,win,lose,pip,browColour);
  oval(c,0,12,12,9.3,fade(c,4,18,'#fffce5',cream,'#ffd68a'));
  if(win){
   path(c,cocoa,cocoa,1,[ -6,12],[0,14,6,12],[5,21,-5,21,-6,12]);
@@ -180,5 +180,99 @@ export function drawPlayer(ctx,side=0,{dx=0,dy=0,run=0,step=0,kick=0,mood='idle'
  for(const s of sides)ear(c,pip,s);
  crown(c,pip);
  face(c,pip,dx,dy,win,lose);
+ c.restore();
+}
+
+// A silver tabby keeps the blue goal and a white rabbit keeps the red one.
+// Both wear the team strip. Tall ears fold back to leave room for the net.
+function keeperHead(c,rabbit,dx,dy,win,lose){
+ for(const s of sides){
+  c.save();c.scale(s,1);
+  if(rabbit){
+   c.rotate(-.05*dy);
+   oval(c,17,-23,8.5,17,fade(c,-38,30,'#fffff8','#ffe6d1'),ink,3.2,.43);
+   oval(c,17,-23,4.2,12,'#ff93a3',null,0,.43);
+  }else{
+   path(c,fade(c,-32,23,'#beddf7','#6386aa'),ink,3,
+    [6,-19],[14,-26,25,-35,29,-32],[33,-30,32,-13,29,-5]);
+   path(c,'#f28a90',null,0,[15,-17],[22,-26,27,-27],[29,-18,26,-11]);
+  }
+  c.restore();
+ }
+ c.save();
+ const fur=rabbit?light(c,-8,-16,42,'#fffffa','#fff7ec','#f5c5b7'):
+  light(c,-9,-18,42,'#e1f4ff','#9abde0','#6183ac');
+ path(c,fur,ink,3.1,[-31,2],[-31,-14,-20,-24,0,-24],[20,-24,31,-13,31,2],
+  [34,16,15,24,0,24],[-15,24,-34,16,-31,2]);
+ c.clip();
+ if(!rabbit){
+  for(const x of [-11,0,11])path(c,'#41517c',null,0,
+   [x-5,-25],[x+5,-25],[x*.75+2,-9,x*.75,-9],[x*.75-2,-9,x-5,-25]);
+  for(const s of sides){
+   path(c,'#475787',null,0,[s*33,-5],[s*22,0],[s*33,3]);
+   path(c,'#475787',null,0,[s*33,5],[s*22,8],[s*33,12]);
+  }
+ }else{
+  path(c,fade(c,-22,13,'#ff9361','#ef3230','#b72144'),cocoa,1.8,
+   [-31,-15],[-13,-22,13,-22,31,-15],[32,-6],[13,-13,-13,-13,-32,-6]);
+  path(c,null,'#ffefb0',1.8,[-30,-12],[-12,-18,12,-18,30,-12]);
+ }
+ face(c,false,dx,dy,win,lose,rabbit?'#914249':'#313352');
+ c.restore();
+}
+
+// Segmented yellow catching mitt, in local space with the cuff facing down.
+function glove(c,s,x,y,angle){
+ c.save();c.translate(x,y);c.scale(s,1);c.rotate(angle);
+ path(c,fade(c,5,11,'#ffffff','#aedff5'),ink,2.7,
+  [-8,4],[8,4],[8,15],[0,17,-8,15]);
+ path(c,light(c,-4,-9,21,'#fffaae','#ffcd37','#ea8614'),ink,2.9,
+  [-9,7],[-14,3,-18,-4,-15,-7],[-13,-9,-10,-6,-9,-4],
+  [-10,-15,-9,-17,-5,-16],[-3,-20,2,-19,3,-16],[7,-18,10,-16,10,-13],
+  [14,-12,12,4,8,7],[0,11,-9,7]);
+ for(const r of [-4,3])path(c,null,'#cd7518',1.9,[r,-15],[r,-8]);
+ path(c,null,'#fff8bc',2.2,[-7,-1],[-1,-5,7,-3]);
+ c.restore();
+}
+
+export function drawKeeper(c,i,{dx,dy,dive,save,wide,step,run,mood,contact}){
+ const k=kits[i],win=mood==='win',lose=mood==='lose';
+ const stride=Math.sin(step)*run;
+ // Dive is signed along the line of the goal. The hands reach sideways
+ // in portrait and up or down in landscape while the face stays upright.
+ const slide=wide?0:dive,vertical=wide?dive:0;
+ const field=i?-1:1,lean=slide*.49+field*vertical*.32;
+ const hands=sides.map(s=>{
+  const across=Math.max(0,slide*s),along=s===field?Math.abs(vertical):0;
+  // Sweep past the ear on a high save rather than across the eyes.
+  const sweep=vertical<0?Math.sin(Math.PI*along)*15:0;
+  const x=s*(36+22*across-12*along+sweep);
+  const raise=4-8*across-save*7-(win?13:0);
+  return {s,x,y:raise*(1-along)+Math.sign(vertical)*57*along,elbow:s*(22+17*along+sweep),
+   angle:.32+.96*across+along*(vertical>0?2.97:-.78)};
+ });
+ c.save();c.lineJoin='round';c.lineCap='round';
+ const x=slide*10,y=vertical*10;
+ for(const hand of hands){
+  if(save&&contact&&contact.x*hand.s>-.21){
+   const amount=Math.min(1,save*1.6);
+   const reach=hand.s*Math.max(contact.y<-.3?22:14,contact.x*hand.s*52);
+   hand.x+=(reach-hand.x)*amount;
+   hand.y+=(contact.y*52-hand.y)*amount;
+   hand.elbow+=(hand.x-hand.elbow)*amount*.6;
+   hand.angle+=(Math.atan2(Math.abs(reach),-52*contact.y)-hand.angle)*amount;
+  }
+  const base=[x+hand.s*13,y+8],elbow=[hand.elbow,hand.y*.5+7],end=[hand.x,hand.y];
+  path(c,null,ink,17,base,elbow,end);
+  path(c,null,k.mid,11,base,elbow,end);
+ }
+ c.save();c.translate(x,y-2*Math.abs(stride)-save*4);
+ c.rotate(lean);
+ for(const s of sides)boot(c,k,s,stride,0,dx,dy);
+ strip(c,k,dx);
+ c.translate(dx*2,-16+(lose?3:0));c.rotate(-lean*.5+.1*lose);
+ keeperHead(c,i===1,dx,dy,win,lose);
+ c.restore();
+ for(const hand of hands)glove(c,hand.s,hand.x,hand.y,hand.angle);
  c.restore();
 }

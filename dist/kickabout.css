@@ -11,6 +11,16 @@ button:active,a:active{filter:brightness(.85)}
 #game{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;touch-action:none;font-variant-numeric:tabular-nums;--pad:clamp(84px,min(26vw,13.2dvh),124px);isolation:isolate}
 canvas{display:block}
 #ground,#pitch{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#perspective{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#radar{pointer-events:none;position:absolute;top:calc(var(--t) + 115px);right:var(--r);width:clamp(54px,15vw,80px);height:auto;padding:3px;background:#06281fa3;border-radius:8px;box-shadow:0 2px 6px #102e2433}
+#game[data-view=follow] #pitch{opacity:0}
+#game[data-view=follow] header{background:linear-gradient(#041d2d88,transparent)}
+#game[data-view=follow] #controls{background:linear-gradient(transparent,#051e2d98);text-shadow:0 1px 3px #001c23}
+#game[data-view=follow] #coach{text-shadow:0 1px 4px #041827,0 0 10px #092327}
+@media(min-aspect-ratio:57/50){
+ #radar{top:calc(var(--t) + 60px);left:calc(var(--l) + 51px);width:clamp(44px,13dvh,68px)}
+ #game[data-view=follow] #controls{background:transparent}
+}
 #pitch{cursor:grab;outline:none}#pitch:active{cursor:grabbing}
 header,#controls{position:absolute;left:0;right:0;pointer-events:none}
 header{top:0;padding:var(--t) var(--r) 4px var(--l);background:linear-gradient(#041d2dfc 0%,#062d32de 63%,transparent 100%)}

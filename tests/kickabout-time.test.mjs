@@ -9,7 +9,7 @@ const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-6,`${actua
 function openGoal(score,remaining){
  const g=newMatch(1,180);
  g.score=score.slice();g.remaining=remaining;
- g.players[0].y=2;g.players[1].x=2;
+ g.players[0].x=6.75;g.players[0].y=2;g.players[1].x=2;
  start(g);assert.ok(kick(g,drive));
  return g;
 }
@@ -104,7 +104,7 @@ test('Kickabout · v27 scores retain first-to-three rules while a fresh start de
  assert.deepEqual(g.score,[2,1]);
  const classic=newMatch(2,0);
  assert.equal(restore(checkpoint(classic)).duration,0);
- g.players[0].x=9;g.players[0].y=2;
+ g.players[0].x=6.75;g.players[0].y=2;
  start(g);assert.ok(kick(g,drive));advance(g,2,still,random);
  assert.equal(g.phase,'over');assert.deepEqual(g.score,[3,1]);assert.equal(g.scorer,0);
  const saved=restore({...old,score:[2,3]});

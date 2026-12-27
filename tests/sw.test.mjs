@@ -10,11 +10,12 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
-  kickabout:['kickabout-view.js','kickabout-players.js'],
+  golf:['golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-sky.webp','three.module.min.js'],
+  kickabout:['kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
   rally:['rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
   alibi:['alibi-cases.js'], crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
-  orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
+  orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp','flowers-rose.webp','flowers-hydrangea.webp','flowers-dahlia.webp','flowers-anemone.webp','flowers-peony.webp','flowers-lily.webp','flowers-gypsophila.webp','flowers-fern.webp','flowers-eucalyptus.webp','flowers-pampas.webp','flowers-berries.webp','flowers-bunny.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const shell = [
@@ -431,7 +432,7 @@ for(const [id,extras] of Object.entries(additions)){
 }
 
 test('the 3D renderer is opt-in and its failure never damages another saved game',async()=>{
-  const threeGames=['rally','snooker'];
+  const threeGames=['golf','kickabout','rally','snooker'];
   for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!threeGames.some(id=>f.startsWith(id)))){
     assert.doesNotMatch(read(name).toString(),/\.\/(?:three\.module\.min|snooker-view|rally-view|rally-pip)\.js/,name);
   }
@@ -793,4 +794,16 @@ test('v27 update keeps Kickabout offline with both timed formats and first to th
   const html=await (await sw.get('kickabout.html')).text();
   for(const id of ['matchClock','duration180','duration300','duration0'])assert.ok(html.includes('id="'+id+'"'));
   assert.match(await (await sw.get('kickabout-engine.js')).text(),/g\.remaining/);
+});
+
+test('v28 updates bring all bouquet art and pitch-level football offline while golf remains optional',async()=>{
+ const sw=setup('/library/'),previous=sw.prefix+'28';
+ for(const suffix of ['',':flowers',':kickabout'])await sw.caches.open(previous+suffix);
+ await sw.start();sw.navigator.onLine=false;
+ assert.deepEqual((await sw.message()).games.sort(),['flowers','kickabout']);
+ await checkOfflineFiles(sw,['flowers.html','flowers.js','kickabout.js',...additions.flowers,...additions.kickabout]);
+ assert.equal((await sw.get('golf')).headers.get('location'),sw.url('./?unavailable=golf'));
+ sw.navigator.onLine=true;
+ await sw.save('golf');await sw.remove('kickabout');sw.navigator.onLine=false;
+ await checkOfflineFiles(sw,['golf.html','golf.js','golf.css','golf-engine.js',...additions.golf]);
 });

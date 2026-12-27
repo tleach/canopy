@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Canopy">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Kickabout · Canopy</title>
-  <meta name="description" content="Play one-on-one football against Pip. Dribble, tackle and bend your run to find the perfect shot.">
+  <meta name="description" content="Play football against Pip. Dribble past your rival, draw the keeper out and find the far corner.">
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,6 +21,8 @@
 <body data-game="kickabout">
 <main id="game">
   <canvas id="ground" aria-hidden="true"></canvas>
+  <canvas id="perspective" hidden aria-hidden="true"></canvas>
+  <canvas id="radar" width="96" height="132" hidden aria-hidden="true"></canvas>
   <canvas id="pitch" tabindex="-1" aria-label="Football pitch. Move with the joystick and pull back on the blue player to shoot."></canvas>
   <header id="header">
     <div id="bar">
@@ -60,6 +62,12 @@
   <dialog id="menu" aria-labelledby="heading">
     <h2 id="heading">Kickabout</h2>
     <div id="options">
+      <h3 id="cameraTitle">Camera</h3>
+      <div class="row" role="group" aria-labelledby="cameraTitle">
+        <button id="follow">Pitch level · 3D</button>
+        <button id="above">Full pitch</button>
+      </div>
+      <p id="cameraHelp" hidden>3D needs WebGL 2. Full pitch is ready to play.</p>
       <h3 id="length">Match length</h3>
       <div id="formats" class="row" role="group" aria-labelledby="length">
         <button id="duration180">3 min</button>
@@ -77,9 +85,10 @@
     </div>
     <div id="instructions" hidden>
       <p><strong>You’re the bear in blue.</strong> Score in the red goal <span id="target">at the top</span>. Tap the scoreboard clock to choose 3 minutes, 5 minutes or First to 3.</p>
+      <p><strong>Beat the keeper.</strong> Both teams have an automatic goalkeeper. Pull the keeper towards one post, then shoot across goal into the far corner. Chase the rebound for a second chance.</p>
       <p><strong>Beat the clock.</strong> Your first move or kick starts the timer. It keeps ticking while you aim and after goals. The team that conceded restarts automatically. The higher score wins at full time. Level scores mean a draw.</p>
       <p><strong>First to 3.</strong> Play without a timer. Move or kick to restart after a goal. The first team to score three wins.</p>
-      <p><strong>Move.</strong> Drag the joystick to dribble. Run into Pip to take the ball. After a tackle you have a moment to turn and shoot.</p>
+      <p><strong>Move.</strong> Drag the joystick to dribble. Run into Pip to take the ball. With the pitch-level camera, push up to attack. The small map shows both teams and the ball.</p>
       <p><strong>Kick.</strong> Touch your player or the gold kick pad and pull away from the target. A longer pull adds power. Move sideways to aim the arrow, then lift your finger. Return to the start of your pull to cancel.</p>
       <p><strong>Find an angle.</strong> Use both thumbs to move and shoot together. Aiming briefly slows play. Try a rebound off the boards if Pip blocks the direct shot.</p>
       <p><strong>Keyboard.</strong> Move with WASD or the arrow keys. Hold Space to charge, steer with the same keys and release to shoot. Press P to pause.</p>

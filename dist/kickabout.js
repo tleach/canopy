@@ -1,14 +1,18 @@
 import {durations,newMatch,start,checkpoint,restore,advance,kick} from './kickabout-engine.js';
 import {badges,layout,createView} from './kickabout-view.js';
+import {makePitch} from './kickabout-pitch.js';
 
 const $=id=>document.getElementById(id);
 const pitch=$('pitch'),stick=$('stick'),pad=$('kick'),menu=$('menu');
-const view=createView($('ground'),pitch);
+const overhead=createView($('ground'),pitch);
+let follow=null,view=overhead;
 badges($('bear'),$('panda'),$('ballIcon'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const names=['Park','Club','Pro'],key='canopy.kickabout.v1';
 let data;
 try{data=JSON.parse(localStorage.getItem(key));}catch{}
+try{if(globalThis.WebGL2RenderingContext)follow=makePitch($('perspective'),$('radar'));}catch{}
+if(follow&&data?.camera!=='above')view=follow;
 const wins=names.map((_,i)=>Number.isSafeInteger(data?.wins?.[i])&&data.wins[i]>0?data.wins[i]:0);
 let match=restore(data),frame=0,last=null,clock=0,map,move=null,pull=null,notice='',expiry=0;
 // Finish games started before the clock was added under their original rules.
@@ -19,7 +23,7 @@ const sound=(name,n=0)=>globalThis.canopySound?.play(name,n);
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 function save(){
  savedTime=match.remaining;
- try{localStorage.setItem(key,JSON.stringify({...checkpoint(match),wins,legacy}));$('warning').hidden=true;}
+ try{localStorage.setItem(key,JSON.stringify({...checkpoint(match),wins,legacy,camera:view===follow?'follow':'above'}));$('warning').hidden=true;}
  catch{$('warning').hidden=false;}
 }
 function set(id,value){
@@ -37,7 +41,8 @@ function event(name,side){
  if(name==='goal'){
   cancel();notice='';
   if(!match.duration&&match.score[0]===3)wins[match.level]++;
- }else if(name==='tackle')flash(side?'Pip tackles':'Great tackle!');
+ }else if(name==='save')flash(side?'Pip’s keeper saves!':'Great save!',.9);
+ else if(name==='tackle')flash(side?'Pip tackles':'Great tackle!');
  else if(name==='block')flash(side?'Pip blocks':'You blocked!');
  else if(name==='post')flash('Off the post!');
  else if(name==='kick')flash(side?'Pip shoots!':'Shot!',.33);
@@ -75,6 +80,7 @@ function refresh(){
   tip=owner?'Move to defend':'Move or pull to kick';
  }else if(owner===0){
   title='Your ball';tip=map.wide?'Pull left to kick':'Pull down to kick';
+  if(match.players[0].y<10)tip='Aim for a corner';
  }else if(owner===1){
   title=match.windup>0?'Block!':'Tackle';tip='Run into Pip';
  }else{
@@ -99,7 +105,15 @@ function resize(){
  const side=Math.max(stick.getBoundingClientRect().right,w-pad.getBoundingClientRect().left)+3;
  const bottom=wide?Math.max(8,h-stick.getBoundingClientRect().bottom-12):h-edge.top;
  map=layout(w,h,top,bottom,side,wide);
- set('target',wide?'on the right':'at the top');
+ const close=view===follow;
+ $('game').dataset.view=close?'follow':'above';
+ $('perspective').hidden=$('radar').hidden=!close;
+ $('ground').hidden=close;
+ if(close){
+  map.wide=false;map.world=(x,y)=>({x,y});map.screen=follow.screen;
+  map.u=Math.min(w,h)*.093;
+ }
+ set('target',close?'straight ahead':wide?'on the right':'at the top');
  cancel();view.reset();view.resize(map,window.devicePixelRatio);draw();
 }
 function request(){
@@ -151,8 +165,8 @@ function beginPull(e){
  if(pull||match.owner!==0)return false;
  const direct=e.currentTarget===pitch;
  if(direct){
-  const p=match.players[0],origin=map.screen(p.x,p.y),b=map.screen(match.ball.x,match.ball.y);
-  const reach=Math.max(map.u*1.86,32);
+  const p=match.players[0],origin=map.screen(p.x,p.y,1.3),b=map.screen(match.ball.x,match.ball.y,.38);
+  const reach=Math.max(map.u*(view===follow?2.65:1.86),32);
   if(Math.min(Math.hypot(e.clientX-origin.x,e.clientY-origin.y),Math.hypot(e.clientX-b.x,e.clientY-b.y))>reach)return false;
  }
  const room=map.wide?e.clientX:map.h-e.clientY;
@@ -219,12 +233,24 @@ function panel(id,title){
  menu.scrollTop=0;draw();
 }
 function options(){
+ $('follow').disabled=!follow;$('cameraHelp').hidden=!!follow;
+ $('follow').setAttribute('aria-pressed',String(view===follow));
+ $('above').setAttribute('aria-pressed',String(view===overhead));
  for(const d of durations)$('duration'+d).setAttribute('aria-pressed',String(d===match.duration));
  for(const i of [0,1,2])$('level'+i).setAttribute('aria-pressed',String(i===match.level));
  set('record',names[match.level]+' wins on this device · '+wins[match.level]);
  panel('options','Kickabout');
 }
 function rules(){panel('instructions','How to play');}
+function camera(next){
+ if(!next)return;
+ view=next;resize();save();menu.close();
+}
+$('follow').onclick=()=>camera(follow);
+$('above').onclick=()=>camera(overhead);
+$('perspective').addEventListener('webglcontextlost',e=>{
+ e.preventDefault();follow=null;view=overhead;resize();save();options();
+});
 function change(level,duration=match.duration){
  const fresh=match.phase==='ready'&&!match.score.some(Boolean)&&match.remaining===match.duration;
  if(match.phase==='over'||fresh){newGame(level,duration);return;}
