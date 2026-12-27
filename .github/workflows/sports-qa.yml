@@ -43,6 +43,10 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           node qa/offline.mjs
   spider:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -51,9 +55,13 @@ jobs:
           persist-credentials: false
       - name: Play Spider Solitaire
         env:
+          BROWSER: ${{ matrix.browser }}
           SHOW_FRAMES: ${{ github.ref == 'refs/heads/rebuild/sports-v30' && '1' || '' }}
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           python3 -m http.server 4182 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http.log" 2>&1 &
           trap 'kill "$!" || true' EXIT
+          if [[ "$BROWSER" == "webkit" ]]; then
+            node node_modules/playwright-core/cli.js install --with-deps webkit
+          fi
           node qa/spider.mjs

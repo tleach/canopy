@@ -2,7 +2,21 @@
 
 [Play Canopy](https://canopy-solitaire.dewyturtle8.chatgpt.site/) · [Published builds](https://github.com/tleach/canopy/branches/all) · [Backup runs](https://github.com/tleach/canopy/actions/workflows/published-backup.yml)
 
-Canopy is a collection of 23 browser games. The app can save individual games for offline play. Player progress stays on the device.
+Canopy is a collection of 24 browser games. The app can save individual games for offline play. Player progress stays on the device.
+
+## Development build
+
+The `main` branch contains the version 30 rebuild. See the [published snapshots](https://github.com/tleach/canopy/branches/all) for the builds served by Canopy. The screenshots below show the development build at a phone viewport.
+
+| Discover | Spider Solitaire | Kickabout | Pinewater Golf |
+| --- | --- | --- | --- |
+| ![Games library](docs/library.jpg) | ![Spider deal](docs/spider.jpg) | ![Aiming a kick](docs/kickabout.jpg) | ![Tee view](docs/pinewater.jpg) |
+
+- **Spider Solitaire** has one, two or four suits. Tap a card and its destination or drag a suited sequence. Hints, undo and game progress are available offline.
+- **Kickabout** uses a 23 × 34 m pitch and 8.2 m goals. Push from the player or gold kick pad towards your target. A longer swipe adds power.
+- **Pinewater Golf** lines the camera up behind the shot, simulates bounce and roll on each surface and places the visible ball on the terrain mesh.
+
+Serve `dist/` locally with the Python command below. Run the tests on Node 24 with `node --test --test-isolation=none tests/*.mjs`. [The browser checks](.github/workflows/sports-qa.yml) also exercise gestures and a real service worker upgrade from version 29 in a fresh browser profile.
 
 ## Restore a published build
 
@@ -18,7 +32,7 @@ Open [localhost:8000](http://localhost:8000/). To host the app, serve the conten
 
 ## Verify the files
 
-From the repository root, with Node.js installed, run the following check. It compares every file against the SHA-256 digest recorded in the snapshot.
+From the root of a checked-out **published/vN** branch, with Node.js installed, run the following check. It compares every file against the SHA-256 digest recorded in the snapshot. The version 29 manifest on the development branch describes the original recovery.
 
 ```sh
 node -e "const fs=require('node:fs'),crypto=require('node:crypto'),m=require('./.canopy/static-files.json'); for(const f of m.files){const b=fs.readFileSync('dist/'+f.name);if(b.length!==f.bytes||crypto.createHash('sha256').update(b).digest('hex')!==f.sha256)throw Error(f.name)} console.log(m.files.length,'files verified for build',m.version)"

@@ -67,7 +67,7 @@ strong small{font-size:.76em;font-weight:500;opacity:.7}
 }
 .slot{border:1.5px dashed #c3ecce5c;background:#06382f30;display:grid;place-items:center;color:#c3ecce78}
 .card{box-shadow:inset 0 0 0 1px #dcd7ca,0 1px 2px #041e2ba3,0 3px 6px #001c222d}
-.card.back{opacity:1;cursor:default;overflow:hidden}
+.card.back{opacity:1;cursor:default;overflow:hidden;pointer-events:none}
 .card.back:before,.card.back:after{
  content:"";position:absolute;top:23%;left:50%;height:27%;aspect-ratio:1;
  transform:translate(-50%,-50%) rotate(45deg);background:#143556;
@@ -83,6 +83,7 @@ strong small{font-size:.76em;font-weight:500;opacity:.7}
 .ten .corner{font-size:.88em;letter-spacing:-.12em}
 .ten .corner .suit{margin-left:.12em}
 .pip{position:absolute;top:64%;left:50%;width:min(58%,calc(var(--ch)*.45));height:auto;aspect-ratio:1;transform:translate(-50%,-50%)}
+.card.covered{height:calc(var(--step) + var(--corner));border-bottom-left-radius:0;border-bottom-right-radius:0}
 .card.covered .pip{display:none}
 .card.chosen{background:#ffefb5;box-shadow:inset 0 0 0 2px #f4b745,0 0 6px #ffcc4966}
 .card.lead{transform:translateY(-3px)}

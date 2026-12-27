@@ -1,8 +1,9 @@
 // Exercise the storefront and a real deal with touch, drag, undo and reload.
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright-core';
+import {chromium,webkit} from 'playwright-core';
 import {deal,hints,apply} from '../dist/spider-engine.js';
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
+const apple=process.env.BROWSER==='webkit';
+const browser=apple?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
 const errors=[];
 const context=await browser.newContext({baseURL:'http://127.0.0.1:4182/',viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});
 const page=await context.newPage();
@@ -46,9 +47,23 @@ try{
  await tap('#undo');await waitMoves(0);assert.deepEqual((await saved()).columns,initial.columns);
  await page.waitForTimeout(300);
  const a=await page.locator(source).boundingBox(),b=await page.locator(target).boundingBox();
- await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
- await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10});await page.mouse.up();
+ if(apple){
+  // WebKit supports native taps and pointer dragging through a mouse.
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10});await page.mouse.up();
+ }else{
+  // Exercise the implicit pointer capture on a touch device, including
+  // transfer of capture from the pressed card to the board.
+  const client=await context.newCDPSession(page);
+  for(let i=0;i<=10;i++){
+   const x=a.x+a.width/2+(b.x-a.x)*i/10,y=a.y+a.height/2+(b.y-a.y)*i/10;
+   await client.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y}]});
+  }
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await client.detach();
+ }
  await waitMoves(1);assert.deepEqual((await saved()).columns,next.columns);
+ await page.waitForTimeout(300);
  await tap('#stock');await waitMoves(2);
  assert.equal((await saved()).stock.length,40);
  for(const suits of [2,4,1]){
