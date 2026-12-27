@@ -22,9 +22,11 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Game sounds
 
-All 19 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in Canopy to mute the collection. Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
+All 20 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in Canopy to mute the collection. Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
 
 ## Games
+
+- **Rally** is 3D table tennis against Pip, a red panda. Swipe up anywhere to serve or return. Angle the swipe to aim. Pull back before swiping for more power and pull diagonally for sidespin. An early swipe lines up your next shot. Your bat automatically meets the ball after its bounce. Switch between Easy, Club and Fast from the speed label. The first player to seven wins by two. Each player serves twice, then once at 6–6. A pending point restarts on reload. Match scores, speed and best rally are saved on this device. The camera uses Three.js and WebGL 2 when available, with a simpler Canvas view if the GPU is unavailable.
 
 - **Crown** offers chess against three computer strengths or a friend sharing the board. Choose New to change sides or opponents. Tap or drag, review the moves, ask for a hint or undo. Threefold repetition and the fifty-move rule trigger automatic draws.
 - **Marble Cove** offers ten peg solitaire boards with separate saves. Start with a three-jump puzzle or choose Classic for the 32-marble opening. Jump over a neighbour into an empty hole until one marble remains. Hint and Undo are available.

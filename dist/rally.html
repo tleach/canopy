@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#10223b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Rally · Canopy</title>
+  <meta name="description" content="Play lakeside table tennis against Pip. Swipe to serve, aim and curve the ball.">
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./rally.css">
+  <link rel="preload" as="image" href="./rally-sky.webp">
+  <script type="module" src="./entry.js"></script>
+  <script type="module" src="./rally.js"></script>
+</head>
+<body data-game="rally">
+  <main id="game">
+    <div id="scene" role="group" aria-label="Table tennis court. Swipe up anywhere to hit.">
+      <canvas id="court" aria-hidden="true"></canvas>
+      <div class="vignette"></div>
+      <svg id="trace" aria-hidden="true">
+        <path id="pull" stroke="#ffdb8e"/><path id="flick" stroke="#a3ffe0"/>
+        <circle id="origin" r="6"/><circle id="grip" r="15"/>
+      </svg>
+    </div>
+    <header>
+      <a class="round" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <button class="round" id="pause" aria-label="Pause and options"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+    </header>
+    <section id="score" aria-label="Scoreboard">
+      <div id="home"><span>You<i></i></span><strong id="you">0</strong></div>
+      <div class="title"><h1>Rally</h1><span id="toWin">First to 7</span></div>
+      <div id="away"><strong id="pip">0</strong><span><i></i>Pip</span></div>
+    </section>
+    <section id="info" aria-label="Rally statistics">
+      <button id="pace" aria-label="Choose game speed"><span id="mode">Easy</span><svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>
+      <span id="streak">Hits <b id="hits">0</b></span><span>Best <b id="best">0</b></span>
+    </section>
+    <section id="guide" aria-label="Shot controls">
+      <div id="timing"><i></i></div>
+      <p id="call" role="status">Your serve</p>
+      <p id="tip">Swipe up to serve</p>
+      <div id="meters" hidden>
+        <span>Power <b id="power"></b><i><u id="force"></u></i></span>
+        <span>Spin <b id="spin"></b><i><u id="curve"></u></i></span>
+      </div>
+      <div id="swipe" aria-hidden="true"><i></i><i></i><b></b></div>
+      <button class="primary" id="play" hidden></button>
+    </section>
+    <button class="round" id="help" aria-label="How to play">?</button>
+    <span id="storage" role="alert" hidden>Local saves unavailable</span>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <div id="body"></div>
+    <button class="primary" id="resume">Resume</button>
+  </dialog>
+</body>
+</html>

@@ -22,10 +22,11 @@ function start(game,store=new Map(),api='AudioContext'){
   async resume(){this.state='running';}
   async close(){this.state='closed';}
   createGain(){
-   return {gain:{
+   const node={peak:0,gain:{
     setValueAtTime:v=>assert.ok(v>=0),
-    exponentialRampToValueAtTime:v=>assert.ok(v>0&&v<=.2)
+    exponentialRampToValueAtTime:v=>{assert.ok(v>0&&v<=.2);node.peak=Math.max(node.peak,v);}
    },connect(){}};
+   return node;
   }
   createOscillator(){
    const o={
@@ -33,7 +34,7 @@ function start(game,store=new Map(),api='AudioContext'){
      setValueAtTime:hz=>{o.hz=hz;},
      exponentialRampToValueAtTime:hz=>{o.endHz=hz;}
     },
-    connect(){},start(t){o.startAt=t;tones.push(o);},stop(t){o.stopAt=t;}
+    connect(node){o.gain=node;},start(t){o.startAt=t;tones.push(o);},stop(t){o.stopAt=t;}
    };
    return o;
   }
@@ -114,6 +115,66 @@ test('Game audio · interrupted iOS audio, fast swipe events and hidden pages',(
  realm.document.hidden=false;emit('pageshow',{persisted:true});emit('keydown');
  assert.equal(contexts.length,2);
  assert.equal(sound.context().state,'running');
+});
+
+test('Rally · short distinct impacts scale smoothly with swing speed and work on a shared iOS audio clock',()=>{
+ const {sound,emit,tones,contexts}=start('rally',new Map(),'webkitAudioContext');
+ sound.play('bat');assert.equal(contexts.length,0);
+ emit('pointerdown');
+ const ctx=sound.context(),profiles=new Map();
+ for(const kind of ['bat','rival','bounce','net']){
+  let lastHz=0,lastGain=0;
+  for(let step=0;step<=6;step++){
+   ctx.currentTime+=.37;
+   const before=tones.length;
+   sound.play(kind,step);
+   const hit=tones.slice(before);
+   assert.equal(hit.length,3);
+   for(const tone of hit){
+    assert.equal(tone.startAt,ctx.currentTime);
+    assert.ok(tone.stopAt>tone.startAt&&tone.stopAt-tone.startAt<.1);
+    assert.ok(tone.hz>tone.endHz&&tone.endHz>0);
+   }
+   assert.ok(hit[0].hz>lastHz);
+   lastHz=hit[0].hz;
+   const peak=hit.reduce((sum,t)=>sum+t.gain.peak,0);
+   assert.ok(peak>lastGain&&peak<.16);
+   lastGain=peak;
+  }
+  profiles.set(kind,{gain:lastGain,hz:lastHz});
+ }
+ assert.equal(new Set([...profiles.values()].map(p=>p.hz)).size,4);
+ assert.ok(profiles.get('bat').gain>profiles.get('rival').gain);
+ assert.ok(profiles.get('bounce').gain>profiles.get('net').gain);
+ assert.equal(contexts.length,1);
+});
+
+test('Rally · point, win and error phrases survive interruptions and respect global mute',()=>{
+ const {sound,emit,tones,store,realm}=start('rally');
+ emit('touchend');
+ const ctx=sound.context();ctx.state='interrupted';
+ function cue(event){
+  const start=tones.length;
+  sound.play(event);
+  return tones.slice(start).filter((_,i)=>!(i%2));
+ }
+ const point=cue('point'),win=cue('win'),miss=cue('error');
+ assert.equal(ctx.state,'running');
+ assert.equal(point.length,2);
+ assert.ok(point[1].startAt>point[0].startAt&&point[1].hz>point[0].hz);
+ assert.equal(win.length,4);
+ assert.ok(miss[1].hz<miss[0].hz);
+ assert.equal(cue('tick').length,1);
+ assert.equal(cue('tick').length,0);
+ assert.ok(cue('bat').length>0,'a tick never swallows an impact');
+ realm.document.hidden=true;
+ assert.equal(cue('rival').length,0);
+ realm.document.hidden=false;
+ store.set(key,'off');emit('storage',{key});
+ assert.equal(ctx.state,'closed');
+ for(const event of ['bat','rival','bounce','net','point','win','error','tick']){
+  emit('pointerup');assert.equal(cue(event).length,0);
+ }
 });
 
 test('Game audio · global and local mute, missing APIs and blocked storage degrade silently',()=>{

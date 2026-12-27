@@ -67,6 +67,7 @@ const voices={
  gems:         [587, .17,  1.04,       2.1,      .04],
  fern:         [494, .13,  1.16,       2.5,      .042],
  prism:        [415, .25,  .997,       3,        .044],
+ rally:        [392, .18,  .996,       2.01,     .043],
  bloom:        [440, .084, .84,        2.4,      .047],
  cats:         [392, .155, 1.18,       2,        .049],
  flowers:      [329, .46,  1,          2,        .04],
@@ -79,21 +80,40 @@ const voices={
  tide:         [350, .152, 1.5,        2,        .05],
  wind:         [494, .158, 1.018,      2,        .045]
 };
-function note(ctx,hz,at,length,volume,sweep){
+function note(ctx,hz,at,length,volume,sweep,attack=Math.min(.012,length*.08)){
  const tone=ctx.createOscillator(),envelope=ctx.createGain();
  const end=at+length;
  tone.frequency.setValueAtTime(hz,at);
  tone.frequency.exponentialRampToValueAtTime(hz*sweep,at+length*.6);
  envelope.gain.setValueAtTime(.0001,at);
- envelope.gain.exponentialRampToValueAtTime(volume,at+Math.min(.012,length*.08));
+ envelope.gain.exponentialRampToValueAtTime(volume,at+attack);
  envelope.gain.exponentialRampToValueAtTime(.0001,end);
  tone.connect(envelope);envelope.connect(ctx.destination);
  tone.start(at);tone.stop(end+.005);
+}
+// A light plastic shell clicks against the wood. The far bat sounds lower
+// and quieter, the table rings a little longer, and the net damps the click.
+// Each impact uses a body resonance, a higher shell tone and a brief attack.
+const impacts={
+ //       body Hz  shell Hz  decay   gain
+ bat:       [725,  1480,    .071,   .078],
+ rival:     [584,  1350,    .076,   .060],
+ bounce:    [364,  1190,    .091,   .045],
+ net:       [248,   475,    .049,   .039]
+};
+function rallyImpact(ctx,kind,step){
+ const [body,shell,decay,gain]=impacts[kind];
+ const speed=Math.max(0,Math.min(6,step))/6;
+ const at=ctx.currentTime,level=gain*(.64+.36*speed),pitch=.98+.06*speed;
+ note(ctx,body*pitch,at,decay,level,.94,.001);
+ note(ctx,shell*pitch,at,decay*.67,level*(kind==='bounce' ? .95 : .62),.985,.0007);
+ note(ctx,shell*1.87,at,.017,level*(.22+.14*speed),.81,.0005);
 }
 function play(event,step=0){
  const ctx=context();
  if(!ctx||!voices[game])return;
  try{
+  if(game==='rally'&&Object.hasOwn(impacts,event))return rallyImpact(ctx,event,step);
   const now=ctx.currentTime;
   const [base,decay,sweep,partial,level]=voices[game];
   const tick=event==='tick';
@@ -101,7 +121,7 @@ function play(event,step=0){
   if(tick&&now-lastStep<.047)return;
   if(tick)lastStep=now;
   const down=event==='error',win=event==='win';
-  const notes=win?[0,2,3,5]:down?[1,0]:event==='pair'?[0,3]:
+  const notes=win?[0,2,3,5]:down?[1,0]:event==='point'&&game==='rally'?[2,5]:event==='pair'?[0,3]:
     event==='bonus'?[0,2,4]:event==='undo'?[2,0]:[Math.min(6,Math.max(0,step))];
   const duration=win ? Math.max(.26,decay) : down ? .145 : tick ? Math.min(.09,decay) : decay;
   const volume=level*(tick ? .58 : down ? .74 : 1);

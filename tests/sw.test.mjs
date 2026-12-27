@@ -10,6 +10,7 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
+  rally:['rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
   crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
   glow:['grove.webp'],sudoku:['mist.webp'],snooker:['three.module.min.js','snooker-view.js','snooker-drills.js','snooker-table.js','snooker-cpu.js','snooker-portraits.svg'],
   orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
@@ -429,18 +430,21 @@ for(const [id,extras] of Object.entries(additions)){
 }
 
 test('the 3D renderer is opt-in and its failure never damages another saved game',async()=>{
-  for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!f.startsWith('snooker'))){
-    assert.doesNotMatch(read(name).toString(),/\.\/(?:three\.module\.min|snooker-view)\.js/,name);
+  const sports=['rally','snooker'];
+  for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!sports.some(id=>f.startsWith(id)))){
+    assert.doesNotMatch(read(name).toString(),/\.\/(?:three\.module\.min|snooker-view|rally-view|rally-pip)\.js/,name);
   }
   const sw=setup('/',{'three.module.min.js':login});
   await sw.start();
-  const others=games.filter(id=>id!=='snooker');
+  const others=games.filter(id=>!sports.includes(id));
   for(const id of others)assert.ok((await sw.save(id)).games.includes(id));
-  for(const file of additions.snooker)assert.ok(!sw.requests.includes(sw.url(file)));
-  const failed=await sw.save('snooker');
-  assert.ok(failed.error);
-  assert.deepEqual(failed.games.sort(),others.sort());
-  assert.ok(!await sw.caches.has(sw.version+':snooker'));
+  for(const file of sports.flatMap(id=>additions[id]))assert.ok(!sw.requests.includes(sw.url(file)));
+  for(const id of sports){
+    const failed=await sw.save(id);
+    assert.ok(failed.error);
+    assert.deepEqual(failed.games.sort(),others.sort());
+    assert.ok(!await sw.caches.has(sw.version+':'+id));
+  }
   sw.navigator.onLine=false;
   await checkOfflineFiles(sw,others.map(id=>id+'.html'));
 });
@@ -712,3 +716,29 @@ test('removing a second tabletop game leaves shared files usable offline',async(
   sw.navigator.onLine=false;
   await checkOfflineFiles(sw,['fern.html','fern.js','fern.css','fern-engine.js',...tabletop]);
 });
+
+test('v23 downloads refresh without installing Rally until the player chooses it',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'23';
+  await sw.caches.open(previous);
+  for(const id of ['crown','snooker'])await sw.caches.open(previous+':'+id);
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['crown','snooker']);
+  assert.ok(sw.requests.includes(sw.url('rally-cover.webp')));
+  assert.ok(!sw.requests.some(path=>/\/rally(?:\.|-view\.|-engine\.|-pip\.|-sky\.)/.test(path)));
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['rally-cover.webp','crown.html','snooker.html','three.module.min.js']);
+  assert.equal((await sw.get('rally')).headers.get('location'),sw.url('./?unavailable=rally'));
+});
+
+for(const [keep,remove] of [['rally','snooker'],['snooker','rally']]){
+  test('removing '+remove+' leaves '+keep+' and Three.js playable offline',async()=>{
+    const sw=setup('/library/');
+    await sw.start();
+    await sw.save(keep);await sw.save(remove);
+    assert.deepEqual((await sw.message()).games.sort(),['rally','snooker']);
+    sw.navigator.onLine=false;
+    assert.deepEqual((await sw.remove(remove)).games,[keep]);
+    await checkOfflineFiles(sw,[keep+'.html',keep+'.css',keep+'.js',keep+'-engine.js',...additions[keep]]);
+    assert.equal((await sw.get(remove)).headers.get('location'),sw.url('./?unavailable='+remove));
+  });
+}

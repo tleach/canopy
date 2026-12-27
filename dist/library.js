@@ -1,6 +1,7 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=23;
+const build=24;
 const games = [
+  {id:'rally', name:'Rally', category:'Sports', type:'Table tennis', tags:'3D ping pong ping-pong pingpong paddle bat sidespin computer opponent', copy:'Swipe to serve and spin your shots in 3D table tennis.'},
   {id:'crown', name:'Crown', category:'Logic', type:'Chess', tags:'computer opponents local two players checkmate knight strategy board game', copy:'Play chess against three computer rivals or share the board with a friend.'},
   {id:'marbles', name:'Marble Cove', category:'Logic', type:'Peg solitaire', tags:'marbles jumps English cross puzzle wooden peg board', copy:'Jump marbles until one remains, from three jumps to the classic board.'},
   {id:'fern', name:'Fern Hunt', category:'Word', type:'Word search', tags:'wordsearch find letters swipe hunt themed puzzles', copy:'Find hidden words in the woods, at sea and under the stars.'},
@@ -21,7 +22,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
-const slides = ['crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['rally','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
