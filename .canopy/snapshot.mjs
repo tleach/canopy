@@ -27,7 +27,7 @@ const sleep = n => new Promise(resolve => setTimeout(resolve, n));
 
 async function request(name) {
   assert(allowed(name));
-  const url = new URL(name, base);
+  let url = new URL(name, base);
   assert.equal(url.origin,base.origin);
   for (let attempt=0; attempt<4; attempt++) {
     let reply;
@@ -37,6 +37,15 @@ async function request(name) {
     } catch (e) {
       if (attempt === 3) throw e;
       await sleep(1400 * (attempt+1));
+      continue;
+    }
+    if ([301,302,307,308].includes(reply.status) && name.endsWith('.html')) {
+      const next = new URL(reply.headers.get('location'), url);
+      const clean = name==='index.html' ? '/' : '/'+name.slice(0,-5);
+      assert(next.origin === base.origin && !next.username && !next.password &&
+        !next.search && !next.hash && [clean,clean+'/'].includes(next.pathname),
+        'Unexpected redirect for '+name+' to '+next.origin+next.pathname.slice(0,64));
+      url = next;
       continue;
     }
     if (reply.status === 404) return null;
