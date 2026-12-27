@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#043c32">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Play classic Klondike Solitaire in a quiet forest. Draw one or three, take a hint, undo freely and play offline.">
+  <title>Canopy Solitaire</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./entry.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-game="solitaire">
+  <div id="fireflies" aria-hidden="true"></div>
+  <main>
+    <header>
+      <h1><a href="./" aria-label="Back to Canopy games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg><span>Canopy<small>Solitaire</small></span></a></h1>
+      <div id="metrics" aria-label="This deal">
+        <div><span>Time</span><strong id="time">00:00</strong></div>
+        <div><span>Moves</span><strong id="moves">0</strong></div>
+      </div>
+      <div class="tools">
+        <button id="sound" class="round" type="button" aria-label="Sound" title="Sound"></button>
+        <button id="settings" class="round" type="button" aria-label="Settings" title="Settings"></button>
+      </div>
+    </header>
+    <section id="board" aria-label="Klondike card table"></section>
+    <div id="message" role="status" aria-live="polite"></div>
+    <button id="finish" class="pill primary" hidden>Finish game</button>
+    <nav aria-label="Game controls">
+      <label id="nativeUndo" hidden>Undo</label>
+      <button id="undo">Undo</button>
+      <button id="hint">Hint</button>
+      <button id="new">New game</button>
+    </nav>
+  </main>
+  <dialog id="modal" aria-labelledby="modalName">
+    <button class="round" aria-label="Close" id="close"></button>
+    <section id="sheet"></section>
+  </dialog>
+  <noscript>Enable JavaScript to play Canopy Solitaire.</noscript>
+</body>
+</html>

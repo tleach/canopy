@@ -1,0 +1,32 @@
+# Canopy Games
+
+[Play Canopy](https://canopy-solitaire.dewyturtle8.chatgpt.site/) · [Published builds](https://github.com/tleach/canopy/branches/all) · [Backup runs](https://github.com/tleach/canopy/actions/workflows/published-backup.yml)
+
+Canopy is a collection of 23 browser games. The app can save individual games for offline play. Player progress stays on the device.
+
+## Restore a published build
+
+The [version 29 snapshot](https://github.com/tleach/canopy/tree/published/v29/dist) contains all 194 static files for the storefront and games, including JavaScript, styles, artwork, fonts and licence notices. Download the [version 29 ZIP](https://github.com/tleach/canopy/archive/refs/heads/published/v29.zip) and extract it, or clone the branch.
+
+```sh
+git clone --branch published/v29 --single-branch https://github.com/tleach/canopy.git
+cd canopy
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Open [localhost:8000](http://localhost:8000/). To host the app, serve the contents of `dist/` over HTTPS with standard MIME types and relative paths preserved. Service workers require HTTPS or localhost. A different origin has separate browser storage.
+
+## Verify the files
+
+From the repository root, with Node.js installed, run the following check. It compares every file against the SHA-256 digest recorded in the snapshot.
+
+```sh
+node -e "const fs=require('node:fs'),crypto=require('node:crypto'),m=require('./.canopy/static-files.json'); for(const f of m.files){const b=fs.readFileSync('dist/'+f.name);if(b.length!==f.bytes||crypto.createHash('sha256').update(b).digest('hex')!==f.sha256)throw Error(f.name)} console.log(m.files.length,'files verified for build',m.version)"
+```
+
+## Backup scope
+
+- The [GitHub workflow](.github/workflows/published-backup.yml) checks the public service worker hourly and can be run manually. Each new build it observes gets a separate `published/vN` branch. Look there for newer snapshots. Updates to the public site between checks may be missed.
+- The snapshot uses the site's service worker inventory. It checks local references, removes the hosting provider's request-specific HTML script, checks JavaScript syntax and verifies the files after pushing. The process stops for inspection if the expected format changes.
+- [The release index](.canopy/releases.json) records original source revisions and deployment archive checksums. These are identifiers for recovery. A revision listed in the index does not establish that its Git objects are present here.
+- The initial recovery covers the deployed version 29 app. Original development history, tests, hosting configuration and unpublished changes were outside the public files. The portable copy has its own file checksums because its packaging differs from the original deployment archive.

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="pip" viewBox="0 0 64 64" stroke="none">
+    <clipPath id="pip-disc"><circle cx="32" cy="32" r="31"/></clipPath>
+    <g clip-path="url(#pip-disc)">
+      <circle cx="32" cy="32" r="31" fill="#9cdaca"/>
+      <path fill="#68b8a7" d="M1 43Q9 32 19 34L29 47Q47 37 64 40V64H1Z"/>
+      <path fill="#ddf3ce" d="M9 29Q7 21 14 17Q16 25 9 29M51 46Q52 39 61 38Q60 45 51 46"/>
+      <path fill="#5b352b" d="M1 64Q5 48 13 40C19 34 14 25 21 17L16 11Q23 10 28 14L26 7Q32 8 36 13C48 14 52 22 51 32C50 39 60 43 56 64Z"/>
+      <path fill="#a65b38" d="M15 42C23 31 14 19 31 15C41 12 49 19 50 27L30 44Z"/>
+      <path fill="#fff3cd" d="M15 64Q18 49 30 40L49 33Q59 45 56 64Z"/>
+      <path fill="#c64523" d="M22 30C23 20 33 17 42 21Q49 21 51 30C50 38 55 38 52 45Q48 52 37 56L38 53Q25 52 20 42Z"/>
+      <path fill="#ff8039" d="M28 34Q29 19 42 21Q50 22 51 29C50 37 54 37 52 42Q49 47 39 50L40 47Q28 46 28 34"/>
+      <path fill="#ffb452" d="M36 35Q43 30 51 31Q50 39 42 41L44 38Z"/>
+      <path fill="#362023" d="M46 30L52 27L61 31L51 34Z"/>
+      <path fill="#ffca77" d="M51 29L59 31L48 31Z"/>
+      <circle cx="37" cy="26.5" r="6.6" fill="#ffcb7a"/>
+      <circle cx="37" cy="26.5" r="5.2" fill="#241920"/>
+      <circle cx="38.7" cy="24.6" r="1.8" fill="#fff"/>
+      <path fill="#713e2e" d="M1 63C9 42 13 35 23 37C34 39 30 53 16 62Z"/>
+      <path fill="#bd7142" d="M9 53Q14 36 24 40Q28 43 23 48L24 44Q19 50 9 53"/>
+      <path fill="#e69f63" d="M13 57Q16 53 23 51Q19 56 13 57"/>
+    </g>
+  </symbol>
+
+  <symbol id="ash" viewBox="0 0 64 64" stroke="none">
+    <clipPath id="ash-disc"><circle cx="32" cy="32" r="31"/></clipPath>
+    <g clip-path="url(#ash-disc)">
+      <circle cx="32" cy="32" r="31" fill="#f3c167"/>
+      <path fill="#d78a44" d="M0 49Q0 37 8 32L9 40Q17 33 23 40H45Q51 31 55 37L62 30L65 46V65H0Z"/>
+      <path fill="#283442" d="M6 64Q10 43 32 44T58 64Z"/>
+      <path fill="#77838a" d="M16 64Q21 55 31 55L29 58Q38 56 44 64"/>
+      <g transform="rotate(-6 32 32)">
+        <path fill="#edf0df" d="M11 29C-1 16 14 5 23 16L41 16C50 5 65 16 53 29Z"/>
+        <path fill="#30303a" d="M13 26C6 18 13 12 20 20L44 20C51 12 58 18 51 26Z"/>
+        <path fill="#637482" d="M6 42L10 34L6 36C9 20 20 12 32 12S55 19 58 36L54 34L58 42Q48 54 32 55Q16 54 6 42"/>
+        <path fill="#9aa7ad" d="M10 31Q17 14 32 14T54 31L32 44Z"/>
+        <path fill="#f7f5df" d="M9 41Q19 25 30 13H34Q45 25 55 41L51 41L53 44Q47 49 40 49L32 56L24 49Q17 49 11 44L13 41Z"/>
+        <path fill="#212534" d="M25 14Q20 21 14 26C9 32 14 40 24 45L30 42Q26 32 30 13ZM39 14Q44 21 50 26C55 32 50 40 40 45L34 42Q38 32 34 13Z"/>
+        <path fill="#45505a" d="M14 31Q17 24 26 27Q17 27 14 31M50 31Q47 24 38 27Q47 27 50 31"/>
+        <circle cx="21" cy="33" r="3.9" fill="#131621"/>
+        <circle cx="43" cy="33" r="3.9" fill="#131621"/>
+        <circle cx="22" cy="31.7" r="1.6" fill="white"/>
+        <circle cx="44" cy="31.7" r="1.6" fill="white"/>
+        <path fill="#fff8d9" d="M22 48Q24 38 32 39Q40 38 42 48Q40 55 32 54Q24 55 22 48"/>
+        <path fill="none" stroke="#573e39" stroke-width="1.6" stroke-linecap="round" d="M27 49Q32 53 37 49"/>
+        <path fill="#171c26" d="M25 43C25 39 39 39 39 43C38 46 34 48 32 48S26 46 25 43"/>
+        <path fill="#697485" d="M28 43Q29 41 35 42Q33 44 28 43"/>
+      </g>
+    </g>
+  </symbol>
+
+  <symbol id="ivy" viewBox="0 0 64 64" stroke="none">
+    <clipPath id="ivy-disc"><circle cx="32" cy="32" r="31"/></clipPath>
+    <g clip-path="url(#ivy-disc)">
+      <circle cx="32" cy="32" r="31" fill="#b9c9ed"/>
+      <path fill="#869bce" d="M0 45Q10 33 20 43H48L64 32V65H0Z"/>
+      <path fill="#b94929" d="M6 64Q16 45 31 44Q48 46 52 64Z"/>
+      <path fill="#f7dcaa" d="M17 49L30 65L40 58L39 61L46 50Z"/>
+      <g transform="rotate(5 32 32)">
+        <path fill="#752c23" d="M9 34Q6 21 10 6Q21 9 28 19L37 19Q46 8 54 6Q58 21 55 34Z"/>
+        <path fill="#e96228" d="M10 29L10 12Q18 13 26 21H38Q46 13 54 12L54 29Z"/>
+        <path fill="#643135" d="M12 14Q14 17 22 23L13 29ZM52 14Q50 17 42 23L51 29Z"/>
+        <path fill="#ffbc78" d="M14 20L20 25L14 27ZM50 20L44 25L50 27Z"/>
+        <path fill="#d84e24" d="M3 42L9 34L6 35Q14 18 32 17Q50 18 58 35L55 34L61 42L48 47L32 55L16 47Z"/>
+        <path fill="#fa8035" d="M14 31Q20 18 32 18Q44 18 50 31L40 35L32 49L24 35Z"/>
+        <path fill="#fff0cb" d="M3 42Q16 33 26 42L31 48H33L38 42Q48 33 61 42L54 44L56 46Q42 47 36 54Q31 57 27 54Q19 47 8 46L10 44Z"/>
+        <path fill="#ffd393" d="M14 30Q17 25 23 29Q19 31 14 30M50 30Q47 25 41 29Q45 31 50 30M29 40L32 33L35 40L32 46Z"/>
+        <path fill="#362128" d="M13 32L20 33Q25 33 24 39Q18 40 17 36ZM51 32L44 33Q39 33 40 39Q46 40 47 36Z"/>
+        <circle cx="21" cy="35.5" r="1.45" fill="white"/>
+        <circle cx="44" cy="35.5" r="1.45" fill="white"/>
+        <path fill="none" stroke="#7e3828" stroke-width="1.5" stroke-linecap="round" d="M28 50Q31 53 36 50"/>
+        <path fill="#2c1b22" d="M26 45Q32 42 38 45Q35 50 32 50Q29 50 26 45"/>
+      </g>
+    </g>
+  </symbol>
+
+  <symbol id="rowan" viewBox="0 0 64 64" stroke="none">
+    <clipPath id="rowan-disc"><circle cx="32" cy="32" r="31"/></clipPath>
+    <g clip-path="url(#rowan-disc)">
+      <circle cx="32" cy="32" r="31" fill="#54958b"/>
+      <path fill="#ffdf91" d="M31 3L32 6L35 7L32 8L31 11L30 8L27 7L30 6ZM47 7L48 9L50 10L48 11L47 13L46 11L44 10L46 9ZM11 10L12 12L14 13L12 14L11 16L10 14L8 13L10 12Z"/>
+      <path fill="#42242b" d="M6 64Q5 49 13 42L51 42Q59 49 58 64Z"/>
+      <path fill="#d18a4a" d="M13 65Q17 48 32 48T51 65Z"/>
+      <path fill="#8d4228" d="M20 54L26 56L24 61ZM44 54L38 56L40 61ZM29 57L32 58L35 57L32 63Z"/>
+      <path fill="#572e2a" d="M8 26Q8 11 32 11T56 26Q63 43 48 50Q40 54 32 56Q24 54 16 50Q1 43 8 26"/>
+      <path fill="#a4502d" d="M9 27Q11 12 32 12Q53 12 55 27L32 48Z"/>
+      <path fill="#f3b35d" d="M20 16L26 17L26 22ZM44 16L38 17L38 22ZM29 14L32 15L35 14L32 22Z"/>
+      <path fill="#ffdc90" d="M32 29C24 19 9 20 9 33Q8 48 26 48L24 50L32 53L40 50L38 48Q56 48 55 33C55 20 40 19 32 29Z"/>
+      <circle cx="21" cy="33" r="10.5" fill="#74382c"/>
+      <circle cx="43" cy="33" r="10.5" fill="#74382c"/>
+      <circle cx="21" cy="33" r="8" fill="#f7a932"/>
+      <circle cx="43" cy="33" r="8" fill="#f7a932"/>
+      <circle cx="22" cy="33" r="5.8" fill="#241a23"/>
+      <circle cx="42" cy="33" r="5.8" fill="#241a23"/>
+      <circle cx="24" cy="31" r="2" fill="#fff"/>
+      <circle cx="44" cy="31" r="2" fill="#fff"/>
+      <path fill="#fff0bc" d="M32 35Q29 22 15 24Q10 24 5 16Q12 21 20 20Q29 20 32 27Q35 20 44 20Q52 21 59 16Q54 24 49 24Q35 22 32 35"/>
+      <path fill="#82372a" d="M27 40Q32 34 37 40L32 49Z"/>
+      <path fill="#f5951f" d="M28 40L32 37L36 40L32 46Z"/>
+      <path fill="#ffe17e" d="M28 40L32 37L32 43Z"/>
+    </g>
+  </symbol>
+</svg>

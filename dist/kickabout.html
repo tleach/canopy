@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#092a2b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Kickabout · Canopy</title>
+  <meta name="description" content="Play football against Pip. Dribble past your rival, draw the keeper out and find the far corner.">
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./kickabout.css">
+  <script type="module" src="./entry.js"></script>
+  <script type="module" src="./kickabout.js"></script>
+</head>
+<body data-game="kickabout">
+<main id="game">
+  <canvas id="ground" aria-hidden="true"></canvas>
+  <canvas id="perspective" hidden aria-hidden="true"></canvas>
+  <canvas id="radar" width="96" height="132" hidden aria-hidden="true"></canvas>
+  <canvas id="pitch" tabindex="-1" aria-label="Football pitch. Move with the joystick and pull back on the blue player to shoot."></canvas>
+  <header id="header">
+    <div id="bar">
+      <a class="circle" id="back" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></a>
+      <h1>Kick<span>about</span></h1>
+      <button class="circle" id="pause" aria-label="Pause and options"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+    </div>
+    <div id="board" aria-label="Scoreboard">
+      <div class="team blue"><canvas id="bear" width="100" height="100"></canvas><span>You</span><strong id="you">0</strong></div>
+      <button class="middle" id="level" aria-haspopup="dialog" aria-describedby="choose">
+        <b id="matchClock">3:00</b>
+        <span><span id="levelName">Park</span><svg viewBox="0 0 15 10"><path d="m2 2 5.5 5.5L13 2"/></svg></span>
+      </button>
+      <span id="choose" hidden>Choose match length and difficulty</span>
+      <div class="team red"><strong id="pip">0</strong><span>Pip</span><canvas id="panda" width="100" height="100"></canvas></div>
+    </div>
+  </header>
+  <div id="banner" role="status" hidden><strong id="shout"></strong><span id="result"></span></div>
+  <div id="controls">
+    <div id="stick" class="pad" role="group" aria-label="Drag to move">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M43 14 50 8l7 6M43 86l7 6 7-6M14 43l-6 7 6 7M86 43l6 7-6 7"/></svg>
+      <i id="knob"></i>
+    </div>
+    <div id="coach">
+      <b id="call" role="status">Kick-off</b>
+      <span id="tip">Move to start</span>
+      <div id="gauge" hidden><i id="power"></i></div>
+      <button id="go" hidden>Play again</button>
+    </div>
+    <div id="kick" class="pad" role="group" aria-label="Pull back, aim, then release to kick">
+      <div class="key"><canvas id="ballIcon" width="96" height="96"></canvas><b id="kickLabel">Kick</b></div>
+    </div>
+  </div>
+  <button class="circle" id="help" aria-label="How to play">?</button>
+  <div id="warning" role="alert" hidden>Local saves unavailable</div>
+</main>
+  <dialog id="menu" aria-labelledby="heading">
+    <h2 id="heading">Kickabout</h2>
+    <div id="options">
+      <h3 id="cameraTitle">Camera</h3>
+      <div class="row" role="group" aria-labelledby="cameraTitle">
+        <button id="follow">Pitch level · 3D</button>
+        <button id="above">Full pitch</button>
+      </div>
+      <p id="cameraHelp" hidden>3D needs WebGL 2. Full pitch is ready to play.</p>
+      <h3 id="length">Match length</h3>
+      <div id="formats" class="row" role="group" aria-labelledby="length">
+        <button id="duration180">3 min</button>
+        <button id="duration300">5 min</button>
+        <button id="duration0">First to 3</button>
+      </div>
+      <h3 id="difficulty">Pip’s level</h3>
+      <div id="levels" role="group" aria-labelledby="difficulty">
+        <button id="level0"><strong>Park</strong><span>Time to aim</span><i></i></button>
+        <button id="level1"><strong>Club</strong><span>Quicker challenges</span><i></i></button>
+        <button id="level2"><strong>Pro</strong><span>Early shots and feints</span><i></i></button>
+      </div>
+      <p id="record"></p>
+      <div class="row"><button id="rules">How to play</button><button id="restart">New match</button></div>
+    </div>
+    <div id="instructions" hidden>
+      <p><strong>You’re the bear in blue.</strong> Score in the red goal <span id="target">at the top</span>. Tap the scoreboard clock to choose 3 minutes, 5 minutes or First to 3.</p>
+      <p><strong>Beat the keeper.</strong> Both teams have an automatic goalkeeper. Pull the keeper towards one post, then shoot across goal into the far corner. Chase the rebound for a second chance.</p>
+      <p><strong>Beat the clock.</strong> Your first move or kick starts the timer. It keeps ticking while you aim and after goals. The team that conceded restarts automatically. The higher score wins at full time. Level scores mean a draw.</p>
+      <p><strong>First to 3.</strong> Play without a timer. Move or kick to restart after a goal. The first team to score three wins.</p>
+      <p><strong>Move.</strong> Drag the joystick to dribble. Run into Pip to take the ball. With the pitch-level camera, push up to attack. The small map shows both teams and the ball.</p>
+      <p><strong>Kick.</strong> Touch your player or the gold kick pad and pull away from the target. A longer pull adds power. Move sideways to aim the arrow, then lift your finger. Return to the start of your pull to cancel.</p>
+      <p><strong>Find an angle.</strong> Use both thumbs to move and shoot together. Aiming briefly slows play. Try a rebound off the boards if Pip blocks the direct shot.</p>
+      <p><strong>Keyboard.</strong> Move with WASD or the arrow keys. Hold Space to charge, steer with the same keys and release to shoot. Press P to pause.</p>
+    </div>
+    <p id="confirmation" hidden></p>
+    <button id="confirm" hidden>Start new match</button>
+    <button id="resume">Back to game</button>
+  </dialog>
+</body>
+</html>
