@@ -28,3 +28,17 @@ jobs:
           python3 -m http.server 4182 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http.log" 2>&1 &
           trap 'kill "$!" || true' EXIT
           node qa/sports.mjs
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Upgrade saved games and reopen them offline
+        run: |
+          mkdir previous
+          git archive af9cbe7f9e59d3b7a6e2a70cc9c4ebae0419c75c:dist | tar -xf - -C previous
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node qa/offline.mjs
