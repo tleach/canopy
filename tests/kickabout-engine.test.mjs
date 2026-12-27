@@ -4,8 +4,8 @@ import {W,H,PR,BR,GOAL,newMatch,checkpoint,restore,start,advance,kick} from '../
 const still={x:0,y:0},up={x:0,y:-1},drive={...up,power:1};
 const rng=()=>.36;
 const seeded=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-function clearLane(){
- const g=newMatch();
+function clearLane(duration=180){
+ const g=newMatch(0,duration);
  g.players[1].x=2;
  start(g);
  return g;
@@ -68,16 +68,16 @@ test('Kickabout · fast kick down the middle is blockable, goalpost and sideboar
  assert.ok(wall.ball.vx<0);assert.ok(events.some(([e])=>e==='wall'));
 });
 test('Kickabout · scoring, conceding kick-off, own goal, third goal, and reload during celebration',()=>{
- const g=clearLane(),events=[],emit=(...args)=>events.push(args);
+ const g=clearLane(0),events=[],emit=(...args)=>events.push(args);
  kick(g,drive);advance(g,.65,still,rng,emit);
  assert.equal(g.phase,'goal');assert.deepEqual(g.score,[1,0]);assert.equal(g.scorer,0);
  assert.equal(kick(g,drive),false);
  const restored=restore(checkpoint(g));assert.equal(restored.owner,1);assert.equal(restored.phase,'ready');
  advance(g,2,still,rng,emit);assert.deepEqual(checkpoint(g),checkpoint(restored));
  assert.deepEqual(events,[['goal',0]]);
- const own=clearLane();kick(own,{...drive,y:1});advance(own,3,still,rng);
+ const own=clearLane(0);kick(own,{...drive,y:1});advance(own,3,still,rng);
  assert.deepEqual(own.score,[0,1]);assert.equal(own.owner,0);
- const last=clearLane();last.score=[2,2];kick(last,drive);advance(last,1,still,rng);
+ const last=clearLane(0);last.score=[2,2];kick(last,drive);advance(last,1,still,rng);
  assert.equal(restore(checkpoint(last)).phase,'over');
  advance(last,3,still,rng);assert.equal(last.phase,'over');assert.equal(last.scorer,0);
  assert.equal(start(last),false);assert.deepEqual(last.score,[3,2]);
@@ -95,7 +95,7 @@ test('Kickabout · fixed physics clock reproduces the same attack at different d
 });
 test('Kickabout · all levels pressure an idle player, wind up and finish matches',()=>{
  for(let level=0;level<3;level++){
-  const g=newMatch(level),random=seeded(485+level);let windup=false,shots=0,steals=0;
+  const g=newMatch(level,0),random=seeded(485+level);let windup=false,shots=0,steals=0;
   for(let i=0;i<900&&g.phase!=='over';i++){
    if(g.phase==='ready')start(g);
    advance(g,.1,still,random,(e,i)=>{if(e==='kick'&&i===1)shots++;if(e==='tackle'&&i===1)steals++;});
@@ -107,7 +107,7 @@ test('Kickabout · all levels pressure an idle player, wind up and finish matche
 });
 test('Kickabout · varied moves and shots finish 60 seeded matches within the pitch',()=>{
  for(let i=0;i<60;i++){
-  const g=newMatch(i%3),random=seeded(99+i);let move=still;
+  const g=newMatch(i%3,0),random=seeded(99+i);let move=still;
   for(let n=0;n<1200&&g.phase!=='over';n++){
    if(g.phase==='ready')start(g);
    if(n%7===0)move={x:random()*2-1,y:random()*2-1};

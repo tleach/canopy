@@ -100,8 +100,71 @@ test('Kickabout · goal celebration persists the winning goal once, restart keep
  const reload=open(390,844,store);
  assert.equal(reload.view.g.phase,'over');assert.equal(reload.view.g.scorer,0);
  tick(110);assert.equal(ids.go.hidden,false);assert.equal(events.at(-1),'win');
- press('go');assert.deepEqual(view.g.score,[0,0]);
+ assert.equal(ids.go.textContent,'Play 3 min');
+ press('go');assert.deepEqual(view.g.score,[0,0]);assert.equal(view.g.duration,180);
  assert.deepEqual(JSON.parse(store.get(key)).wins,[2,0,0]);
+});
+test('Kickabout · switch formats from the scoreboard, keep them across reloads and confirm before resetting',()=>{
+ const {ids,view,press,keyboard,tick,store}=open(320,568);
+ assert.equal(ids.matchClock.textContent,'3:00');
+ press('level');assert.equal(ids.duration180['aria-pressed'],'true');
+ press('duration300');assert.equal(ids.matchClock.textContent,'5:00');
+ press('pause','level2');assert.equal(view.g.level,2);assert.equal(view.g.duration,300);
+ keyboard('down','KeyW');tick(61);keyboard('up','KeyW');
+ assert.equal(ids.matchClock.textContent,'4:59');
+ press('pause');tick(600);assert.equal(ids.duration300['aria-pressed'],'true');
+ assert.equal(ids.matchClock.textContent,'4:59');
+ const reload=open(320,568,store);assert.equal(reload.view.g.remaining,view.g.remaining);
+ reload.press('level','duration0');assert.equal(reload.ids.confirm.hidden,false);
+ reload.press('resume');assert.equal(reload.view.g.duration,300);
+ press('duration180','resume');assert.equal(view.g.duration,300);
+ press('level','duration0','confirm');assert.equal(ids.matchClock.textContent,'First to 3');
+ assert.equal(view.g.level,2);assert.equal(view.g.duration,0);
+ assert.equal(open(320,568,store).view.g.duration,0);
+ press('level','duration180');assert.equal(ids.matchClock.textContent,'3:00');
+});
+test('Kickabout · a first pull can wait, active aiming uses real time, switching apps pauses the clock',()=>{
+ const {view,ids,point,document,press,tick,store}=open();
+ point('kick','down',320,760,2);point('kick','move',320,820,2);tick(120);
+ assert.equal(view.g.remaining,180);
+ point('kick','cancel',320,820,2);
+ point('stick','down',62,746);
+ point('kick','down',320,760,3);point('kick','move',320,820,3);tick(61);
+ assert.ok(view.aim&&view.g.time<.4);
+ assert.equal(ids.matchClock.textContent,'2:59');
+ document.hidden=true;document.events.visibilitychange();const left=view.g.remaining;
+ tick(180);document.hidden=false;document.events.visibilitychange();tick(120);
+ assert.equal(view.g.remaining,left);assert.equal(JSON.parse(store.get(key)).remaining,left);
+ press('resume');tick(61);assert.equal(ids.matchClock.textContent,'2:58');
+});
+test('Kickabout · the third goal is not a timed win, backgrounding during a celebration freezes play',()=>{
+ const store=new Map([[key,JSON.stringify({score:[2,2],level:0,duration:180,remaining:12})]]);
+ const {view,point,tick,ids,press,window}=open(390,844,store);
+ view.g.players[0].x=9;view.g.players[1].x=2;
+ point('kick','down',320,768);point('kick','up',320,835);tick(61);
+ assert.deepEqual([...view.g.score],[3,2]);assert.equal(ids.call.textContent,'Pip restarts');
+ assert.deepEqual(JSON.parse(store.get(key)).wins,[0,0,0]);
+ window.events.pagehide();window.events.pageshow();tick(300);
+ assert.equal(view.g.phase,'goal');assert.equal(ids.matchClock.textContent,'0:11');
+ press('resume');tick(121);
+ assert.equal(view.g.phase,'play');assert.equal(view.g.owner,1);
+ assert.equal(ids.matchClock.dataset.mode,'urgent');assert.equal(ids.matchClock.textContent,'0:09');
+});
+test('Kickabout · time up cancels a held kick, saves the result once, then rematches at the same length',()=>{
+ for(const [pip,label,tone,won] of [[3,'You win!','win',1],[4,'Draw','draw',0],[5,'Pip wins','error',0]]){
+  const store=new Map([[key,JSON.stringify({score:[4,pip],level:1,duration:300,remaining:.5})]]);
+  const {ids,view,tick,point,events,press}=open(390,844,store);
+  point('stick','down',62,746);
+  point('kick','down',320,760,2);point('kick','move',320,820,2);tick(31);
+  assert.equal(view.g.phase,'over');assert.equal(ids.matchClock.textContent,'0:00');
+  assert.equal(ids.call.textContent,'Full time');assert.equal(ids.shout.textContent,label);
+  assert.equal(view.aim,undefined);point('kick','up',320,820,2);tick(100);
+  assert.deepEqual(events,[tone]);
+  const reload=open(390,844,store);assert.equal(reload.ids.shout.textContent,label);
+  assert.deepEqual(reload.events,[]);assert.deepEqual(JSON.parse(store.get(key)).wins,[0,won,0]);
+  press('go');assert.equal(ids.matchClock.textContent,'5:00');
+  assert.deepEqual(view.g.score,[0,0]);assert.equal(view.g.phase,'ready');
+ }
 });
 test('Kickabout · painted pitch and football sprites render on both orientations with finite coordinates',()=>{
  const gradient={addColorStop(){}};

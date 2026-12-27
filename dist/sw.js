@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=27;
+const build=28;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;

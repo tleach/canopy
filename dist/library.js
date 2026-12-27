@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=27;
+const build=28;
 const games = [
   {id:'kickabout', name:'Kickabout', category:'Sports', type:'Football', tags:'soccer 1v1 one on one tackle dribble shoot kick off goals joystick red panda bear', copy:'Take on Pip in one-on-one football.'},
   {id:'rally', name:'Rally', category:'Sports', type:'Table tennis', tags:'3D ping pong ping-pong pingpong paddle bat sidespin computer opponent', copy:'Time your swing and outplay Pip across five difficulties.'},

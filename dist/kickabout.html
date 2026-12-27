@@ -30,7 +30,11 @@
     </div>
     <div id="board" aria-label="Scoreboard">
       <div class="team blue"><canvas id="bear" width="100" height="100"></canvas><span>You</span><strong id="you">0</strong></div>
-      <div class="middle"><b>First to 3</b><button id="level" aria-label="Choose difficulty"><span id="levelName">Park</span><svg viewBox="0 0 15 10"><path d="m2 2 5.5 5.5L13 2"/></svg></button></div>
+      <button class="middle" id="level" aria-haspopup="dialog" aria-describedby="choose">
+        <b id="matchClock">3:00</b>
+        <span><span id="levelName">Park</span><svg viewBox="0 0 15 10"><path d="m2 2 5.5 5.5L13 2"/></svg></span>
+      </button>
+      <span id="choose" hidden>Choose match length and difficulty</span>
       <div class="team red"><strong id="pip">0</strong><span>Pip</span><canvas id="panda" width="100" height="100"></canvas></div>
     </div>
   </header>
@@ -56,8 +60,14 @@
   <dialog id="menu" aria-labelledby="heading">
     <h2 id="heading">Kickabout</h2>
     <div id="options">
-      <p>First to three goals wins. Choose your opponent’s level.</p>
-      <div id="levels">
+      <h3 id="length">Match length</h3>
+      <div id="formats" class="row" role="group" aria-labelledby="length">
+        <button id="duration180">3 min</button>
+        <button id="duration300">5 min</button>
+        <button id="duration0">First to 3</button>
+      </div>
+      <h3 id="difficulty">Pip’s level</h3>
+      <div id="levels" role="group" aria-labelledby="difficulty">
         <button id="level0"><strong>Park</strong><span>Time to aim</span><i></i></button>
         <button id="level1"><strong>Club</strong><span>Quicker challenges</span><i></i></button>
         <button id="level2"><strong>Pro</strong><span>Early shots and feints</span><i></i></button>
@@ -66,7 +76,9 @@
       <div class="row"><button id="rules">How to play</button><button id="restart">New match</button></div>
     </div>
     <div id="instructions" hidden>
-      <p><strong>You’re the bear in blue.</strong> Score in the red goal <span id="target">at the top</span>. The first to three wins.</p>
+      <p><strong>You’re the bear in blue.</strong> Score in the red goal <span id="target">at the top</span>. Tap the scoreboard clock to choose 3 minutes, 5 minutes or First to 3.</p>
+      <p><strong>Beat the clock.</strong> Your first move or kick starts the timer. It keeps ticking while you aim and after goals. The team that conceded restarts automatically. The higher score wins at full time. Level scores mean a draw.</p>
+      <p><strong>First to 3.</strong> Play without a timer. Move or kick to restart after a goal. The first team to score three wins.</p>
       <p><strong>Move.</strong> Drag the joystick to dribble. Run into Pip to take the ball. After a tackle you have a moment to turn and shoot.</p>
       <p><strong>Kick.</strong> Touch your player or the gold kick pad and pull away from the target. A longer pull adds power. Move sideways to aim the arrow, then lift your finger. Return to the start of your pull to cancel.</p>
       <p><strong>Find an angle.</strong> Use both thumbs to move and shoot together. Aiming briefly slows play. Try a rebound off the boards if Pip blocks the direct shot.</p>

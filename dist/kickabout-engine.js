@@ -23,7 +23,7 @@ function dribble(g){
 function reset(g,side){
  g.phase='ready';g.owner=side;g.scorer=null;
  const points=g.score[0]+g.score[1],wing=points%2?1:-1;
- const offset=points>0?[0,-2.5,2.1,-1.7,2.75][points]||0:0;
+ const offset=points>0?[-2.5,2.1,-1.7,2.75][(points-1)%4]:0;
  g.players=[runner(MID+(side?0:offset),side?H-7.5:H-10,-1),runner(MID+(side?wing*2.9:offset*.58),side?10:7.5,1)];
  g.ball={x:0,y:0,vx:0,vy:0};
  g.windup=0;g.shield=0;g.held=0;g.loose=0;g.lastTouch=side;
@@ -31,26 +31,42 @@ function reset(g,side){
  dribble(g);
  return g;
 }
-export function newMatch(level=0){
- return reset({level:Number.isInteger(level)&&levels[level]?level:0,score:[0,0],time:0,remainder:0},0);
+export const durations=[180,300,0]; // Zero keeps the original first-to-three rules.
+export function newMatch(level=0,duration=180){
+ if(!durations.includes(duration))duration=180;
+ return reset({level:Number.isInteger(level)&&levels[level]?level:0,score:[0,0],time:0,remainder:0,duration,remaining:duration},0);
 }
 export function start(g){
  if(g.phase!=='ready')return false;
  g.phase='play';return true;
 }
+function finish(g){
+ const [you,pip]=g.score;
+ g.phase='over';g.scorer=you===pip?null:you>pip?0:1;
+ g.owner=null;g.windup=g.celebration=g.remainder=0;
+ g.ball.vx=g.ball.vy=0;
+ for(const p of g.players)p.vx=p.vy=0;
+}
 // Save a restart, never a partial swing. A refresh during a celebration
 // restores the credited goal once, with the conceding side in possession.
 export function checkpoint(g){
- const side=g.scorer===null?(g.owner??g.lastTouch):1-g.scorer;
- return {level:g.level,score:g.score.slice(),side};
+ const side=g.phase==='goal'?1-g.scorer:(g.owner??g.lastTouch);
+ return {level:g.level,score:g.score.slice(),side,duration:g.duration,remaining:g.remaining};
 }
 export function restore(data){
- const g=newMatch(data?.level);
- if(!Array.isArray(data?.score)||data.score.length!==2||
-   !data.score.every(s=>Number.isInteger(s)&&s>=0&&s<=3)||Math.min(...data.score)>=3)return g;
+ const fresh=()=>newMatch(data?.level);
+ if(!Array.isArray(data?.score)||data.score.length!==2||!data.score.every(s=>Number.isInteger(s)&&s>=0&&s<=999))return fresh();
+ // Keep a v27 match already on the scoreboard under its original rules.
+ const duration=data.duration===undefined&&data.score.some(Boolean)?0:data.duration;
+ if(!durations.includes(duration))return fresh();
+ if(duration){
+  if(!Number.isFinite(data.remaining)||data.remaining<0||data.remaining>duration)return fresh();
+ }else if(Math.max(...data.score)>3||Math.min(...data.score)>=3)return fresh();
+ const g=newMatch(data.level,duration);
+ if(duration)g.remaining=data.remaining;
  g.score=data.score.slice();
  reset(g,data.side===1?1:0);
- if(g.score.includes(3)){g.phase='over';g.scorer=g.score.indexOf(3);g.owner=null;}
+ if(duration?g.remaining===0:g.score.includes(3))finish(g);
  return g;
 }
 
@@ -230,8 +246,11 @@ function step(g,move,random,emit){
  if(g.phase==='goal'){
   g.celebration-=STEP;
   if(g.celebration<=1e-9){
-   if(g.score[g.scorer]===3)g.phase='over';
-   else reset(g,1-g.scorer);
+   if(!g.duration&&g.score[g.scorer]===3)finish(g);
+   else{
+    reset(g,1-g.scorer);
+    if(g.duration)start(g);
+   }
   }
   return;
  }
@@ -250,8 +269,15 @@ function step(g,move,random,emit){
  if(g.owner===null)looseBall(g,emit);
  else dribble(g);
 }
-export function advance(g,dt,move,random=Math.random,emit=noop){
- if(!(dt>0&&Number.isFinite(dt))||g.phase==='ready'||g.phase==='over')return;
+export function advance(g,dt,move,random=Math.random,emit=noop,elapsed=dt){
+ if(g.phase==='ready'||g.phase==='over'||!(dt>0&&Number.isFinite(dt)&&elapsed>0&&Number.isFinite(elapsed)))return;
+ // Aiming and difficulty only scale the physics. Simulate up to the
+ // whistle, even on a slow frame, before comparing the final scores.
+ if(g.duration){
+  dt*=Math.min(1,g.remaining/elapsed);
+  g.remaining=Math.max(0,g.remaining-elapsed);
+  if(g.remaining<1e-8)g.remaining=0;
+ }
  const control=Number.isFinite(move?.x)&&Number.isFinite(move?.y)?move:{x:0,y:0};
  g.remainder+=dt;
  while(g.remainder+1e-10>=STEP){
@@ -259,4 +285,5 @@ export function advance(g,dt,move,random=Math.random,emit=noop){
   step(g,control,random,emit);
   if(g.phase==='ready'||g.phase==='over'){g.remainder=0;break;}
  }
+ if(g.duration&&!g.remaining)finish(g);
 }

@@ -783,3 +783,14 @@ test('v26 upgrade offers Kickabout without installing it alongside saved games',
   assert.deepEqual((await sw.remove('kickabout')).games.sort(),['rally','tide']);
   await checkOfflineFiles(sw,['rally.html','tide.html','kickabout-cover.webp']);
 });
+
+test('v27 update keeps Kickabout offline with both timed formats and first to three',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'27';
+  for(const suffix of ['',':kickabout',':alibi'])await sw.caches.open(previous+suffix);
+  await sw.start();sw.navigator.onLine=false;
+  assert.deepEqual((await sw.message()).games.sort(),['alibi','kickabout']);
+  await checkOfflineFiles(sw,['kickabout.html','kickabout.css','kickabout.js','kickabout-engine.js',...additions.kickabout,'alibi.html']);
+  const html=await (await sw.get('kickabout.html')).text();
+  for(const id of ['matchClock','duration180','duration300','duration0'])assert.ok(html.includes('id="'+id+'"'));
+  assert.match(await (await sw.get('kickabout-engine.js')).text(),/g\.remaining/);
+});
