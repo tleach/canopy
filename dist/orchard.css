@@ -239,3 +239,12 @@ dialog{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
  .stats span{font-size:13px}
  .meter{bottom:-5px}
 }
+@media(orientation:landscape) and (max-height:760px){
+ #objectives:has(#marketGoals:not([hidden])){align-self:start;height:max-content;min-height:120px}
+}
+@media(orientation:landscape) and (max-width:755px){
+ #objectives:has(#marketGoals:not([hidden])){min-height:109px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #objectives:has(#marketGoals:not([hidden])){min-height:100px}
+}

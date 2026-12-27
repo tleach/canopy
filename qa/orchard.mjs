@@ -34,7 +34,7 @@ async function layout(width,height){
  await page.setViewportSize({width,height});await page.waitForTimeout(140);
  const issues=await page.evaluate(()=>{
   const problems=[];
-  for(const el of document.querySelectorAll('.marketTask,#objectives,#note,#tray,nav,.stats span,.stats strong')){
+  for(const el of document.querySelectorAll('.marketTask,#objectives,#note,#tray,nav,.stats,.routes')){
    const r=el.getBoundingClientRect();
    if(r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
      el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)problems.push([el.id||el.className,r.toJSON(),el.scrollWidth,el.scrollHeight]);
@@ -43,6 +43,9 @@ async function layout(width,height){
   const meter=document.querySelector('.meter').getBoundingClientRect();
   const firstGoal=document.querySelector('#marketGoals').getBoundingClientRect();
   if(meter.top<stats.top||meter.bottom>firstGoal.top)problems.push('score meter overlaps the goals');
+  const before=document.querySelector('.routes').getBoundingClientRect();
+  const after=document.querySelector('#note').getBoundingClientRect();
+  if(stats.top<before.bottom-.5||stats.bottom>after.top+.5)problems.push(['overlap',before.bottom,stats.top,stats.bottom,after.top]);
   return problems;
  });
  assert.deepEqual(issues,[],width+'×'+height+' '+JSON.stringify(issues));
