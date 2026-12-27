@@ -143,7 +143,7 @@ function launch(input){
  if(mode!=='ready'||!input||menu.open)return;
  const play=hit(h,round.ball,setup,input),after=record(round,play);
  write(after);
- anim={play,after,start:round.ball,time:0,age:0,phase:0,power:input.power,contact:false,landed:false};
+ anim={play,after,start:round.ball,time:0,age:0,phase:0,power:input.power,contact:false,impacts:play.samples.filter(s=>s.phase==='bounce'),heard:0};
  mode='playing';last=null;$('course').dataset.moving='yes';
  $('panel').hidden=$('marker').hidden=$('map').hidden=true;
  $('flight').hidden=false;
@@ -186,9 +186,15 @@ function loop(t){
   sound(putt?'putt':'strike',Math.round(a.power*6));a.contact=true;
  }
  const elapsed=Math.max(0,a.age-impact);
- a.time=Math.min(a.play.duration,putt?elapsed*1.13:elapsed+.78*Math.max(0,elapsed-.48));
- if(!a.landed&&a.time>0&&a.play.samples.some(s=>s.phase==='bounce'&&s.t<=a.time)){
-  a.landed=true;sound(a.play.hazard==='water'?'splash':'bounce');
+ // Speed through the middle of a long flight. Let the player see the
+ // final descent, every rebound and the run out at normal speed.
+ const landing=a.impacts[0]?.t??a.play.duration;
+ const cruise=Math.max(0,landing-.85)/1.72;
+ const skip=putt?0:.72*clamp(elapsed-.48,0,cruise);
+ a.time=Math.min(a.play.duration,elapsed+skip);
+ while(a.heard<a.impacts.length&&a.impacts[a.heard].t<=a.time){
+  const wet=a.play.hazard==='water'&&a.impacts[a.heard].t===a.play.duration;
+  sound(wet?'splash':'bounce',a.heard++);
  }
  if(a.time>.62)set('flight',metres(distance(sampleAt(a.play.samples,a.time),round.ball))+' · '+Math.round(a.power*100)+'%');
  display();

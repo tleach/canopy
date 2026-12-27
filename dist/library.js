@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=29;
+const build=30;
 const games = [
   {id:'golf', name:'Pinewater Golf', category:'Sports', type:'Golf', tags:'3D golf golfer swing par 18 holes dogleg driver greens putting Rowan Vale bunkers', copy:'Shape your swing across 18 mountain holes at Rowan Vale.'},
   {id:'kickabout', name:'Kickabout', category:'Sports', type:'Football', tags:'soccer 3D goalkeeper keeper 1v1 one on one tackle dribble shoot kick off goals joystick red panda bear', copy:'Take on Pip and beat the keeper in 3D football.'},
