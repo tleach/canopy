@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const base = new URL('https://canopy-solitaire.dewyturtle8.chatgpt.site/');
-const release = JSON.parse(await readFile('.canopy/releases.json', 'utf8')).releases.at(-1);
-const expected = release.files - 1; // .openai/hosting.json is outside dist
-assert(Number.isSafeInteger(expected) && expected >= 175 && expected < 1000);
+const version = Number(process.argv[2]);
+assert(Number.isSafeInteger(version) && version >= 29);
+const record = JSON.parse(await readFile('.canopy/releases.json','utf8')).releases.find(r=>r.version===version);
 const formats = {
   html: /text\/html/, js: /(javascript|ecmascript|text\/plain)/, css: /text\/css/,
   webmanifest: /json|manifest/, json: /json/, txt: /text\/plain/, svg: /image\/svg/,
@@ -21,8 +21,7 @@ function allowed(name) {
 }
 const sum = bytes => createHash('sha256').update(bytes).digest('hex');
 const build = bytes => Number(bytes.toString().match(/\bconst\s+build\s*=\s*(\d+)/)?.[1]);
-const files = new Map(), pending = new Set(), tried = new Set();
-const plan = name => { if (allowed(name) && !tried.has(name)) pending.add(name); };
+const files = new Map();
 const sleep = n => new Promise(resolve => setTimeout(resolve, n));
 
 async function request(name) {
@@ -73,39 +72,50 @@ async function request(name) {
   }
   throw Error('Could not download '+name);
 }
-function discover(name, data) {
-  if (!/\.(css|js|webmanifest|html|json)$/.test(name) || name==='three.module.min.js') return;
-  const src = data.toString();
-  for (const match of src.matchAll(/['"\x60(](?:\.\/|\/)?([a-zA-Z0-9][a-zA-Z0-9._-]{0,100}\.[a-z0-9]+)(?=['"\x60)?#])/g)) plan(match[1]);
-  if (name==='library.js') {
-    for (const [,id] of src.matchAll(/\bid\s*:\s*['"]([a-z0-9-]+)['"]\s*,\s*name\s*:/g)) {
-      for (const suffix of ['.html','.css','.js','-engine.js','-cover.webp']) plan(id+suffix);
-    }
-  }
+function portable(name, data) {
+  assert(data, 'Missing file '+name);
+  if (!name.endsWith('.html')) return data;
+  // Drop only the hosting provider's request-specific HTML injection.
+  const source = data.toString('utf8');
+  const html = source.replace(/<script>(?:(?!<\/script>)[\s\S])*?window\.__CF\$cv\$params=(?:(?!<\/script>)[\s\S])*?\/cdn-cgi\/challenge-platform\/scripts\/jsd\/main\.js(?:(?!<\/script>)[\s\S])*?<\/script>/g,'');
+  assert(!html.includes('/cdn-cgi/challenge-platform/') && !html.includes('__CF$cv$params'), 'Unexpected host injection in '+name);
+  const marker = name==='index.html' ? 'id="featured"' : name==='privacy.html' ? 'id="privacy"' : 'data-game="'+name.split('.')[0]+'"';
+  assert(html.includes(marker), 'Missing game marker in '+name);
+  return Buffer.from(html,'utf8');
 }
+
 const sw = await request('sw.js');
-assert(sw && build(sw)===release.version,'Published service worker does not match release '+release.version);
+assert(sw && build(sw)===version,'Published service worker does not match release '+version);
+const inventory = sw.toString().split(/const\s+games\s*=\s*Object.keys\(packs\)/);
+assert.equal(inventory.length,2,'Inspect the new service worker file list before taking a snapshot');
+const assets = new Set();
+for (const [,file] of inventory[0].matchAll(/['"]([a-zA-Z0-9][a-zA-Z0-9._-]*\.[a-z0-9]+)['"]/g)) {
+  assert(allowed(file),'Unsupported file '+file);
+  assets.add(file);
+}
+assets.delete('sw.js');
+const expected = record ? record.files - 1 : assets.size + 1;
+assert.equal(assets.size+1,expected);
+assert(expected>=175 && expected<1000);
 files.set('sw.js',sw);
-tried.add('sw.js');
-discover('sw.js',sw);
-for (const n of ['index.html','library.js','library.css','manifest.webmanifest','entry.js','offline.js','app.js']) plan(n);
-await mkdir('dist');
-while (pending.size) {
-  const batch = [...pending].slice(0,4);
-  for (const name of batch) { pending.delete(name); tried.add(name); }
-  assert(tried.size<expected*2,'Unexpected asset count');
-  await Promise.all(batch.map(async name=>{
-    const data = await request(name);
-    if (!data) return;
-    files.set(name,data);
-    discover(name,data);
+const pending = [...assets];
+while (pending.length) {
+  await Promise.all(pending.splice(0,4).map(async name=>{
+    files.set(name,portable(name,await request(name)));
   }));
 }
 const names = [...files.keys()].sort();
 console.log('Public files:',names.length,'expected:',expected);
-console.log(names.join(' '));
-assert.equal(build(files.get('library.js')),release.version);
-assert.equal(build(files.get('app.js')),release.version);
+for (const [file,bytes] of files) {
+  if (!/\.(css|js|webmanifest|html|json)$/.test(file) || file==='three.module.min.js') continue;
+  const src = bytes.toString();
+  for (const [,ref] of src.matchAll(/['"\x60(](?:\.\/|\/)?([a-zA-Z0-9][a-zA-Z0-9._-]{0,100}\.[a-z0-9]+)(?=['"\x60)?#])/g)) {
+    if (allowed(ref)) assert(files.has(ref),file+' references missing '+ref);
+  }
+  assert(!/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\bgh[pousr]_[0-9a-zA-Z]{30,}\b|\bgithub_pat_[0-9a-zA-Z_]{60,}\b/.test(src),'Inspect possible secret in '+file);
+}
+assert.equal(build(files.get('library.js')),version);
+assert.equal(build(files.get('app.js')),version);
 for (const n of ['index.html','golf.html','kickabout.html','golf-engine.js','kickabout-engine.js','three.module.min.js','manifest.webmanifest']) assert(files.has(n),'Missing '+n);
 assert.equal(names.length,expected,'Unexpected file count. Inspect the release before saving.');
 assert.equal(sum(await request('sw.js')),sum(sw),'Release changed while downloading');
@@ -117,5 +127,5 @@ for (const name of names) {
 }
 const total = entries.reduce((n,f)=>n+f.bytes,0);
 console.log('Total static bytes:',total);
-assert(total<release.bytes && total>release.bytes-expected*1600-24576,'Unexpected size compared to release archive');
-await writeFile('.canopy/static-files.json',JSON.stringify({version:release.version, files:entries},null,2)+'\n');
+if (record) assert(total<record.bytes && total>record.bytes-expected*1600-24576,'Unexpected size compared to release archive');
+await writeFile('.canopy/static-files.json',JSON.stringify({version:version, files:entries},null,2)+'\n');
