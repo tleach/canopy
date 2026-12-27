@@ -1,7 +1,7 @@
 name: Canopy sports checks
 on:
   push:
-    branches: [main, rebuild/sports-v30]
+    branches: [main, rebuild/sports-v30, fix/orchard-market-goals]
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Play Spider Solitaire
+      - name: Play Spider Solitaire and Orchard Rush
         env:
           BROWSER: ${{ matrix.browser }}
           SHOW_FRAMES: ${{ github.ref == 'refs/heads/rebuild/sports-v30' && '1' || '' }}
@@ -64,4 +64,5 @@ jobs:
           if [[ "$BROWSER" == "webkit" ]]; then
             node node_modules/playwright-core/cli.js install --with-deps webkit
           fi
+          SHOW_FRAMES="${{ github.ref == 'refs/heads/fix/orchard-market-goals' && '1' || '' }}" node qa/orchard.mjs
           node qa/spider.mjs

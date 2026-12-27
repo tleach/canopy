@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=30;
+const build=31;
 const games = [
   {id:'spider', name:'Spider Solitaire', category:'Cards', type:'Spider', tags:'patience two decks one two four suit suits 1 2 4 spades', copy:'Build eight runs from king to ace. Choose one, two or four suits.'},
   {id:'golf', name:'Pinewater Golf', category:'Sports', type:'Golf', tags:'3D golf golfer swing par 18 holes dogleg driver greens putting Rowan Vale bunkers', copy:'Shape your swing across 18 mountain holes at Rowan Vale.'},

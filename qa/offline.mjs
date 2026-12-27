@@ -38,7 +38,7 @@ function stop(){
 }
 
 let browser,context,page,base,stage='launch';
-const games=['kickabout','golf'];
+const games=['kickabout','golf','orchard'];
 async function open(path='',offline=false){
  if(page)await page.close();
  page=await context.newPage();
@@ -98,6 +98,16 @@ try{
  await checkCopies(before,games);
 
  // Let the games create their own saves before leaving the old version.
+ stage='v29 Market Day';
+ await open('orchard.html');
+ const orchard=await page.evaluate(async()=>{
+  const {fresh}=await import('./orchard-trail.js');
+  const g=Object.assign(fresh(10),{turns:7,left:3,score:1080,skill:true});
+  localStorage.setItem('canopy.orchard.v1',JSON.stringify({mode:'harvest',games:{harvest:g}}));
+  return g;
+ });
+ await page.reload();
+ assert.match(await page.locator('#goals').textContent(),/Best 0/);
  stage='v29 Club match';
  await open('kickabout.html');
  await page.locator('#pause').click();
@@ -154,6 +164,11 @@ try{
   nodes.map(n=>n.dataset.play))).sort(),[...games].sort());
  await checkCopies(after,games);
 
+ stage='offline Market Day restart';
+ await open('orchard.html',true);
+ assert.match(await page.locator('#marketGoals').textContent(),/Score 1,200/);
+ assert.match(await page.locator('#note').textContent(),/120 more points/);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('canopy.orchard.v1')).games.harvest),orchard);
  stage='offline Kickabout restart';
  await open('kickabout.html',true);
  await page.locator('#game[data-phase="ready"][data-view="above"]').waitFor();
