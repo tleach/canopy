@@ -63,12 +63,9 @@ try{
   // Keep the touch session alive until the context closes.
  }
  await waitMoves(1);assert.deepEqual((await saved()).columns,next.columns);
- await page.waitForTimeout(350);
- await page.evaluate(()=>{
-  for(const name of ['pointerdown','pointerup','pointercancel','click'])document.addEventListener(name,e=>console.log('Stock input',name,e.target.id||e.target.tagName,e.pointerType),true);
- });
- page.on('console',e=>{if(e.text().startsWith('Stock input'))console.log(e.text());});
- await tap('#stock');await waitMoves(2);
+ await page.waitForTimeout(300);
+  await tap('#stock');await waitMoves(2);await page.waitForTimeout(400);
+ assert.equal((await saved()).moves,2);
  assert.equal((await saved()).stock.length,40);
  for(const suits of [2,4,1]){
   await tap('#new');await tap('[data-suits="'+suits+'"]');await tap('#start');await waitMoves(0);

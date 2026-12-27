@@ -344,7 +344,30 @@ function victory(){
  $('change').onclick=newGame;
 }
 
-stock.onclick=()=>{stopDrag();clear();showSelection();perform({type:'deal'});};
+// A quick drag can suppress the next synthetic click on mobile. Accept
+// a tap on release, cancel if it moved off the stock, and consume only
+// the matching compatibility click. Keep mouse and keyboard activation.
+function dealRow(){
+ stopDrag();clear();showSelection();perform({type:'deal'});
+}
+let stockTouch,handled=false;
+stock.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return;
+ handled=false;
+ stockTouch=e.pointerType==='touch'?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+});
+stock.addEventListener('pointercancel',()=>{stockTouch=null;});
+stock.addEventListener('pointerup',e=>{
+ const touch=stockTouch;
+ if(touch?.id!==e.pointerId)return;
+ stockTouch=null;handled=true;
+ if(Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>16||stock.disabled)return;
+ if(stock.contains(document.elementFromPoint(e.clientX,e.clientY)))dealRow();
+});
+stock.onclick=e=>{
+ if(handled&&e.detail){handled=false;return;}
+ dealRow();
+};
 $('undo').onclick=undo;
 $('hint').onclick=()=>{stopDrag();hint();};
 $('new').onclick=$('suits').onclick=newGame;
