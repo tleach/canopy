@@ -7,7 +7,7 @@ const ranks=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const names={S:'spades',H:'hearts',C:'clubs',D:'diamonds'};
 const symbol=(s,extra='')=>`<svg class="suit ${extra}" aria-hidden="true"><use href="#${s}"/></svg>`;
 const red=s=>s==='D'||s==='H'?' red':'';
-const label=c=>(['','Ace'][c.rank]||({11:'Jack',12:'Queen',13:'King'})[c.rank]||c.rank)+' of '+names[c.suit];
+const label=c=>(({1:'Ace',11:'Jack',12:'Queen',13:'King'})[c.rank]||c.rank)+' of '+names[c.suit];
 const mode=n=>n===1?'1 suit':n+' suits';
 const announce=message=>{$('message').textContent=message;};
 const sound=(event,step=0)=>globalThis.canopySound?.play(event,step);
@@ -83,9 +83,9 @@ function fit(){
  const width=board.firstElementChild.getBoundingClientRect().width;
  const height=board.clientHeight-3;
  if(!width||height<1)return;
- const ch=Math.min(width*1.63,Math.max(45,height*.37),width*1.37+14);
+ const ch=Math.min(width*1.63,Math.max(45,height*.32),width*1.37+14);
  const rank=Math.min(width*.47,ch*.308,32),strip=rank*1.27;
- const down=Math.min(ch*.54,height*.057);
+ const down=Math.min(ch*.64,height*.064);
  const style=board.style;
  style.setProperty('--ch',ch+'px');
  style.setProperty('--corner',Math.min(8,width*.115)+'px');
@@ -94,10 +94,11 @@ function fit(){
   const exposed=Math.max(0,pile.length-backs-1);
   const gap=Math.min(down,Math.max(3,(height-ch-exposed*strip)/(backs||1)));
   const available=(height-ch-gap*backs)/(exposed||1);
-  const step=Math.min(strip,Math.max(3,available));
+  const step=Math.min(strip,Math.max(1,available));
   const size=Math.max(9,Math.min(rank,step*.87));
   column.style.setProperty('--rank',size+'px');
   column.style.setProperty('--strip',Math.max(step,10)+'px');
+  column.style.setProperty('--step',step+'px');
   for(const [i,c] of pile.entries()){
    const el=column.children[i];
    el.style.top=(i<=backs?i*gap:backs*gap+(i-backs)*step)+'px';
@@ -131,7 +132,7 @@ function reject(message){
  sound('error');announce(message);
 }
 function change(next,action){
- const motion=board.animate&&!reduced.matches;
+ const motion=board.animate&&!reduced.matches&&!action.dragged;
  const old=new Map();
  if(motion)for(const card of board.querySelectorAll('.card')){
   old.set(card.dataset.id,{rect:card.getBoundingClientRect(),back:card.classList.contains('back')});
@@ -232,12 +233,12 @@ function destination(e){
  return Math.min(9,Math.max(0,Math.floor((e.clientX-b.left)*10/b.width)));
 }
 function lift(g){
- board.setPointerCapture(g.id);
+ try{board.setPointerCapture(g.id);}catch{stopDrag();return;}
  clear();showSelection();
  const stack=g.stack=document.createElement('div'),rect=g.el.getBoundingClientRect();
  stack.id='floating';stack.setAttribute('aria-hidden','true');stack.inert=true;
  const style=getComputedStyle(g.el);
- for(const prop of ['--ch','--rank','--strip','--corner'])stack.style.setProperty(prop,style.getPropertyValue(prop));
+ for(const prop of ['--ch','--rank','--strip','--step','--corner'])stack.style.setProperty(prop,style.getPropertyValue(prop));
  stack.style.width=rect.width+'px';
  g.left=rect.left;g.top=rect.top;
  for(let el=g.el;el;el=el.nextElementSibling){
@@ -266,6 +267,7 @@ window.addEventListener('pointermove',e=>{
   if(dx*dx+dy*dy<49)return;
   if(!board.isConnected||!e.buttons&&e.pointerType==='mouse'){stopDrag();return;}
   lift(g);
+  if(!g.stack)return;
  }
  g.stack.style.transform=`translate3d(${g.left+dx}px,${g.top+dy-6}px,0)`;
  const to=destination(e);
@@ -281,9 +283,15 @@ window.addEventListener('pointerup',e=>{
  if(!g.stack)return;
  const to=destination(e);
  if(to<0||to===g.from)reset();
- else perform({type:'move',from:g.from,index:g.index,to});
+ else perform({type:'move',from:g.from,index:g.index,to,dragged:true});
 });
-for(const event of ['pointercancel','lostpointercapture','blur'])window.addEventListener(event,stopDrag);
+// Touch starts with implicit capture on the card. Its lost-capture event
+// bubbles through the board when we transfer the drag to the board.
+board.addEventListener('lostpointercapture',e=>{
+ if(e.target===board&&gesture?.id===e.pointerId)stopDrag();
+});
+window.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)stopDrag();});
+window.addEventListener('blur',stopDrag);
 
 function open(title,html){
  stopDrag();
