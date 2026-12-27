@@ -172,7 +172,7 @@ function runner(c,v,g,i,aim,clock,kick,step,reduce){
  const won=g.scorer===i;
  const dir=(!i&&aim?.power)?aim:p;
  const d=v.vector(dir.dx??dir.x,dir.dy??dir.y);
- const size=u*2.7;
+ const size=u*2.51;
  const rise=won&&!reduce?Math.abs(Math.sin(clock*9))*u*.52:0;
  c.save();c.translate(pos.x,pos.y);
  oval(c,.09*u,.49*u,u*.92,u*.52,'#0a3f328c');

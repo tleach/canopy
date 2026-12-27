@@ -24,11 +24,14 @@ await probe('golf.js','{round,mode,aim:setup.aim,time:anim?.time,impacts:anim?.i
 const state=()=>page.evaluate(()=>window.readGame());
 const phone={width:390,height:844},landscape={width:844,height:390};
 async function football(){
- await page.goto('/kickabout.html');
+ 
  for(const size of [phone,landscape])for(const camera of ['follow','above'])for(const direct of [true,false]){
+  // Leaving the previous game commits its match. Apply the fixture
+  // on a neutral page, after that save has completed.
+  await page.goto('/privacy.html');
   await page.setViewportSize(size);
   await page.evaluate(camera=>localStorage.setItem('canopy.kickabout.v1',JSON.stringify({camera})),camera);
-  await page.reload();await page.waitForFunction(()=>window.readGame);
+  await page.goto('/kickabout.html');await page.waitForFunction(()=>window.readGame);
   const {wide,view,p}=await state();
   assert.equal(view,camera);assert.equal(wide,size===landscape&&camera==='above');
   const box=await page.locator('#kick').boundingBox();
@@ -39,7 +42,7 @@ async function football(){
   assert.ok(first&&first.power>0,JSON.stringify({wide,view,direct,x,y,first}));
   await move(0);await page.mouse.up();
   assert.equal((await state()).match.phase,'ready');
-  await page.mouse.down();await move(wide&&!direct?Math.min(89,size.width-x-2):67);
+  await page.mouse.move(x,y);await page.mouse.down();await move(wide&&!direct?Math.min(89,size.width-x-2):67);
   const aim=(await state()).shot.aim;
   assert.ok(aim.power>first.power&&aim.y<-.94&&aim.x>0);
   if(direct)await capture('kick'+view+size.width);
@@ -64,7 +67,7 @@ async function golf(){
  await capture('flight');
  await page.waitForFunction(()=>window.readGame().mode!=='playing',null,{timeout:135000});
  const shot=await state();console.log('Golf swipe',shot);
- assert.equal(shot.heard,shot.impacts);assert.ok(shot.round.strokes>0||shot.mode==='result');
+ assert.equal(shot.heard,shot.impacts);assert.equal(shot.mode,'result');
  await capture('landed');
  await page.locator('#next').click();const after=await state();assert.ok(after.round.strokes>0);
  await page.reload();await page.waitForFunction(()=>window.readGame);

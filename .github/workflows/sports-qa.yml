@@ -22,7 +22,7 @@ jobs:
       - name: Check controls in Chrome
         if: ${{ !cancelled() }}
         env:
-          SHOW_FRAMES: "1"
+          SHOW_FRAMES: ${{ github.ref == 'refs/heads/rebuild/sports-v30' && '1' || '' }}
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           python3 -m http.server 4182 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http.log" 2>&1 &

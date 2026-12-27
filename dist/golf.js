@@ -143,7 +143,7 @@ function launch(input){
  if(mode!=='ready'||!input||menu.open)return;
  const play=hit(h,round.ball,setup,input),after=record(round,play);
  write(after);
- anim={play,after,start:round.ball,time:0,age:0,phase:0,power:input.power,contact:false,impacts:play.samples.filter(s=>s.phase==='bounce'),heard:0};
+ anim={play,after,start:round.ball,time:0,age:0,phase:0,power:input.power,contact:false,impacts:play.samples.filter(s=>s.phase==='bounce'||play.hazard==='water'&&s.t===play.duration),heard:0};
  mode='playing';last=null;$('course').dataset.moving='yes';
  $('panel').hidden=$('marker').hidden=$('map').hidden=true;
  $('flight').hidden=false;
