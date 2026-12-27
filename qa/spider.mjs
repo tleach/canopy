@@ -60,10 +60,14 @@ try{
    await client.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y}]});
   }
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await client.detach();
+  // Keep the touch session alive until the context closes.
  }
  await waitMoves(1);assert.deepEqual((await saved()).columns,next.columns);
- await page.waitForTimeout(300);
+ await page.waitForTimeout(350);
+ await page.evaluate(()=>{
+  for(const name of ['pointerdown','pointerup','pointercancel','click'])document.addEventListener(name,e=>console.log('Stock input',name,e.target.id||e.target.tagName,e.pointerType),true);
+ });
+ page.on('console',e=>{if(e.text().startsWith('Stock input'))console.log(e.text());});
  await tap('#stock');await waitMoves(2);
  assert.equal((await saved()).stock.length,40);
  for(const suits of [2,4,1]){
