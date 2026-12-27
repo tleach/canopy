@@ -119,6 +119,7 @@ assert.equal(build(files.get('app.js')),version);
 for (const n of ['index.html','golf.html','kickabout.html','golf-engine.js','kickabout-engine.js','three.module.min.js','manifest.webmanifest']) assert(files.has(n),'Missing '+n);
 assert.equal(names.length,expected,'Unexpected file count. Inspect the release before saving.');
 assert.equal(sum(await request('sw.js')),sum(sw),'Release changed while downloading');
+await mkdir('dist');
 const entries = [];
 for (const name of names) {
   const bytes = files.get(name);
@@ -128,4 +129,4 @@ for (const name of names) {
 const total = entries.reduce((n,f)=>n+f.bytes,0);
 console.log('Total static bytes:',total);
 if (record) assert(total<record.bytes && total>record.bytes-expected*1600-24576,'Unexpected size compared to release archive');
-await writeFile('.canopy/static-files.json',JSON.stringify({version:version, files:entries},null,2)+'\n');
+await writeFile('.canopy/static-files.json',JSON.stringify({version, files:entries},null,2)+'\n');
