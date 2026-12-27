@@ -2,6 +2,7 @@ import * as T from './three.module.min.js';
 import {W,H,GOAL,BR} from './kickabout-engine.js';
 import {makeActor} from './kickabout-models.js';
 import {makePark} from './kickabout-park.js';
+const shoulder=W*.27;
 const clamp=T.MathUtils.clamp;
 const V=(...a)=>new T.Vector3(...a);
 const plain=color=>new T.MeshBasicMaterial({color});
@@ -16,17 +17,18 @@ function texture(w,h,paint){
 function grass(c,w,h){
  let seed=35217;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  c.scale(w/W,h/H);
- for(let i=0;i<12;i++){
-  c.fillStyle=i%2?'#68ac3e':'#55a338';c.fillRect(0,i*H/12,W,H/12+.02);
+ for(let i=0;i<16;i++){
+  c.fillStyle=i%2?'#68ac3e':'#55a338';c.fillRect(0,i*H/16,W,H/16+.02);
  }
- const sun=c.createRadialGradient(14,8,1,14,8,18);
+ const sun=c.createRadialGradient(W*.78,H*.31,1,W*.78,H*.31,W);
  sun.addColorStop(0,'#ffec663b');sun.addColorStop(1,'#064e4271');c.fillStyle=sun;c.fillRect(0,0,W,H);
  c.strokeStyle='#ffffe7';c.lineWidth=.117;c.strokeRect(.06,.06,W-.12,H-.12);
  const arc=(x,y,r,a=0,b=Math.PI*2)=>{c.beginPath();c.arc(x,y,r,a,b);c.stroke();};
- c.fillStyle='#fffee8';c.fillRect(0,12.95,W,.1);arc(9,13,3.04);
+ c.fillStyle='#fffee8';c.fillRect(0,H/2-.05,W,.1);arc(W/2,H/2,W*.169);
  for(let i=0;i<2;i++){
-  c.strokeRect(3.13,.05,W-6.26,4.27);c.strokeRect(5.05,.05,W-10.1,1.96);
-  arc(9,3.15,.095);arc(9,3.15,2.1,.59,Math.PI-.59);
+  const box=GOAL*.92,small=GOAL*.622;
+  c.strokeRect(W/2-box,.05,2*box,H*.164);c.strokeRect(W/2-small,.05,2*small,H*.075);
+  arc(W/2,H*.121,.095);arc(W/2,H*.121,H*.081,.59,Math.PI-.59);
   arc(0,.04,.84,0,Math.PI/2);arc(W,.04,.84,Math.PI/2,Math.PI);
   c.translate(W,H);c.rotate(Math.PI);
  }
@@ -35,9 +37,9 @@ function grass(c,w,h){
  }
 }
 function makeField(scene){
- const mat=new T.MeshBasicMaterial({map:texture(1152,1664,grass)});
- mesh(scene,new T.PlaneGeometry(W,H),mat,9,0,13).rotation.x=-Math.PI/2;
- mesh(scene,new T.PlaneGeometry(155,155),new T.MeshLambertMaterial({color:0x669640}),9,-.045,13).rotation.x=-Math.PI/2;
+ const mat=new T.MeshBasicMaterial({map:texture(W*56,H*56,grass)});
+ mesh(scene,new T.PlaneGeometry(W,H),mat,W/2,0,H/2).rotation.x=-Math.PI/2;
+ mesh(scene,new T.PlaneGeometry(155,155),new T.MeshLambertMaterial({color:0x669640}),W/2,-.045,H/2).rotation.x=-Math.PI/2;
  const white=plain(0xfffcf4),wood=new T.MeshLambertMaterial({color:0x9b5434});
  const netTex=texture(256,256,(c,w,h)=>{
   c.strokeStyle='#ffffffb8';c.lineWidth=2.8;
@@ -62,8 +64,8 @@ function makeField(scene){
   mesh(group,new T.BoxGeometry(GOAL,.08,1.61),net,0,2.48,-.78);
   mesh(group,new T.PlaneGeometry(GOAL,2.54),net,0,1.26,-1.54);
   mesh(group,new T.BoxGeometry(GOAL,.17,.12),col,0,2.53,-1.54);
-  mesh(scene,new T.BoxGeometry(.22,.38,H),wood,side?W+.14:-.14,.17,13);
-  mesh(scene,new T.BoxGeometry(.24,.055,H),white,side?W+.14:-.14,.37,13);
+  mesh(scene,new T.BoxGeometry(.22,.38,H),wood,side?W+.14:-.14,.17,H/2);
+  mesh(scene,new T.BoxGeometry(.24,.055,H),white,side?W+.14:-.14,.37,H/2);
  }
  return home;
 }
@@ -113,12 +115,13 @@ export function followCamera(camera,g,dt,reset=false){
  // Over the bear’s shoulder, easing through centre as the play changes
  // flanks. Turn towards midfield gradually, never flip at a sideline.
  const span=Math.abs(p.x-b.x);
- const turn=-.4*Math.tanh((p.x-4.9)/3.5)*clamp((13-span)/9,0,1);
+ const turn=-.386*Math.tanh((p.x-shoulder)/(W*.19))*clamp((W*.72-span)/(W*.5),0,1);
  const prev=camera.userData.turn??turn;
  const yaw=camera.userData.turn=reset?turn:prev+(turn-prev)*(1-Math.exp(-dt*5));
- const base=wide?8.5:7.4,back=Math.max(p.y,b.y)+base;
+ const base=wide?9.8:8.65,back=Math.max(p.y,b.y)+base;
  const fov=wide?54:72+clamp(2.6*(span-6),0,26);
- const width=Math.min(.99,aspect*Math.tan(fov*Math.PI/360));
+ const slope=wide?.28:.21,tilt=Math.atan(slope/Math.hypot(1,yaw));
+ const width=Math.min(.99,aspect*Math.tan(fov*Math.PI/360)*Math.cos(tilt));
  // Intersect left and right frustum rays for the player, ball and posts.
  // Retreat along the ground, keeping the camera near eye level.
  const left=(yaw-width)/(1+yaw*width),right=(yaw+width)/(1-yaw*width);
@@ -129,16 +132,16 @@ export function followCamera(camera,g,dt,reset=false){
  const [min,max]=interval(back,1.55,1.8,.6);
  const extra=Math.max(0,(min-max)/(right-left));
  const desired=p.x-yaw*(base+extra+6)+(b.x-p.x)*.39;
- const target=V(clamp(desired,min-extra*right,max-extra*left),wide?4.3:3.74,back+extra);
+ const target=V(clamp(desired,min-extra*right,max-extra*left),wide?4.43:3.96,back+extra);
  camera.position.lerp(target,t);
  camera.position.z=Math.max(camera.position.z,Math.max(p.y,b.y)+base*.75);
  // A ricochet can outrun the camera easing. Constrain the lag, too.
  const [lo,hi]=interval(camera.position.z,.68,.55,.12);
  const guard=Math.max(0,(lo-hi)/(right-left));
- camera.position.z=Math.min(43,camera.position.z+guard);
+ camera.position.z=Math.min(H+20,camera.position.z+guard);
  camera.position.x=clamp(camera.position.x,lo-guard*right,hi-guard*left);
- const look=camera.position.clone().add(V(yaw*10,wide?-2.8:-2.1,-10));
- if(camera.position.z===43){
+ const look=camera.position.clone().add(V(yaw*10,-10*slope,-10));
+ if(camera.position.z===H+20){
   // Keep the park's boundary trees behind the lens on a full-width pass.
   const bearing=q=>Math.abs(Math.atan2(q.x-camera.position.x,camera.position.z-q.y)-Math.atan(yaw));
   const edge=Math.max(bearing(p),bearing(b))+.035;
@@ -160,15 +163,15 @@ export function pitchScene(){
  makePark(T,scene);
  const home=makeField(scene),ball=makeBall();scene.add(ball);
  const actors=[0,1,0,1].map((s,i)=>makeActor(T,s,i>1));
- actors.forEach(a=>scene.add(a.root));
+ actors.forEach((a,i)=>{if(i<2)a.root.scale.set(.92,.96,.92);scene.add(a.root);});
  const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:texture(64,64,c=>{
   const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#0c2e18c0');g.addColorStop(.66,'#10261369');g.addColorStop(1,'#0b2b1d00');
   c.fillStyle=g;c.fillRect(0,0,64,64);
  })});
  const shadows=Array.from({length:5},(_,i)=>{
-  const d=i===4?1.12:2.6,m=mesh(scene,new T.PlaneGeometry(d,d*.69),shade);m.rotation.x=-Math.PI/2;return m;
+  const d=i===4?1.12:i<2?2.36:2.6,m=mesh(scene,new T.PlaneGeometry(d,d*.69),shade);m.rotation.x=-Math.PI/2;return m;
  });
- const dots=new T.InstancedMesh(new T.SphereGeometry(1,8,6),plain(0xffed63),55);dots.frustumCulled=false;scene.add(dots);
+ const dots=new T.InstancedMesh(new T.SphereGeometry(1,8,6),plain(0xffed63),90);dots.frustumCulled=false;scene.add(dots);
  const ghost=mesh(scene,new T.RingGeometry(.39,.46,28),new T.MeshBasicMaterial({color:0xffe76e,transparent:true,opacity:.84,depthTest:false,depthWrite:false}));
  ghost.renderOrder=10;
  return {scene,camera,actors,ball,shadows,dots,home,ghost};
@@ -195,7 +198,7 @@ export function makePitch(canvas,radar){
   // Carry the ball to the side of the near boot, so the character's
   // shoulders don't block the view of a forward dribble.
   const p0=g.players[0];
-  const side=Math.tanh((4.9-p0.x)*1.6);
+  const side=Math.tanh((shoulder-p0.x)*1.6);
   const offset=g.owner===0?side*.64*clamp((p0.y-b.y)*1.4,0,1)*clamp(1.3-Math.abs(b.x-p0.x),0,1):0;
   stance+=(offset-stance)*(g.phase==='ready'?1:1-Math.exp(-dt*17));
   home.visible=camera.position.z<H-2;
@@ -221,7 +224,7 @@ export function makePitch(canvas,radar){
   dots.count=0;
   if(aim?.power){
    const p=g.players[0],len=(4+25*aim.power**1.15)**2/16+.69;
-   for(let r=1.42;r<=len&&dots.count<55;r+=.48){
+   for(let r=1.42;r<=len&&dots.count<90;r+=.48){
     const x=p.x+aim.x*r,z=p.y+aim.y*r;
     if(x<0||x>W||z<0||z>H)break;
     const size=r<4?.117:.077;

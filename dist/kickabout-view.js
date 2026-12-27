@@ -84,43 +84,44 @@ function backdrop(c,v){
  c.fillStyle='#ecac56';c.fillRect(-.48,-.48,W+.96,H+.96);
  for(let i=0;i<2;i++){
   c.save();if(i){c.translate(W,H);c.rotate(Math.PI);}
-  for(let j=0;j<13;j++){
+  for(let j=0;j<H/2;j++){
    c.fillStyle=j%2?'#955333':'#a35c30';c.fillRect(-.43,j*2,.36,1.94);
    c.fillStyle='#cc8344';c.fillRect(-.42,j*2,.1,1.94);
    oval(c,-.25,j*2+.23,.05,.05,'#e1bd7f');
-   if(j===3||j===9){
+   if(j===3||j===H/2-4){
     c.fillStyle=i?'#12619d':'#e65743';c.fillRect(-.5,j*2,.48,1.89);
     for(let k=0;k<3;k++)poly(c,'#fffae67a',[-.49,j*2+k*.55+.21],[-.04,j*2+k*.55+.39],[-.04,j*2+k*.55+.61],[-.49,j*2+k*.55+.43]);
    }
   }
   for(const x of [0,W/2+GOAL/2]){
    c.fillStyle=i?'#1665ae':'#cc4133';c.fillRect(x,-.43,(W-GOAL)/2,.4);
-   for(let j=0;j<10;j+=2){
+   for(let j=0;j<(W-GOAL)/1.16-1;j+=2){
     c.fillStyle='#fff3c9';c.fillRect(x+j*.58,-.43,.57,.4);
    }
   }
   c.restore();
  }
  // Alternating cuts, grass flecks, sunshine across one corner.
- for(let i=0;i<12;i++){
-  c.fillStyle=i%2?'#309856':'#279055';c.fillRect(0,i*H/12,W,H/12+.016);
+ for(let i=0;i<16;i++){
+  c.fillStyle=i%2?'#309856':'#279055';c.fillRect(0,i*H/16,W,H/16+.016);
  }
  c.fillStyle=shade(c,5.1,6.6,20,'#b3ec494c','#03724f0a');c.fillRect(0,0,W,H);
- c.fillStyle=shade(c,9,13,16,'#07623c00','#043d3d5c');c.fillRect(0,0,W,H);
+ c.fillStyle=shade(c,W/2,H/2,W*.9,'#07623c00','#043d3d5c');c.fillRect(0,0,W,H);
  for(let i=0;i<9000;i++){
   const x=rnd()*W,y=rnd()*H;
   c.fillStyle=i%2?'#d9f9af2c':'#06462227';c.fillRect(x,y,.035+rnd()*.074,.028+rnd()*.056);
  }
  c.lineWidth=.093;c.strokeStyle='#edffdbd6';c.strokeRect(.04,.04,W-.08,H-.08);
  line(c,[0,H/2],[W,H/2],.092,'#edffdbdf');
- c.beginPath();c.arc(W/2,H/2,3.04,0,TAU);c.stroke();
+ c.beginPath();c.arc(W/2,H/2,W*.169,0,TAU);c.stroke();
  oval(c,W/2,H/2,.165,.165,'#ffffffed');
  for(let i=0;i<2;i++){
   c.save();if(i){c.translate(W,H);c.rotate(Math.PI);}
-  c.strokeRect(3.13,.05,W-6.26,4.27);
-  c.strokeRect(5.05,.05,W-10.1,1.96);
-  oval(c,9,3.15,.135,.135,'#f5ffed');
-  c.beginPath();c.arc(9,3.15,2.1,.59,Math.PI-.59);c.stroke();
+  const box=GOAL*.92,small=GOAL*.622;
+  c.strokeRect(W/2-box,.05,2*box,H*.164);
+  c.strokeRect(W/2-small,.05,2*small,H*.075);
+  oval(c,W/2,H*.121,.135,.135,'#f5ffed');
+  c.beginPath();c.arc(W/2,H*.121,H*.081,.59,Math.PI-.59);c.stroke();
   for(const x of [0,W]){
    c.beginPath();c.arc(x,.04,.84,x?Math.PI/2:0,x?Math.PI:Math.PI/2);c.stroke();
    const s=x?-1:1;
@@ -134,7 +135,7 @@ function backdrop(c,v){
   c.fillStyle=i?'#125696':'#a93836';c.fillRect(left+.24,-1.54,GOAL-.48,.41);
   for(let j=0;j<=16;j++){
    const x=left+GOAL*j/16;
-   line(c,[x,0],[x+(9-x)*.093,-1.31],.038,'#e2ffffa1');
+   line(c,[x,0],[x+(W/2-x)*.093,-1.31],.038,'#e2ffffa1');
   }
   for(let j=0;j<4;j++)line(c,[left+j*.074,-j*.35],[right-j*.074,-j*.35],.044,'#e9fffca6');
   for(const [x,s] of [[left,1],[right,-1]]){

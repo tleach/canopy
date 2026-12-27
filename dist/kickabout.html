@@ -23,7 +23,7 @@
   <canvas id="ground" aria-hidden="true"></canvas>
   <canvas id="perspective" hidden aria-hidden="true"></canvas>
   <canvas id="radar" width="96" height="132" hidden aria-hidden="true"></canvas>
-  <canvas id="pitch" tabindex="-1" aria-label="Football pitch. Move with the joystick and pull back on the blue player to shoot."></canvas>
+  <canvas id="pitch" tabindex="-1" aria-label="Football pitch. Move with the joystick and push from the blue player towards your target to shoot."></canvas>
   <header id="header">
     <div id="bar">
       <a class="circle" id="back" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></a>
@@ -52,7 +52,7 @@
       <div id="gauge" hidden><i id="power"></i></div>
       <button id="go" hidden>Play again</button>
     </div>
-    <div id="kick" class="pad" role="group" aria-label="Pull back, aim, then release to kick">
+    <div id="kick" class="pad" role="group" aria-label="Push towards your target, then release to kick">
       <div class="key"><canvas id="ballIcon" width="96" height="96"></canvas><b id="kickLabel">Kick</b></div>
     </div>
   </div>
@@ -89,7 +89,7 @@
       <p><strong>Beat the clock.</strong> Your first move or kick starts the timer. It keeps ticking while you aim and after goals. The team that conceded restarts automatically. The higher score wins at full time. Level scores mean a draw.</p>
       <p><strong>First to 3.</strong> Play without a timer. Move or kick to restart after a goal. The first team to score three wins.</p>
       <p><strong>Move.</strong> Drag the joystick to dribble. Run into Pip to take the ball. With the pitch-level camera, push up to attack. The small map shows both teams and the ball.</p>
-      <p><strong>Kick.</strong> Touch your player or the gold kick pad and pull away from the target. A longer pull adds power. Move sideways to aim the arrow, then lift your finger. Return to the start of your pull to cancel.</p>
+      <p><strong>Kick.</strong> Touch your player or the gold kick pad and push towards your target. Push further for more power. Adjust the line, then lift your finger to shoot. Slide back to where you started to cancel.</p>
       <p><strong>Find an angle.</strong> Use both thumbs to move and shoot together. Aiming briefly slows play. Try a rebound off the boards if Pip blocks the direct shot.</p>
       <p><strong>Keyboard.</strong> Move with WASD or the arrow keys. Hold Space to charge, steer with the same keys and release to shoot. Press P to pause.</p>
     </div>

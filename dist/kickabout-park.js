@@ -1,3 +1,4 @@
+import {W,H} from './kickabout-engine.js';
 // Fixed scenery. Bake the distant ridges and the two woodland layers once.
 // Coordinates follow the pitch, with the visitor's goal at z = 0.
 export function makePark(T,scene){
@@ -23,7 +24,7 @@ export function makePark(T,scene){
    const row=[0,.47,.77,1].map((q,l)=>{
     const a=tau*i/n+(l===3?0:(rand()-.5)*.032);
     const r=radius*(.71+.28*q)+rand()*3;
-    return [9+Math.sin(a)*r,l?h*q+rand()*.65:-7,13-Math.cos(a)*r];
+    return [W/2+Math.sin(a)*r,l?h*q+rand()*.65:-7,H/2-Math.cos(a)*r];
    });
    if(prev)for(let l=0;l<3;l++){
     const a=prev[l],b=row[l],c=row[l+1],d=prev[l+1];
@@ -74,17 +75,17 @@ export function makePark(T,scene){
  }
  // Leave a valley over the far goal, framing the mountains.
  for(let i=0;i<46;i++){
-  const a=i/46*tau,r=38+rand()*4;
-  tree(9+r*Math.sin(a),13-r*Math.cos(a),(6+rand()*6)*(.62+.44*Math.min(1,Math.abs(Math.sin(a))*3)),true,true);
+  const a=i/46*tau,r=48+rand()*4;
+  tree(W/2+r*Math.sin(a),H/2-r*Math.cos(a),(6+rand()*6)*(.62+.44*Math.min(1,Math.abs(Math.sin(a))*3)),true,true);
  }
  for(let i=0;i<15;i++){
   const x=-19+i*4+rand()*1.2;
-  tree(x,-9-rand()*5,(6+rand()*4)*(.55+.55*Math.min(1,Math.abs(x-9)/13)),i%3===0);
+  tree(x,-9-rand()*5,(6+rand()*4)*(.55+.55*Math.min(1,Math.abs(x-W/2)/13)),i%3===0);
  }
  for(const sign of [-1,1])for(let i=0;i<10;i++){
-  tree(9+sign*(25+rand()*3),-4+i*4.9,6.8+rand()*5,i%3===1);
+  tree(W/2+sign*(29+rand()*3),-4+i*6.2,6.8+rand()*5,i%3===1);
  }
- for(let i=0;i<11;i++)tree(-12+i*4,48+rand()*3,6+rand()*5,i%2===0);
+ for(let i=0;i<11;i++)tree(-12+i*4,H+27+rand()*3,6+rand()*5,i%2===0);
 
  const colours=[0xed4055,0xffbf39,0x2785ff,0xfb6951,0x2fbca3,0x4377ee];
  function fence(x,z,dx,dz,bays,festive){
@@ -94,15 +95,15 @@ export function makePark(T,scene){
    if(i<bays){
     for(const y of [.44,1])beam(point(i,y),point(i+1,y),.072,0xa4714d);
     const p=point(i+.55,0);
-    if((!dx||Math.abs(p[0]-9)>4)&&rand()>.21){
-     const x=p[0]+(dx?0:Math.sign(p[0]-9)*2.65),z=p[2]+(dz?0:Math.sign(p[2]-13)*1.6);
+    if((!dx||Math.abs(p[0]-W/2)>4)&&rand()>.21){
+     const x=p[0]+(dx?0:Math.sign(p[0]-W/2)*2.65),z=p[2]+(dz?0:Math.sign(p[2]-H/2)*1.6);
      for(let j=0;j<4;j++)place(leaves,x+rand()*1.7-.85,.35+rand()*.27,z+rand()*.8,1,.65+rand()*.4,.92,pick([0x517d32,0x75a434,0x2c6833]),rand()*tau);
     }
    }
   }
   if(!festive)return;
   // The posts sit behind the rail, beyond the range of the following camera.
-  if(!dx)x+=Math.sign(x-9)*2.3;
+  if(!dx)x+=Math.sign(x-W/2)*2.3;
   const post=i=>beam(point(i,0),point(i,3.8),.065,0x9c613b);
   for(let i=0;i+3<=bays;i+=3){
    if(dx&&i===6||dz&&i>=9)continue;
@@ -115,8 +116,8 @@ export function makePark(T,scene){
    }
   }
  }
- fence(-9,-3.5,2.4,0,15,true);fence(-9,41.5,2.4,0,15,false);
- for(const x of [-9,27])fence(x,-3.5,0,2.5,18,true);
+ fence(-9,-3.5,(W+18)/15,0,15,true);fence(-9,H+23,(W+18)/15,0,15,false);
+ for(const x of [-9,W+9])fence(x,-3.5,0,(H+26.5)/21,21,true);
 
  const lit=new T.MeshLambertMaterial();
  function batch(parts,geometry,material=lit){
