@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12151c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Play Pinewater Golf, Kickabout, Rally, Alibi, Crown, Gemsmith and more in Canopy. Discover ad-free games and save your favourites to play offline.">
+  <title>Canopy Games</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./library.css">
+  <link rel="preload" href="./Canopy.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./golf-cover.webp" as="image">
+  <script type="module" src="./library.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./" aria-label="Canopy home"><img src="./tile.svg" alt="">Canopy</a>
+    <nav aria-label="Library">
+      <button id="discover" aria-pressed="true"><i data-icon="compass"></i>Discover</button>
+      <button id="offline" aria-pressed="false"><i data-icon="download"></i>Offline<span id="count" hidden></span></button>
+    </nav>
+    <div class="tools">
+      <button id="openSearch" class="circle" aria-label="Search games"><i data-icon="search"></i></button>
+      <label id="searchBox"><i data-icon="search"></i><input id="query" type="search" aria-label="Search games" placeholder="Search games" spellcheck="false" autocomplete="off"><kbd>/</kbd><button class="circle" id="cancel" aria-label="Close search"><i data-icon="close"></i></button></label>
+      <button id="settings" class="circle" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+    </div>
+  </header>
+  <main>
+    <div id="notice" hidden><i data-icon="wifiOff"></i>You’re offline. Open a saved game to play.</div>
+    <section id="featured" aria-label="Featured games" aria-roledescription="carousel">
+      <div id="slide" aria-live="polite"></div>
+      <div class="sliderControls">
+        <div id="pages"></div>
+        <button id="prev" class="circle" aria-label="Previous featured game"><i data-icon="left"></i></button>
+        <button id="next" class="circle" aria-label="Next featured game"><i data-icon="right"></i></button>
+      </div>
+    </section>
+    <section id="library" aria-labelledby="heading">
+      <div class="sectionBar">
+        <h2 id="heading">All games</h2>
+        <div id="filters" role="group" aria-label="Category"></div>
+      </div>
+      <div id="cards"></div>
+      <div id="empty" hidden>
+        <div id="emptySign"></div><h3 id="reason"></h3><p id="advice"></p>
+        <button id="reset" class="action"></button>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to play Canopy games.</noscript>
+    <footer><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a></footer>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="modal" aria-labelledby="dialogName">
+    <button id="close" class="circle" aria-label="Close"><i data-icon="close"></i></button>
+    <div id="sheet"></div>
+  </dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70b206679994e7a',t:'MTc5ODQwMzg4Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70b206679994e7a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

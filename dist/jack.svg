@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="#123835" stroke="#123835" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+  <title>Jack</title>
+  <!-- Slashed doublet and gold piping -->
+  <path fill="#14685e" d="M12 164q4-34 60-46l56 5q34 6 40 41c-43 13-113 13-156 0Z"/>
+  <path fill="#edae40" d="m49 126 36-9 47 7-45 49H67Z"/>
+  <path fill="#c93b26" d="M63 128q32-8 52-5l-37 41Z"/>
+  <path fill="#e9b64a" d="M15 154q9-22 33-27l7 7q-20 8-27 33l-16-3Zm144-8-9 20-16 3 19-30Zm-17-13-24 39-16 1 32-44Z"/>
+  <path fill="none" stroke="#fff5d8" stroke-width="2.6" d="m37 165 12-18m80-12-29 33"/>
+  <path d="M70 45q53-27 69 14 9 10 1 26 19 16 1 29-8 26-40 7L75 81Z"/>
+  <path fill="none" stroke="#73a88c" stroke-width="2.8" d="M131 68q11 6-1 19-9 11 4 22m4-17q7 8 1 13m-11 12q-10 3-13-13"/>
+  <!-- A turned collar -->
+  <path fill="#fff5d8" d="M101 107q-30-13-50 4l21 32 13-13Z"/>
+  <path fill="#df945e" d="m104 86 8 24-39 24-1-36Z"/>
+  <!-- Profile -->
+  <path fill="#f3bd82" d="M55 54q-5 9-2 22L39 92l13 3q4 6 0 11 1 17 20 12l18-8 11-13q11 1 15-12c4-12-10-19-16-8L99 53Z"/>
+  <path fill="#d67548" stroke="none" d="M54 66q10 3 32-7l5 8-8-9-28 3Zm50 20q0-9 8-6-4 0-5 7Zm-36 9 11-10 4 8Z"/>
+  <path fill="none" d="M57 71q9-6 19-1m-21 34q10 0 16-4"/>
+  <path stroke-width="2" d="M58 79q3-4 13-3l-5 4Z"/>
+  <path stroke-width="2.6" fill="none" d="M53 95q5-4 9-1m4-12 5-2m-3 19 4 2"/>
+  <ellipse cx="62" cy="79" rx="3.6" ry="3.8" stroke="none"/>
+  <path d="M72 54q17 8 18 32l10-12q12-8 21 3l-4-31Z"/>
+  <path fill="none" stroke="#73a88c" stroke-width="2.5" d="m90 57 6 10"/>
+  <path fill="#fff5d8" d="M76 131q25-30 47-31l10 23q-24 2-43 24Z"/>
+  <path stroke-width="2.5" fill="none" d="m113 109 5 10m-15-5 6 10m-15-4 7 9m-15-3 8 9"/>
+  <circle cx="77" cy="135" r="8" fill="#e9b64a"/>
+  <path fill="#fff5d8" stroke-width="2.3" d="m74 132 6 6m0-6-6 6"/>
+  <!-- Broad velvet cap -->
+  <path fill="#cc422b" d="M49 57C30 53 24 31 52 24q9-12 34-4c16-3 29 4 33 15q24-2 24 21-1 11-15 12-21-19-79-11Z"/>
+  <path fill="none" stroke="#891f16" stroke-width="3" d="M55 27q-11 8-9 16m30-19q-14 3-18 17m37-15-9 10"/>
+  <path fill="#e9b64a" d="M33 53q50-22 98 0l-4 15q-24-17-78-7Z"/>
+  <path stroke-width="2.8" fill="none" d="M49 54q17-6 36-5"/>
+  <!-- Long curving plume -->
+  <path fill="#218177" d="M97 46C111 6 140 0 164 10q-1 10-17 16l8 3q-12 8-24 8l5 5q-17 0-34 12Z"/>
+  <path fill="none" stroke-width="3" d="M98 51q21-29 56-37m-37 16 7-12m7 4 5-8m-11 15 12 1"/>
+  <path fill="none" stroke="#ffedb7" stroke-width="2.4" d="M105 36q10-14 19-18m7-5 10-3"/>
+  <circle cx="103" cy="51" r="13" fill="#fff5d8"/>
+  <circle cx="103" cy="51" r="7" stroke-width="2.6" fill="#ca402a"/>
+  <circle cx="101" cy="49" r="2" fill="#fffdf5" stroke="none"/>
+</svg>

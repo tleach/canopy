@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#102342">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="A pocket chessboard for two, or play against three computer rivals.">
+  <title>Crown · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./crown.css">
+  <script type="module" src="./crown.js"></script>
+</head>
+<body data-game="crown">
+  <script type="module" src="./entry.js"></script>
+  <svg width="0" height="0" class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="ivory" x1="0" y1="0" x2=".8" y2="1">
+        <stop stop-color="#fff"/><stop offset=".42" stop-color="#fff9e2"/><stop offset=".8" stop-color="#efdbae"/><stop offset="1" stop-color="#cba974"/>
+      </linearGradient>
+      <linearGradient id="onyx" x1=".2" y1="0" x2=".8" y2="1">
+        <stop stop-color="#52627b"/><stop offset=".4" stop-color="#203048"/><stop offset=".82" stop-color="#0e162a"/><stop offset="1" stop-color="#273447"/>
+      </linearGradient>
+      <linearGradient id="metal" x1="0" x2="1" y1="0" y2="1">
+        <stop stop-color="#fff2b7"/><stop offset=".55" stop-color="#ffd384"/><stop offset="1" stop-color="#b6813d"/>
+      </linearGradient>
+      <symbol id="crest" viewBox="0 0 64 54">
+        <path fill="url(#metal)" d="m3 13 17 10L32 5l12 18 17-10-8 26H11ZM12 43h40v6H12Z"/>
+        <path d="m32 18 5 9-5 7-5-7Z" fill="#844b28"/>
+        <g fill="#ffe5ab"><circle cx="4" cy="12" r="3.5"/><circle cx="32" cy="5" r="4"/><circle cx="60" cy="12" r="3.5"/></g>
+      </symbol>
+      <!-- Hand-drawn pieces. Colour, outline and interior engraving are set on each instance. -->
+      <g id="base"><path d="M12 48h40l4 6v3H8v-3Z"/><path d="M13 53h38" stroke="currentColor" stroke-width="2"/></g>
+      <symbol id="piece1" viewBox="0 0 64 64">
+        <path d="M25 29a11 11 0 1 1 14 0c7 4 2 7 0 8q1 7 9 12l3 7H13l3-7q8-5 9-12c-2-1-7-4 0-8Z"/>
+        <path d="M24 35h16M19 49h26" fill="none" stroke="currentColor" stroke-width="2.3"/>
+      </symbol>
+      <symbol id="piece2" viewBox="0 0 64 64">
+        <path d="M14 48q1-12 14-16l3-9-9 10-10 4-5-8 8-11 5-4-1-9 9 5 5-5 1 6q19 1 18 37Z"/>
+        <path d="M37 17q12 7 10 25M16 29l-2 2" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="24" cy="19" r="2.3" fill="currentColor" stroke="none"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece3" viewBox="0 0 64 64">
+        <circle cx="32" cy="9" r="4.3"/>
+        <path d="M13 48q11-3 11-11c-15-9-2-19 8-25 10 6 23 16 8 25q0 8 11 11Z"/>
+        <path d="m38 19-8 10M23 36h18M22 40h20" stroke="currentColor" stroke-width="2.8" fill="none"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece4" viewBox="0 0 64 64">
+        <path d="M14 48q7-6 6-21l-7-5V10h8v6h7v-6h8v6h7v-6h8v12l-7 5q-1 15 6 21Z"/>
+        <path d="M17 22h30M22 27h20M20 43h24" stroke="currentColor" stroke-width="2.1" fill="none"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece5" viewBox="0 0 64 64">
+        <path d="M15 48q6-5 4-12L9 16l13 11-1-16 8 14 3-18 3 18 8-14-1 16 13-11-10 20q-2 7 4 12Z"/>
+        <circle cx="9" cy="16" r="3.3"/><circle cx="21" cy="11" r="3.3"/><circle cx="32" cy="7" r="3.3"/><circle cx="43" cy="11" r="3.3"/><circle cx="55" cy="16" r="3.3"/>
+        <path d="M19 34q13-4 26 0M22 40h20" fill="none" stroke="currentColor" stroke-width="2.3"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece6" viewBox="0 0 64 64">
+        <path d="M29 4h6v5h5v5h-5v7h-6v-7h-5V9h5Z"/>
+        <path d="M14 48q7-7 2-13C0 18 17 11 30 23l2-4 2 4c13-12 30-5 14 12q-5 6 2 13Z"/>
+        <path d="M17 36q15-6 30 0M21 41h22M32 23v8" fill="none" stroke="currentColor" stroke-width="2.3"/>
+        <use href="#base"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <a class="round" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1><svg aria-hidden="true" viewBox="0 0 64 54"><use href="#crest"/></svg>Crown</h1>
+      <button class="round" id="help" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <div class="player" id="far"><button id="opponent" aria-haspopup="dialog"></button><span id="farTakes" class="takes"></span></div>
+    <section class="frame" aria-label="Chessboard">
+      <div id="board" role="group" aria-label="Tap a piece and a destination, or drag to move"></div>
+      <svg id="guide" aria-hidden="true" viewBox="0 0 800 800"><path id="arrow"/></svg>
+      <div id="lift" aria-hidden="true" hidden></div>
+    </section>
+    <div class="player" id="near"><span id="player"></span><span id="nearTakes" class="takes"></span></div>
+    <section class="readout">
+      <div><p id="status" role="status" aria-live="polite"></p><p id="note" aria-live="polite"></p></div>
+      <button id="moves" aria-label="Move history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12M3 5h.2M3 12h.2M3 19h.2"/></svg><span id="last"></span></button>
+    </section>
+    <nav aria-label="Board controls">
+      <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 2 11l6 6M3 11h11a6 6 0 0 1 1 12" transform="translate(0 -2)"/></svg>Undo</button>
+      <button id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 2 5 5-5 5M21 7H8a5 5 0 0 0-5 5m5 10-5-5 5-5m-5 5h13a5 5 0 0 0 5-5"/></svg>Flip</button>
+      <button id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New</button>
+    </nav>
+    <p id="storage" hidden>Storage unavailable. This game will only last until you leave.</p>
+  </main>
+
+  <dialog id="setup" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">New game</h2>
+    <fieldset id="mode">
+      <legend>Opponent</legend>
+      <button id="cpu" aria-pressed="true">Computer</button><button id="local" aria-pressed="false">Two players</button>
+    </fieldset>
+    <fieldset id="strength">
+      <legend>Computer strength</legend>
+      <button id="rookie">Gentle</button><button id="regular">Club</button><button id="expert">Expert</button>
+    </fieldset>
+    <fieldset id="colour">
+      <legend>Play as</legend>
+      <button id="white">White</button><button id="black">Black</button>
+    </fieldset>
+    <p id="shared" hidden>Take turns on this board. Use Flip to switch the view at any time.</p>
+    <p id="warning">Starting a game replaces your current match.</p>
+    <button class="primary" id="start">Start game</button>
+    <button class="dismiss" id="cancel">Cancel</button>
+  </dialog>
+  <dialog id="promotion" aria-labelledby="promoteTitle">
+    <h2 id="promoteTitle">Promote pawn</h2>
+    <div id="options"></div>
+    <button class="dismiss" id="back">Cancel</button>
+  </dialog>
+  <dialog id="records" aria-labelledby="recordsTitle">
+    <h2 id="recordsTitle">Moves</h2>
+    <table><thead><tr><th>Turn</th><th>White</th><th>Black</th></tr></thead><tbody id="history"></tbody></table>
+    <button class="primary" id="done">Done</button>
+  </dialog>
+  <dialog id="rules" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">How to play</h2>
+    <p>Trap the other king. When it’s attacked, it’s in <b>check</b>. When no move gets it out of check, it’s <b>checkmate</b> and you win.</p>
+    <p>White starts. Tap a piece to see its moves. Tap a dot to move or a ring to capture. You can also drag. Try <b>Hint</b> for a suggestion or <b>New</b> to play a friend on this device.</p>
+    <ul id="pieces"></ul>
+    <p><b>Castling</b> moves the king two squares towards a rook. Both must be unmoved with a clear path between them. The king cannot start, pass or finish in check.</p>
+    <p><b>En passant</b> lets a pawn capture an enemy pawn that just moved two squares alongside it, as though it had moved one square. It only works on the very next turn.</p>
+    <p>Crown calls a <b>draw</b> for stalemate, insufficient mating material, three occurrences of the same position or 50 moves by each side without a capture or pawn move.</p>
+    <button class="primary" id="got">Got it</button>
+  </dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70b20789e0e4e7a',t:'MTc5ODQwMzg4NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70b20789e0e4e7a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#082f31">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Canopy">
+<title>Pinewater Golf · Canopy</title>
+<meta name="description" content="Play 18 holes of 3D golf in the mountains at Rowan Vale. Swipe to swing, shape your shots and read the greens.">
+<link rel="icon" href="./tile.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./golf.css">
+<script type="module" src="./entry.js"></script>
+<script type="module" src="./golf.js"></script>
+</head>
+<body data-game="golf">
+<main id="course">
+ <canvas id="links" aria-label="Golf course. Drag sideways to aim. Swipe upwards to swing." tabindex="0"></canvas>
+ <canvas id="gesture" aria-hidden="true"></canvas>
+ <header>
+  <a class="circle" aria-label="Back to Canopy" href="./"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <button id="card" aria-label="View scorecard">
+   <strong id="number">01</strong>
+   <span><b id="name">The Avenue</b><small id="par">Par 4</small></span>
+   <span class="score"><b id="score">E</b><small>Round</small></span>
+  </button>
+  <button id="help" class="circle" aria-label="How to play">?</button>
+ </header>
+ <aside>
+  <div class="readout"><svg viewBox="0 0 24 24"><path d="M6 22V2l14 5-14 6"/></svg><strong id="left"></strong><small id="lie"></small></div>
+  <div class="readout"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 21V3m-7 8 7-8 7 8"/></svg><span id="wind"></span></div>
+ </aside>
+ <button id="map" aria-label="Open course map and choose a target"><canvas width="196" height="304" id="mini"></canvas><span>Map</span></button>
+ <div id="flight" role="status" hidden></div>
+ <div id="marker" hidden></div>
+ <div id="panel">
+  <div id="swingHint">Swipe up to swing</div>
+  <div id="meter" aria-hidden="true"><div id="fill"></div><i id="mark"></i></div>
+  <div id="tools">
+   <button id="bag"><svg viewBox="0 0 24 24"><path d="M18 2L8 20H2l1-4h7M15 8l-2-1"/></svg><span><b id="club"></b><small id="range"></small></span></button>
+   <div id="steer">
+    <button id="minus" aria-label="Aim left">‹</button>
+    <button id="reset" aria-label="Restore recommended aim and club"><strong id="aim"></strong><small>Re-centre</small></button>
+    <button id="plus" aria-label="Aim right">›</button>
+   </div>
+   <div id="target"><b id="power"></b><small>Target pace</small></div>
+  </div>
+ </div>
+ <div id="outcome" hidden>
+  <small id="detail"></small><h2 id="message"></h2>
+  <button class="primary" id="next">Next shot</button>
+ </div>
+ <small id="warning" hidden>Local saves unavailable</small>
+</main>
+<dialog id="menu" aria-labelledby="heading">
+ <div class="title"><h2 id="heading">Pinewater Golf</h2><button class="circle" aria-label="Close" id="close">×</button></div>
+ <section id="instructions">
+  <p>Play 18 holes at Rowan Vale. Try to beat par 72. Tap the hole name to see your card.</p>
+  <h3>Aim</h3>
+  <p>Drag sideways on the course or tap ‹ and › to aim. Tap the map to pick a landing spot. Tap the club to change it. The gold mark is a suggested swing speed.</p>
+  <h3>Swing</h3>
+  <p>Swipe up on the grass and lift. A quicker swipe hits harder. For full power, cover about half the screen in 0.4 seconds. Try a slower stroke for short shots.</p>
+  <p>Angle the end left for a draw or right for a fade. The wind arrow shows which way the ball will drift. On the green, read the slope arrow and putt against the break.</p>
+  <p>Water and out of bounds cost an extra stroke. Water gives a drop on dry land. Out of bounds means playing again from the same spot.</p>
+  <p>On a keyboard, use left and right to aim. Hold Space to build power, then release to swing. Hold A or D for draw or fade.</p>
+ </section>
+ <section id="chart" hidden><p>Tap the map to aim. The dashed line shows the route to the flag.</p><canvas id="atlas" width="600" height="760"></canvas><button id="auto" class="primary">Restore suggested line</button></section>
+ <section id="clubs" hidden></section>
+ <section id="scores" hidden>
+  <p id="standing"></p><div id="table"></div>
+  <button class="primary" id="restart">New round</button>
+ </section>
+ <section id="confirm" hidden><p>Start again at the first tee? This will clear your current round.</p><button class="primary" id="clear">Start new round</button></section>
+ <section id="noGPU" hidden><p>Pinewater needs WebGL 2 for the course. Try reopening it in a browser with hardware acceleration.</p><a class="primary" href="./">Back to Canopy</a></section>
+</dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70b206e6b45319e',t:'MTc5ODQwMzg4Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70b206e6b45319e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>

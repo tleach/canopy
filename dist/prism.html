@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#231331">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Deduce the secret combination of four gems in eight tries.">
+  <title>Prism · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./tabletop.css">
+  <link rel="stylesheet" href="./prism.css">
+  <script type="module" src="./prism.js"></script>
+</head>
+<body data-game="prism">
+  <script type="module" src="./entry.js"></script>
+  <main>
+    <header>
+      <a class="round" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Pri<em>sm</em></h1>
+      <button class="round" id="help" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <div class="stats"><button class="small" id="mode"></button><span>Try <strong id="turn"></strong> / 8</span><span>Solved <strong id="count"></strong></span></div>
+    <div class="playfield"><div id="case"><div id="secret" aria-label="Secret code"></div><div id="board" role="group" aria-label="Guesses"></div></div></div>
+    <aside>
+      <div id="legend"><span><i class="exact"></i>Right place</span><span><i class="near"></i>Wrong place</span></div>
+      <p id="note" role="status"></p>
+      <div id="palette" role="group" aria-label="Choose a gem"></div>
+      <nav><button id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>New game</button><button id="erase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H22V19H9L2 12ZM12 9l6 6m0-6-6 6"/></svg>Erase</button><button class="primary" id="guess">Check</button></nav>
+      <p id="storage" hidden>Storage unavailable. Progress may be lost.</p>
+    </aside>
+  </main>
+  <dialog id="modal" aria-labelledby="heading"><h2 id="heading"></h2><section id="sheet"></section><button id="close">Close</button></dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70b207bbf6c4e7a',t:'MTc5ODQwMzg4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70b207bbf6c4e7a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

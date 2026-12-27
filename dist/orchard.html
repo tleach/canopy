@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153a31">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Link fruit powers and earn stars across 100 levels, endless orchards and a daily offline challenge.">
+  <title>Orchard Rush · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./orchard.css">
+  <link rel="stylesheet" href="./orchard-art.css">
+</head>
+<body data-game="orchard">
+  <script type="module" src="./entry.js"></script>
+  <script type="module" src="./orchard.js"></script>
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <defs id="symbols"></defs>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="stars" viewBox="0 0 24 24"><path d="M10 1Q11 10 20 12 11 13 10 23 9 13 0 12 9 10 10 1M20 0Q20 4 24 5 20 6 20 10 19 6 15 5 19 4 20 0" fill="currentColor"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <a href="./" class="circle" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Orchard <em>Rush</em></h1>
+      <div>
+        <button id="sound" class="circle" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="m16 9 6 6m-6 0 6-6"/></svg></button>
+        <button id="help" class="circle" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+      </div>
+    </header>
+    <div class="routes">
+      <button id="map" class="route" aria-label="Orchard map" title="Orchard map"></button>
+    <div id="modes" role="group" aria-label="Game mode">
+      <button id="harvest">Harvest</button><button id="relaxed">Relaxed</button>
+    </div>
+      <button id="daily" class="route" aria-label="Daily challenge" title="Daily challenge"></button>
+    </div>
+    <button type="button" id="objectives" class="summary" aria-label="Round goals">
+      <div class="stats">
+        <div><span id="stageLabel">Level</span><strong id="level"></strong></div>
+        <div><span>Score <b id="skill"></b></span><strong id="score"></strong><i class="meter"><i id="progress"></i></i></div>
+        <div><span id="movesLabel">Moves left</span><strong id="moves"></strong></div>
+      </div>
+      <div id="order">
+        <strong id="objective">Collect</strong>
+        <div id="goals"></div>
+        <div id="sunlight" role="img"></div>
+      </div>
+    </button>
+    <section id="tray" aria-label="Orchard">
+      <div id="board" role="group" aria-label="Fruit to swap"></div>
+      <div id="flare" aria-hidden="true"></div>
+    </section>
+    <div id="note" role="status" aria-live="polite"></div>
+    <nav aria-label="Game controls">
+      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="shuffle"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1.5-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>Shuffle</button>
+      <button id="restart"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>Restart</button>
+    </nav>
+  </main>
+  <dialog id="modal" aria-labelledby="heading"><section id="sheet"></section></dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70b208a4b814e7a',t:'MTc5ODQwMzg4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70b208a4b814e7a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

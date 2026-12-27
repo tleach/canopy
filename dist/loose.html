@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091834">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Move the brass pegs to untangle a tide of colourful ropes. Play endless puzzles offline.">
+  <title>Loose Ends · Canopy</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./loose.css">
+  <script type="module" src="./loose.js"></script>
+</head>
+<body data-game="loose">
+  <script type="module" src="./entry.js"></script>
+  <main>
+    <header>
+      <a href="./" class="round" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></a>
+      <h1>Loose <em>Ends</em></h1>
+      <button id="help" class="round" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 13 12 15M12 19h0"/></svg></button>
+    </header>
+    <section id="stats" aria-label="Level progress">
+      <div>Level<strong id="level"></strong></div>
+      <div>Crossings<strong id="count"></strong></div>
+      <div>Moves<strong id="moves"></strong></div>
+    </section>
+    <section id="board" aria-label="Rope board. Move pegs with taps or drags.">
+      <svg id="instrument" aria-hidden="true" viewBox="0 0 420 420">
+        <defs>
+          <linearGradient id="brass" x2=".32" y2="1">
+            <stop stop-color="#fffdd5"/><stop offset=".23" stop-color="#ffc662"/><stop offset=".49" stop-color="#ad6619"/><stop offset=".77" stop-color="#faca76"/><stop offset="1" stop-color="#8f4b0d"/>
+          </linearGradient>
+          <radialGradient id="face" cx=".35" cy=".2" r=".84">
+            <stop stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffda74"/><stop offset=".9" stop-color="#e89c35"/><stop offset="1" stop-color="#9f5010"/>
+          </radialGradient>
+          <radialGradient id="sea" cx=".44" cy=".26" r=".75">
+            <stop stop-color="#193e68"/><stop offset=".72" stop-color="#112c50"/><stop offset="1" stop-color="#091a36"/>
+          </radialGradient>
+          <pattern id="twine" width="9" height="16" patternUnits="userSpaceOnUse" y="-8">
+            <path d="M2 0 Q11 7 2 16" stroke="#1b072c" opacity=".34" stroke-width="2.2" fill="none"/>
+            <path d="M0 0 Q9 7 0 16" stroke="#fff9ee" opacity=".56" stroke-width="1.8" fill="none"/>
+          </pattern>
+          <g id="point"><path d="M210 50 226 196 210 210 194 196Z"/><path d="M210 50V210L226 196Z" fill="#041436"/></g>
+        </defs>
+        <circle cx="210" cy="210" r="205" fill="url(#sea)" stroke="url(#brass)" stroke-width="3"/>
+        <circle cx="210" cy="210" r="199" stroke="#c6e8ff" opacity=".32" stroke-width="7" stroke-dasharray="1 9.42" fill="none"/>
+        <circle cx="210" cy="210" r="171" stroke="#bddeff" opacity=".17" stroke-width="1" fill="none"/>
+        <g fill="#cfebff" opacity=".105">
+          <circle cx="210" cy="210" r="102" stroke="#c6e8ff" stroke-width="2" fill="none"/>
+          <circle cx="210" cy="210" r="115" stroke="#c6e8ff" stroke-dasharray="1 3" stroke-width="8" fill="none"/>
+          <g transform="translate(63 63) scale(.7)">
+            <use href="#point" transform="rotate(45 210 210)"/><use href="#point" transform="rotate(135 210 210)"/>
+            <use href="#point" transform="rotate(225 210 210)"/><use href="#point" transform="rotate(315 210 210)"/>
+          </g>
+          <use href="#point"/><use href="#point" transform="rotate(90 210 210)"/>
+          <use href="#point" transform="rotate(180 210 210)"/><use href="#point" transform="rotate(270 210 210)"/>
+        </g>
+        <g id="holes"></g>
+        <g id="ropes"></g>
+        <g id="pegs"></g>
+      </svg>
+      <div id="targets" role="group" aria-label="Sockets clockwise from the top"></div>
+    </section>
+    <div id="status">
+      <p id="note" role="status" aria-live="polite"></p>
+      <button id="next" class="gold" hidden>Next knot</button>
+    </div>
+    <nav aria-label="Game controls">
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11q7 0 7 9"/></svg>Undo</button>
+      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button>
+      <button id="reset"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/></svg>Reset</button>
+    </nav>
+    <p id="storage" hidden>Progress can’t be saved on this device.</p>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <section id="rules">
+      <p>Untangle the ropes until no two cross. Ropes joined at the same peg are fine.</p>
+      <p>Drag a peg to a glowing empty socket, or tap the peg and then the socket. Tap a different peg to select it.</p>
+      <p>A peg can pass over ropes below its strands. If a rope lies on top, it blocks the way and lights up red. Free the top rope first.</p>
+      <p>Hint picks up a peg and lights up a socket. Sometimes you’ll need an extra crossing before the ropes come free.</p>
+    </section>
+    <p id="confirm">Put the pegs back where they started on this level?</p>
+    <button id="accept" class="gold">Got it</button>
+    <button id="cancel">Keep playing</button>
+  </dialog>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70b20917ce84e7a',t:'MTc5ODQwMzg4OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70b20917ce84e7a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
