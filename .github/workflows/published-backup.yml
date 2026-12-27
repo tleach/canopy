@@ -1,0 +1,51 @@
+name: Back up published Canopy files
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.canopy/releases.json'
+      - '.canopy/snapshot.mjs'
+
+concurrency:
+  group: canopy-static-snapshot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    if: github.repository_id == '1514207396' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: .canopy
+      - name: Read and validate public files without executing them
+        run: node .canopy/snapshot.mjs
+      - name: Save a separate branch for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.releases[-1].version' .canopy/releases.json)
+          [[ "$version" =~ ^[1-9][0-9]*$ ]]
+          test -s dist/index.html
+          test -s dist/sw.js
+          test -s .canopy/static-files.json
+          ref="refs/heads/published/v$version"
+          git config --local credential.helper '!gh auth git-credential'
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags origin "$ref"
+            git show FETCH_HEAD:.canopy/static-files.json | cmp - .canopy/static-files.json
+            echo "Identical snapshot already recorded for v$version."
+            exit 0
+          fi
+          git add --sparse -f -- dist .canopy/static-files.json
+          git -c user.name='Canopy backup' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive published Canopy v$version"
+          git push origin "HEAD:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$(git rev-parse HEAD)"
