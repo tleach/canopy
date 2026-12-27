@@ -1,0 +1,112 @@
+// Snapshot only the published, same-origin PWA. No HTML or JS from the site
+// is evaluated. This runs before the workflow receives its GitHub credential.
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const base = new URL('https://canopy-solitaire.dewyturtle8.chatgpt.site/');
+const release = JSON.parse(await readFile('.canopy/releases.json', 'utf8')).releases.at(-1);
+const expected = release.files - 1; // .openai/hosting.json is outside dist
+assert(Number.isSafeInteger(expected) && expected >= 175 && expected < 1000);
+const formats = {
+  html: /text\/html/, js: /(javascript|ecmascript|text\/plain)/, css: /text\/css/,
+  webmanifest: /json|manifest/, json: /json/, txt: /text\/plain/, svg: /image\/svg/,
+  webp: /image\/webp/, png: /image\/png/, jpg: /image\/jpeg/, jpeg: /image\/jpeg/,
+  woff2: /font|woff/, ico: /image/, mp3: /audio/, ogg: /audio/, wav: /audio/
+};
+const filename = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}\.([a-z0-9]+)$/;
+function allowed(name) {
+  const match = filename.exec(name);
+  return match && !name.includes('..') && Object.hasOwn(formats, match[1]);
+}
+const sum = bytes => createHash('sha256').update(bytes).digest('hex');
+const build = bytes => Number(bytes.toString().match(/\bconst\s+build\s*=\s*(\d+)/)?.[1]);
+const files = new Map(), pending = new Set(), tried = new Set();
+const plan = name => { if (allowed(name) && !tried.has(name)) pending.add(name); };
+const sleep = n => new Promise(resolve => setTimeout(resolve, n));
+
+async function request(name) {
+  assert(allowed(name));
+  const url = new URL(name, base);
+  assert.equal(url.origin,base.origin);
+  for (let attempt=0; attempt<4; attempt++) {
+    let reply;
+    try {
+      reply = await fetch(url, {redirect:'manual', signal:AbortSignal.timeout(25000),
+        headers:{'Cache-Control':'no-cache', 'User-Agent':'Canopy-release-backup/1.0'}});
+    } catch (e) {
+      if (attempt === 3) throw e;
+      await sleep(1400 * (attempt+1));
+      continue;
+    }
+    if (reply.status === 404) return null;
+    if (reply.status === 429 || reply.status >= 500) {
+      await sleep(2500 * (attempt+1)); continue;
+    }
+    if (reply.status !== 200) throw Error(name+' returned HTTP '+reply.status);
+    const type = reply.headers.get('content-type')?.toLowerCase() || '';
+    const ext = name.split('.').at(-1);
+    if (type.startsWith('text/html') && ext !== 'html') {
+      console.log('HTML fallback for '+name);
+      return null;
+    }
+    if (!formats[ext].test(type) && !type.includes('application/octet-stream'))
+      throw Error('Unexpected content type for '+name+': '+type.slice(0,55));
+    const data = Buffer.from(await reply.arrayBuffer());
+    assert(data.length && data.length < 16*1024*1024, 'Invalid file size for '+name);
+    if (ext==='html') assert(/<html[\s>]/i.test(data.toString()) && /canopy/i.test(data.toString()),'Unexpected page '+name);
+    else assert(!/^\s*<(?:!doctype html|html)/i.test(data.toString('utf8',0,200)), 'Unexpected HTML for '+name);
+    if (ext==='webp') assert.equal(data.toString('ascii',8,12),'WEBP');
+    if (ext==='png') assert.equal(data.toString('ascii',1,4),'PNG');
+    if (ext==='woff2') assert.equal(data.toString('ascii',0,4),'wOF2');
+    if (ext==='webmanifest'||ext==='json') JSON.parse(data.toString());
+    return data;
+  }
+  throw Error('Could not download '+name);
+}
+function discover(name, data) {
+  if (!/\.(css|js|webmanifest|html|json)$/.test(name) || name==='three.module.min.js') return;
+  const src = data.toString();
+  for (const match of src.matchAll(/['"\x60(](?:\.\/|\/)?([a-zA-Z0-9][a-zA-Z0-9._-]{0,100}\.[a-z0-9]+)(?=['"\x60)?#])/g)) plan(match[1]);
+  if (name==='library.js') {
+    for (const [,id] of src.matchAll(/\bid\s*:\s*['"]([a-z0-9-]+)['"]\s*,\s*name\s*:/g)) {
+      for (const suffix of ['.html','.css','.js','-engine.js','-cover.webp']) plan(id+suffix);
+    }
+  }
+}
+const sw = await request('sw.js');
+assert(sw && build(sw)===release.version,'Published service worker does not match release '+release.version);
+files.set('sw.js',sw);
+tried.add('sw.js');
+discover('sw.js',sw);
+for (const n of ['index.html','library.js','library.css','manifest.webmanifest','entry.js','offline.js','app.js']) plan(n);
+await mkdir('dist');
+while (pending.size) {
+  const batch = [...pending].slice(0,4);
+  for (const name of batch) { pending.delete(name); tried.add(name); }
+  assert(tried.size<expected*2,'Unexpected asset count');
+  await Promise.all(batch.map(async name=>{
+    const data = await request(name);
+    if (!data) return;
+    files.set(name,data);
+    discover(name,data);
+  }));
+}
+const names = [...files.keys()].sort();
+console.log('Public files:',names.length,'expected:',expected);
+console.log(names.join(' '));
+assert.equal(build(files.get('library.js')),release.version);
+assert.equal(build(files.get('app.js')),release.version);
+for (const n of ['index.html','golf.html','kickabout.html','golf-engine.js','kickabout-engine.js','three.module.min.js','manifest.webmanifest']) assert(files.has(n),'Missing '+n);
+assert.equal(names.length,expected,'Unexpected file count. Inspect the release before saving.');
+assert.equal(sum(await request('sw.js')),sum(sw),'Release changed while downloading');
+const entries = [];
+for (const name of names) {
+  const bytes = files.get(name);
+  await writeFile('dist/'+name,bytes,{flag:'wx'});
+  entries.push({name,bytes:bytes.length,sha256:sum(bytes)});
+}
+const total = entries.reduce((n,f)=>n+f.bytes,0);
+console.log('Total static bytes:',total);
+assert(total<release.bytes && total>release.bytes-expected*1600-24576,'Unexpected size compared to release archive');
+await writeFile('.canopy/static-files.json',JSON.stringify({version:release.version, files:entries},null,2)+'\n');
