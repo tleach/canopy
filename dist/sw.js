@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=29;
+const build=31;
 const scope = new URL(self.registration.scope);
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
@@ -8,7 +8,7 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  'golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
+  'spider-cover.svg','golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
   'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
@@ -17,7 +17,8 @@ const shell = [
 const endless = ['endless.js','endless.css'];
 const tabletop=['tabletop.css','tabletop.js'];
 const packs = {
-  golf:['golf.html','golf.css','golf.js','golf-engine.js','golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-sky.webp','three.module.min.js'],
+  spider:['spider.html','spider.css','spider.js','spider-engine.js'],
+  golf:['golf.html','golf.css','golf.js','golf-engine.js','golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],
   kickabout:['kickabout.html','kickabout.css','kickabout.js','kickabout-engine.js','kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
   rally:['rally.html','rally.css','rally.js','rally-engine.js','rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
   alibi:['alibi.html','alibi.css','alibi.js','alibi-engine.js','alibi-cases.js'],

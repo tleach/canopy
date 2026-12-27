@@ -212,3 +212,39 @@ dialog{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #flare .beam{background:#fffde6;box-shadow:0 0 6px #ffe976,0 0 14px #ffb326}
 #flare .ring{border:3px solid #fffab6;box-shadow:0 0 11px #ffdd67,inset 0 0 12px #ffbd34}
 #flare .flight{z-index:1}
+
+/* Each Market Day star stays next to its own goal as the board changes. */
+#marketGoals{position:relative;display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:4px 5px;line-height:1.2;font-size:clamp(14px,3.8vw,16px);font-weight:550;font-variant-numeric:tabular-nums}
+.marketTask{display:flex;align-items:center;gap:4px}
+.marketTask:first-child{grid-column:1/-1;color:var(--gold);padding-right:21px}
+.marketTask .orchArt{height:19px;width:19px;opacity:.5;filter:grayscale(1)}
+.marketTask.met{color:var(--gold)}
+.marketTask.met .orchArt{opacity:1;filter:drop-shadow(0 1px 2px #402003)}
+.marketTask b{color:#acf781;font-size:14px}
+.marketInfo{position:absolute;top:0;right:0;border:1px solid #d7e9caaa;border-radius:50%;width:18px;height:18px;color:#d7e9ca;text-align:center;font-size:14px;line-height:16px}
+@media(max-width:370px),(orientation:landscape) and (max-height:760px){
+ #marketGoals{font-size:14px;row-gap:2px}
+ .marketTask{gap:3px}
+ .marketTask .orchArt{width:16px;height:16px}
+}
+
+@media(max-width:355px),(orientation:landscape) and (max-width:670px){
+ #marketGoals{font-size:13px;column-gap:3px}
+ .marketTask:not(:first-child) b{display:none}
+ .marketTask.met .orchArt{filter:drop-shadow(0 0 2px #fb9706)}
+}
+@media(orientation:landscape) and (max-height:350px){
+ .summary{padding:5px 8px}
+ .stats{padding-bottom:4px;margin-bottom:4px}
+ .stats span{font-size:13px}
+ .meter{bottom:-5px}
+}
+@media(orientation:landscape) and (max-height:760px){
+ #objectives:has(#marketGoals:not([hidden])){align-self:start;height:max-content;min-height:120px}
+}
+@media(orientation:landscape) and (max-width:755px){
+ #objectives:has(#marketGoals:not([hidden])){min-height:109px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #objectives:has(#marketGoals:not([hidden])){min-height:100px}
+}

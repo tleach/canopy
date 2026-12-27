@@ -327,7 +327,9 @@ test('Orchard Rush · saved v20 round keeps its rules, score, board and mute set
   assert.equal(ui.saved().unlocked.harvest,25);
   assert.ok(ui.game().legacy);
   ui.press('restart');ui.press('action0');
-  assert.equal(ui.nodes.stageLabel.textContent,'Market');
+  assert.equal(ui.nodes.stageLabel.textContent,'Market Day');
+  assert.match(ui.nodes.marketGoals.innerHTML,/Play all 10 moves to advance/);
+  assert.match(ui.nodes.marketGoals.innerHTML,/Fire 2 powers at once/);
   assert.equal(ui.game().left,10);
   assert.equal(ui.saved().best.harvest,4000);
 });

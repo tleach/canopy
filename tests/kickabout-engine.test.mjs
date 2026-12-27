@@ -65,6 +65,8 @@ test('Kickabout · fast kick down the middle is blockable, goalpost and sideboar
  const wall=clearLane();
  kick(wall,{x:1,y:0,power:1});
  advance(wall,.31,still,rng,emit);
+ assert.ok(wall.ball.vx>0&&wall.ball.x<W-BR);
+ advance(wall,.1,still,rng,emit);
  assert.ok(wall.ball.vx<0);assert.ok(events.some(([e])=>e==='wall'));
 });
 test('Kickabout · scoring, conceding kick-off, own goal, third goal, and reload during celebration',()=>{

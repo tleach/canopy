@@ -62,9 +62,11 @@ test('Kickabout · a keeper commits after the kick, with limited acceleration an
   assert.equal(k.x,mid);assert.equal(k.dive,0);
   let extended=false,stopped=false;
   for(let i=0;i<60;i++){
-   const prev=k.x;
+   const prev=k.x,velocity=k.vx;
    advance(g,1/120,still,rng,e=>{if(e==='save')stopped=true;});
-   assert.ok(Math.abs(k.x-prev)<=6.51/120&&Math.abs(k.x-mid)<GOAL/2);
+   assert.ok(Math.abs(k.x-prev)*120<=[5.5,6.3,7.25][level]+1e-9);
+   assert.ok(Math.abs(k.vx-velocity)*120<=[29,35,42][level]+1e-9);
+   assert.ok(Math.abs(k.x-mid)<GOAL/2);
    assert.ok(Math.abs(k.dive)<=1);
    if(k.dive>.2)extended=true;
   }

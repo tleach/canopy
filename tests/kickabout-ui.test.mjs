@@ -47,15 +47,15 @@ function open(w=390,h=844,store=new Map()){
 test('Kickabout · direct player drag previews power, sweeps left and right, then launches along the arrow',()=>{
  for(const [w,h] of [[320,568],[390,844],[844,390],[1440,810]]){
   const {point,view,events,ids}=open(w,h);
-  const {x,y}=view.map.screen(9,16),side=view.map.wide;
-  const pull=(distance,offset,kind='move')=>point('pitch',kind,x+(side?-distance:offset),y+(side?offset:distance));
-  point('pitch','down',x,y);pull(23,0);
+  const {x,y}=view.map.screen(view.g.players[0].x,view.g.players[0].y),side=view.map.wide;
+  const push=(distance,offset,kind='move')=>point('pitch',kind,x+(side?distance:offset),y+(side?offset:-distance));
+  point('pitch','down',x,y);push(23,0);
   const light=view.aim.power;assert.ok(light>0&&light<.55);
-  pull(70,13);assert.ok(view.aim.x<0&&view.aim.y<0&&view.aim.power>light);
+  push(70,-13);assert.ok(view.aim.x<0&&view.aim.y<0&&view.aim.power>light);
   assert.equal(ids.gauge.hidden,false);
-  pull(70,-13);assert.ok(view.aim.x>0&&view.aim.y<0);
+  push(70,13);assert.ok(view.aim.x>0&&view.aim.y<0);
   const {x:dx,y:dy}=view.aim;
-  pull(70,-13,'up');
+  push(70,13,'up');
   assert.equal(view.aim,undefined);assert.equal(view.g.owner,null);
   assert.deepEqual(events,['kick']);
   assert.ok(Math.abs(view.g.ball.vx/view.g.ball.vy-dx/dy)<1e-8);
@@ -65,25 +65,25 @@ test('Kickabout · direct player drag previews power, sweeps left and right, the
 test('Kickabout · two thumbs independently dribble and aim, lost touches and dead zone never fire',()=>{
  const {tick,point,view,ids,events}=open();
  point('stick','down',62,778);point('stick','move',97,778);
- tick(14);const x=view.g.players[0].x;assert.ok(x>9);
- point('kick','down',330,775,2);point('kick','move',350,828,2);
- tick(8);assert.ok(view.g.players[0].x>x);assert.ok(view.aim.x<0);
+ tick(14);const x=view.g.players[0].x;assert.ok(x>engine.W/2);
+ point('kick','down',330,775,2);point('kick','move',350,722,2);
+ tick(8);assert.ok(view.g.players[0].x>x);assert.ok(view.aim.x>0&&view.aim.y<0);
  point('stick','up',98,778);assert.ok(view.aim);assert.equal(ids.knob.style.transform,'none');
- point('kick','cancel',350,828,2);assert.equal(view.aim,undefined);
- point('kick','down',330,775,3);point('kick','move',330,820,3);point('kick','up',330,774,3);
+ point('kick','cancel',350,722,2);assert.equal(view.aim,undefined);
+ point('kick','down',330,775,3);point('kick','move',330,730,3);point('kick','up',330,774,3);
  assert.ok(!events.includes('kick'));
- point('kick','down',330,775,4);point('kick','up',332,837,4);
+ point('kick','down',330,775,4);point('kick','up',332,713,4);
  assert.equal(events.at(-1),'kick');
 });
 test('Kickabout · walking into Pip, pause mid-drag, reload, options and a keyboard shot',()=>{
  const {tick,point,view,ids,press,events,document,keyboard,store}=open();
  press('level','level1');assert.equal(view.g.level,1);
  point('stick','down',62,746);tick(12);
- point('kick','down',320,760,2);point('kick','move',320,820,2);
+ point('kick','down',320,760,2);point('kick','move',320,700,2);
  document.hidden=true;document.events.visibilitychange();const before=view.g.time;tick(100);
  assert.ok(ids.menu.open);assert.equal(view.g.time,before);assert.equal(view.aim,undefined);
  document.hidden=false;document.events.visibilitychange();press('resume');
- point('kick','up',320,820,2);assert.ok(!events.includes('kick'));
+ point('kick','up',320,700,2);assert.ok(!events.includes('kick'));
  press('pause','level2','resume');assert.equal(view.g.level,1);
  press('pause','level2','confirm');assert.equal(view.g.level,2);
  assert.equal(open(390,844,store).view.g.level,2);
@@ -94,8 +94,8 @@ test('Kickabout · walking into Pip, pause mid-drag, reload, options and a keybo
 test('Kickabout · goal celebration persists the winning goal once, restart keeps the win and clears scores',()=>{
  const store=new Map([[key,JSON.stringify({level:0,score:[2,1],side:0,wins:[1,0,0]})]]);
  const {view,point,tick,ids,events,press}=open(390,844,store);
- view.g.players[1].x=2;view.g.players[0].x=6.75;view.g.players[0].y=4;
- point('kick','down',320,768);point('kick','up',320,835);tick(60);
+ view.g.players[1].x=2;view.g.players[0].x=engine.W/2-engine.GOAL/3;view.g.players[0].y=4;
+ point('kick','down',320,768);point('kick','up',320,701);tick(60);
  assert.equal(view.g.phase,'goal');assert.ok(events.includes('goal'));assert.equal(ids.banner.hidden,false);
  const reload=open(390,844,store);
  assert.equal(reload.view.g.phase,'over');assert.equal(reload.view.g.scorer,0);
@@ -123,13 +123,13 @@ test('Kickabout · switch formats from the scoreboard, keep them across reloads 
  assert.equal(open(320,568,store).view.g.duration,0);
  press('level','duration180');assert.equal(ids.matchClock.textContent,'3:00');
 });
-test('Kickabout · a first pull can wait, active aiming uses real time, switching apps pauses the clock',()=>{
+test('Kickabout · a first push can wait, active aiming uses real time, switching apps pauses the clock',()=>{
  const {view,ids,point,document,press,tick,store}=open();
- point('kick','down',320,760,2);point('kick','move',320,820,2);tick(120);
+ point('kick','down',320,760,2);point('kick','move',320,700,2);tick(120);
  assert.equal(view.g.remaining,180);
- point('kick','cancel',320,820,2);
+ point('kick','cancel',320,700,2);
  point('stick','down',62,746);
- point('kick','down',320,760,3);point('kick','move',320,820,3);tick(61);
+ point('kick','down',320,760,3);point('kick','move',320,700,3);tick(61);
  assert.ok(view.aim&&view.g.time<.4);
  assert.equal(ids.matchClock.textContent,'2:59');
  document.hidden=true;document.events.visibilitychange();const left=view.g.remaining;
@@ -140,8 +140,8 @@ test('Kickabout · a first pull can wait, active aiming uses real time, switchin
 test('Kickabout · the third goal is not a timed win, backgrounding during a celebration freezes play',()=>{
  const store=new Map([[key,JSON.stringify({score:[2,2],level:0,duration:180,remaining:12})]]);
  const {view,point,tick,ids,press,window}=open(390,844,store);
- view.g.players[0].x=6.75;view.g.players[0].y=4;view.g.players[1].x=2;
- point('kick','down',320,768);point('kick','up',320,835);tick(61);
+ view.g.players[0].x=engine.W/2-engine.GOAL/3;view.g.players[0].y=4;view.g.players[1].x=2;
+ point('kick','down',320,768);point('kick','up',320,701);tick(61);
  assert.deepEqual([...view.g.score],[3,2]);assert.equal(ids.call.textContent,'Pip restarts');
  assert.deepEqual(JSON.parse(store.get(key)).wins,[0,0,0]);
  window.events.pagehide();window.events.pageshow();tick(300);
@@ -155,10 +155,10 @@ test('Kickabout · time up cancels a held kick, saves the result once, then rema
   const store=new Map([[key,JSON.stringify({score:[4,pip],level:1,duration:300,remaining:.5})]]);
   const {ids,view,tick,point,events,press}=open(390,844,store);
   point('stick','down',62,746);
-  point('kick','down',320,760,2);point('kick','move',320,820,2);tick(31);
+  point('kick','down',320,760,2);point('kick','move',320,700,2);tick(31);
   assert.equal(view.g.phase,'over');assert.equal(ids.matchClock.textContent,'0:00');
   assert.equal(ids.call.textContent,'Full time');assert.equal(ids.shout.textContent,label);
-  assert.equal(view.aim,undefined);point('kick','up',320,820,2);tick(100);
+  assert.equal(view.aim,undefined);point('kick','up',320,700,2);tick(100);
   assert.deepEqual(events,[tone]);
   const reload=open(390,844,store);assert.equal(reload.ids.shout.textContent,label);
   assert.deepEqual(reload.events,[]);assert.deepEqual(JSON.parse(store.get(key)).wins,[0,won,0]);
@@ -179,7 +179,7 @@ test('Kickabout · painted pitch and football sprites render on both orientation
  for(const [w,h,top,bottom,side,wide] of [[320,568,93,94,0,false],[390,844,150,151,0,false],[844,390,56,20,165,true],[1280,800,64,31,185,true]]){
   const v=render.layout(w,h,top,bottom,side,wide);
   const view=render.createView(el,el);view.resize(v,2);
-  for(const [x,y] of [[0,0],[18,26],[9,-1.6],[9,27.6]]){
+  for(const [x,y] of [[0,0],[engine.W,engine.H],[engine.W/2,-1.6],[engine.W/2,engine.H+1.6]]){
    const b=v.screen(x,y);
    assert.ok(b.x>=side&&b.x<=w-side&&b.y>=top&&b.y<=h-bottom);
   }

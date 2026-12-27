@@ -47,11 +47,34 @@ function save(){
  try{localStorage.setItem(storage,JSON.stringify(data));stored=true;}
  catch{stored=false;}
 }
+function marketTasks(d,g){
+ return [
+  {met:!!g&&complete(g,d),text:goalText(d)},
+  {met:!!g&&g.score>=d.target,text:'Score '+format(d.target)+' points',short:'Score '+format(d.target)},
+  {met:!!g?.skill,text:skillNames[d.skill],short:'Fire 2 powers at once'}
+ ];
+}
+function marketHint(){
+ const gap=stage.target-game.score;
+ if(!game.turns&&!game.shuffled)return 'Swap the two glowing fruits to fire both powers.';
+ if(gap>0)return format(gap)+' more '+(gap===1?'point':'points')+' for the score star.';
+ if(!game.skill)return 'Match two special fruits in the same wave to earn a star.';
+ return 'Both bonus stars earned! Finish your moves to advance.';
+}
+function marketStats(){
+ const tasks=marketTasks(stage,game);
+ $('marketGoals').innerHTML=tasks.map(({met,text,short})=>
+  '<span class="marketTask'+(met?' met':'')+'">'+art('star')+
+  '<span>'+(short||text)+'</span>'+(met?'<b>✓</b>':'')+'</span>').join('')+
+  '<span class="marketInfo" aria-hidden="true">i</span>';
+ $('objectives').setAttribute('aria-label','Market Day, level '+game.level+'. Score '+format(game.score)+
+  '. '+game.left+' moves left. '+tasks.map(t=>t.text+(t.met?', earned.':'.')).join(' ')+' Show star goals.');
+}
 function message(text,until=0){
  clearTimeout(noteTimer);
  const prompts=[stage.notes,...stage.mechanics.map(k=>rules[k])];
  const fallback=selected>=0?'Tap a neighbouring fruit to swap.':
-  stage.market&&!game.turns?'Market Day! Try swapping the two glowing fruit.':
+  stage.market?marketHint():
   game.turns&&game.turns%3===0&&!game.skill?'★ '+skillNames[stage.skill]:prompts[game.turns%prompts.length];
  $('note').textContent=!stored?'Storage unavailable. Progress may be lost.':text||fallback;
  if(until)noteTimer=setTimeout(()=>message(),until);
@@ -82,29 +105,34 @@ function chime(notes,length=.15){
  }catch{}
 }
 function stats(){
- $('stageLabel').textContent=data.daily?'Daily':stage.market?'Market':'Level';
+ $('stageLabel').textContent=data.daily?'Daily':stage.market?'Market Day':'Level';
  $('level').textContent=data.daily?String(game.day).slice(-2):game.level;
  $('score').textContent=format(game.score);
  $('movesLabel').textContent=relaxed()&&!stage.market?'Moves':'Moves left';
  $('moves').textContent=relaxed()&&!stage.market?game.turns:game.left;
  $('moves').classList.toggle('urgent',!relaxed()&&game.left<=4&&!stage.market);
- $('objective').textContent=stage.market?'Market Day':stage.goals.some(g=>g.kind)?'Goals':'Collect';
- $('goals').innerHTML=stage.market?'<span class="goal">'+art('market')+'Best '+format(currentBest()?.score||0)+'</span>':
- stage.goals.map(o=>{
-  const n=remaining(game,o);
-  return '<span class="goal'+(n?'':' done')+'" aria-label="'+goalName(o)+', '+n+' left">'+(o.kind?art(o.kind):icon(o.fruit))+(n||'✓')+'</span>';
- }).join('');
- const sunlight=$('sunlight');
- sunlight.innerHTML=stage.market?stars(Number(game.skill)+Number(game.score>=stage.target)+Number(won())):
-  [0,1,2].map(n=>'<svg viewBox="0 0 24 24" class="'+(n<game.sun?'lit':'')+'" aria-hidden="true"><use href="#sun"/></svg>').join('');
- sunlight.setAttribute('aria-label',stage.market?'Market Day stars':game.sun+' of 3 sunlight · '+(relaxed()?'100 bonus points':'2 extra moves'));
+ $('order').hidden=stage.market;
+ $('marketGoals').hidden=!stage.market;
+ $('skill').hidden=stage.market;
+ if(stage.market)marketStats();
+ else regularStats();
  for(const id of [...modes,'daily'])$(id).setAttribute('aria-pressed',String(modeId()===id));
  $('sound').setAttribute('aria-pressed',String(audioOn()));
  $('sound').setAttribute('aria-label',audioOn()?'Mute Orchard Rush':'Enable Orchard Rush sounds');
  $('sound').title=audioOn()?'Mute sounds':'Enable sounds';
- $('objectives').setAttribute('aria-label','Level goals and stars. '+goalText(stage)+'. '+skillNames[stage.skill]+'.');
  $('progress').style.width=Math.min(100,game.score/stage.target*100)+'%';
  $('progress').classList.toggle('earned',game.score>=stage.target);
+}
+function regularStats(){
+ $('objective').textContent=stage.goals.some(g=>g.kind)?'Goals':'Collect';
+ $('goals').innerHTML=stage.goals.map(o=>{
+  const n=remaining(game,o);
+  return '<span class="goal'+(n?'':' done')+'" aria-label="'+goalName(o)+', '+n+' left">'+(o.kind?art(o.kind):icon(o.fruit))+(n||'✓')+'</span>';
+ }).join('');
+ const sunlight=$('sunlight');
+ sunlight.innerHTML=[0,1,2].map(n=>'<svg viewBox="0 0 24 24" class="'+(n<game.sun?'lit':'')+'" aria-hidden="true"><use href="#sun"/></svg>').join('');
+ sunlight.setAttribute('aria-label',game.sun+' of 3 sunlight · '+(relaxed()?'100 bonus points':'2 extra moves'));
+ $('objectives').setAttribute('aria-label','Level goals and stars. '+goalText(stage)+'. '+skillNames[stage.skill]+'.');
  $('skill').textContent=game.skill?'★':'☆';
 }
 function lock(on){
@@ -319,7 +347,7 @@ async function swap(a,b){
    const event=combo||label(waves[0])||(waves.some(w=>w.delivered.length)?'Basket delivered':waves.some(w=>w.grown.length)?'In bloom':'');
    const cascade=waves.length>1?'Cascade ×'+Math.min(5,waves.length):'';
    const reward=outcome.sun?(relaxed()?'+100 sun bonus':'+2 moves'):outcome.spread!=null?'Honey spread':
-    outcome.newSkill?'★ Skill earned':outcome.reshuffled?'Fresh fruit':waves.length>1&&!stage.market?'+1 sun':'';
+    outcome.newSkill?(stage.market?'★ Power star earned':'★ Skill earned'):outcome.reshuffled?'Fresh fruit':waves.length>1&&!stage.market?'+1 sun':'';
    if(outcome.sun)chime([523,659,784,1047],.3);
    message([event,cascade,'+'+format(score),reward].filter(Boolean).join(' · '),event||reward?2600:1400);
   }
@@ -401,11 +429,14 @@ function guide(d){
 }
 function achievements(d,g){
  const line=(yes,txt)=>'<div class="task '+(yes?'met':'')+'">'+art('star')+'<span>'+txt+'</span></div>';
- return '<div class="tasks">'+line(g&&complete(g,d),d.market?'Play ten moves':goalText(d))+
+ if(d.market)return '<div class="tasks">'+marketTasks(d,g).map(t=>line(t.met,t.text)).join('')+'</div>';
+ return '<div class="tasks">'+line(g&&complete(g,d),goalText(d))+
   line(g?.score>=d.target,'Score '+format(d.target)+' points')+line(g?.skill,skillNames[d.skill])+'</div>';
 }
 function detail(d=stage,g=game){
- return (d.market?'<p>Market Day · '+rules.market+'</p>':'')+achievements(d,g)+guide(d);
+ if(d.market)return '<p>'+rules.market+'</p>'+achievements(d,g)+
+  '<p>Swap two glowing fruits to make a match and fire both powers. You can also set off a chain where one power triggers another.</p>';
+ return achievements(d,g)+guide(d);
 }
 function again(){
  const n=game.level;
@@ -415,7 +446,7 @@ function finish(){
  const success=won(),best=currentBest(),recap=game.bestCombo?'<p class="recap">Best move +'+format(game.bestCombo)+
    (game.bestWave>1?'<br>Longest cascade · '+game.bestWave+' waves':'')+(game.finishBonus?'<br>Spare moves +'+format(game.finishBonus):'')+'</p>':'';
  if(success)chime([523,659,784,1047],.36);
- message(success?'Harvest complete!':'Out of moves');
+ message(success?(stage.market?'Market Day complete!':'Harvest complete!'):'Out of moves');
  const goBack=()=>load(data.mode);
  const primary=data.daily?[success?'Return to '+(data.mode==='relaxed'?'Relaxed':'Harvest'):'Try again',success?goBack:again]:
   success?['Next level',()=>load(data.mode,game.level+1)]:['Try again',again];
@@ -470,7 +501,9 @@ $('map').onclick=()=>{if(!gesture&&!busy)mapPage();};
 $('objectives').onclick=()=>{
  if(gesture||busy)return;
  const best=currentBest();
- show(nickname(),detail(stage,game)+'<p>One star opens the next level. '+(best?'Your best here is '+format(best.score)+' points.':'')+'</p>',
+ const recordText=best&&best.score?'Your best here is '+format(best.score)+' points.':'';
+ show(stage.market?'Market Day · Level '+game.level:nickname(),detail(stage,game)+
+  (stage.market?(recordText?'<p>'+recordText+'</p>':''):'<p>One star opens the next level. '+recordText+'</p>'),
   [['Continue',resume],['Orchard map',()=>mapPage()]]);
 };
 $('daily').onclick=()=>{
@@ -489,7 +522,7 @@ $('help').onclick=()=>{
   '<b>✹</b><span>T or L · 120. Bursts around the corner.</span><b>★</b><span>Five · 150. A wild clears the other fruit type.</span></div>'+
   '<p>Match a special to fire it. Two separate matches in one swap earn 50 extra points. Each power fired earns 30, with 50 more for two or more in one wave. Falling fruit multiplies the harvest up to ×5.</p>'+
   '<p>Two lines clear a cross. A line and a burst widen it. Two bursts clear a 5×5 area. Bees carry powers to targets and wilds spread them across a fruit type. Two wilds clear all fruit.</p>'+
-  '<p>Three moves with cascades earn two extra moves in Harvest or 100 points in Relaxed. Each spare Harvest move earns 40 points. Market Day gives ten moves with no risk of losing.</p>'+
+  '<p>Three moves with cascades earn two extra moves in Harvest or 100 points in Relaxed. Each spare Harvest move earns 40 points. On Market Day, finish ten moves to advance. Earn extra stars by reaching the score target and firing two powers in the same wave.</p>'+
   '<p>Tap the score for goals and stars. Use the map to replay earlier levels. The calendar opens a daily challenge. Relaxed gives you unlimited moves on regular boards. Each mode saves separately.</p>'+
   guide(stage),[['Got it',resume]]);
 };

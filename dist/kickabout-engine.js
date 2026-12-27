@@ -1,22 +1,22 @@
 // Kickabout. Metres, seconds and a fixed clock shared by the human and Pip.
 // The player attacks y=0. Only a ball released from a foot can cross a goal.
-export const W=18,H=26,GOAL=6.4,PR=.76,BR=.38;
+export const W=23,H=34,GOAL=8.2,PR=.76,BR=.38;
 const MID=W/2, LEFT=MID-GOAL/2, RIGHT=MID+GOAL/2, POST=.14;
 const STEP=1/120, BODY=2*PR, TOUCH=PR+BR, DRAG=8;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const noop=()=>{};
 const levels=[
- {speed:5.25,think:.255,lead:.02,prepare:.38,error:1.75,range:7.2,evade:.62},
- {speed:6.15,think:.19,lead:.12,prepare:.31,error:1.17,range:8.7,evade:.81},
- {speed:7.02,think:.13,lead:.20,prepare:.24,error:.75,range:9.6,evade:.96}
+ {speed:5.25,think:.255,lead:.02,prepare:.38,error:2.16,range:8.3,evade:.62},
+ {speed:6.15,think:.19,lead:.12,prepare:.31,error:1.48,range:9.8,evade:.81},
+ {speed:7.02,think:.13,lead:.20,prepare:.24,error:.97,range:11.2,evade:.96}
 ];
 // The home keeper always plays at Park strength. Better opponents react
 // sooner and push off harder, but still have to reach the ball to save it.
 const keeping=[
- {delay:.215,speed:4.7,push:24},
- {delay:.163,speed:5.6,push:31},
- {delay:.129,speed:6.5,push:38}
+ {delay:.212,speed:5.5,push:29},
+ {delay:.158,speed:6.3,push:35},
+ {delay:.126,speed:7.25,push:42}
 ];
 function runner(x,y,dy){return {x,y,vx:0,vy:0,dx:0,dy,stun:0};}
 function keeper(side){
@@ -33,8 +33,8 @@ function dribble(g){
 function reset(g,side){
  g.phase='ready';g.owner=side;g.scorer=null;
  const points=g.score[0]+g.score[1],wing=points%2?1:-1;
- const offset=points>0?[-2.5,2.1,-1.7,2.75][(points-1)%4]:0;
- g.players=[runner(MID+(side?0:offset),side?H-7.5:H-10,-1),runner(MID+(side?wing*2.9:offset*.58),side?10:7.5,1)];
+ const offset=points>0?[-3,2.65,-2.1,3.35][(points-1)%4]:0;
+ g.players=[runner(MID+(side?0:offset),side?H-10:H-13,-1),runner(MID+(side?wing*3.6:offset*.58),side?13:10,1)];
  g.keepers=[keeper(0),keeper(1)];
  g.ball={x:0,y:0,vx:0,vy:0};
  g.windup=0;g.shield=0;g.held=0;g.loose=0;g.lastTouch=side;
@@ -256,7 +256,7 @@ function decide(g,random){
   const d=distance(h,p),ahead=h.y-p.y,space=H-p.y;
   // Look for either corner. Commit to one before striking, which gives
   // a moving defender a chance to block a real shot.
-  const left=shotSpace(p,h,MID-2.15),right=shotSpace(p,h,MID+2.15);
+  const left=shotSpace(p,h,MID-2.95),right=shotSpace(p,h,MID+2.95);
   const rush=space<m.range+2&&d<3.1+g.level*.88&&ahead>0;
   if(g.held>.16&&Math.abs(p.x-MID)<space*.8+1.6&&
      (space<m.range&&(Math.max(left,right)>TOUCH+.1||d<2.8)||rush||space<3||g.held>4.8)){
@@ -264,7 +264,7 @@ function decide(g,random){
     Math.sign(MID-g.keepers[0].x):Math.abs(left-right)<.22?a.lane:left>right?-1:1;
    // After hitting a post, Pip plays subsequent attempts a little safer.
    const safety=Math.min(1,a.attempts++*.17);
-   a.target=MID+sign*(2.32-safety*.18)+(random()*2-1)*m.error*(1-safety*.56);
+   a.target=MID+sign*(2.97-safety*.24)+(random()*2-1)*m.error*(1-safety*.56);
    a.power=.69+g.level*.09+random()*.14;
    g.windup=m.prepare*(rush?.8:1);
    a.x=rush?a.lane*m.evade:0;a.y=rush?-.14:0;

@@ -40,11 +40,11 @@ export const rules={
  honey:'Match on or beside honey each move to stop it spreading.',
  conveyor:'The belt moves once per turn and wraps around.',
  portal:'Fruit falls into a blue ring and out of the other column.',
- market:'Ten free-scoring moves. You always advance on Market Day.'
+ market:'Play all ten moves to advance. The score and power goals earn extra stars.'
 };
 export const skillNames={
  four:'Make a line of four',special:'Create a special fruit',double:'Make two matches with one swap',
- bee:'Make a 2×2 square',chain:'Trigger two powers in one wave',cascade:'Reach a three-wave cascade',
+ bee:'Make a 2×2 square',chain:'Trigger two powers in the same wave',cascade:'Reach a three-wave cascade',
  two:'Clear two marked squares in one move',power:'Activate a special fruit',twice:'Make two specials in one round',
  big:'Score 250 points in one move'
 };
@@ -176,7 +176,7 @@ export function remaining(g,goal){
 export const complete=(g,d)=>d.market?g.turns>=d.moves:d.goals.every(o=>!remaining(g,o));
 export const rating=(g,d)=>complete(g,d)?1+Number(g.score>=d.target)+Number(g.skill):0;
 export const goalName=o=>o.kind?labels[o.kind]:palette[o.fruit];
-export const goalText=d=>d.market?'Score as much as you can in ten moves.':
+export const goalText=d=>d.market?'Play all '+d.moves+' moves to advance':
  d.goals.map(o=>o.kind?o.amount+' '+(o.amount===1?labels[o.kind].slice(0,-1):labels[o.kind]):
   o.amount+' '+(o.fruit===4?'blueberries':palette[o.fruit]+'s')).join(' · ');
 

@@ -10,7 +10,8 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
-  golf:['golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-sky.webp','three.module.min.js'],
+  spider:[],
+  golf:['golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],
   kickabout:['kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
   rally:['rally-view.js','rally-pip.js','rally-sky.webp','three.module.min.js'],
   alibi:['alibi-cases.js'], crown:[], marbles:[], gems:tabletop, fern:tabletop, prism:tabletop,
@@ -18,11 +19,12 @@ const additions = {
   orchard:['orchard-fruit.js','orchard-art.js','orchard-art.css','orchard-trail.js','orchard.webp'], flowers:['flowers-window.webp','flowers-poppy.webp','flowers-sunflower.webp','flowers-daisy.webp','flowers-rose.webp','flowers-hydrangea.webp','flowers-dahlia.webp','flowers-anemone.webp','flowers-peony.webp','flowers-lily.webp','flowers-gypsophila.webp','flowers-fern.webp','flowers-eucalyptus.webp','flowers-pampas.webp','flowers-berries.webp','flowers-bunny.webp'], summit:[], jade:[], loose:[], cats:[], slip:[]
 };
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
+const cover = id => id==='spider' ? 'spider-cover.svg' : id+'-cover.webp';
 const shell = [
   'index.html','library.css','library.js','offline.js','entry.js','Canopy.woff2',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'manifest.webmanifest','tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  ...games.map(id => id + '-cover.webp')
+  ...games.map(cover)
 ];
 const files = readdirSync(dist).filter(name => name!=='sw.js');
 const mime = {
@@ -373,7 +375,7 @@ test('a v5 user upgrades both saved games to endless mode without installing any
   await sw.start();
   assert.deepEqual((await sw.message()).games.sort(),['tide','wind']);
   for(const name of Object.keys(additions)){
-    assert.ok(sw.requests.includes(sw.url(name+'-cover.webp')));
+    assert.ok(sw.requests.includes(sw.url(cover(name))));
     assert.ok(!sw.requests.includes(sw.url(name+'.html')));
     for(const file of additions[name])assert.ok(!sw.requests.includes(sw.url(file)));
   }
@@ -427,7 +429,7 @@ for(const [id,extras] of Object.entries(additions)){
     assert.ok(!await sw.caches.has(sw.version+':'+id));
     const fallback=await sw.get(id+'.html');
     assert.equal(fallback.headers.get('location'),sw.url('./?unavailable='+id));
-    await checkOfflineFiles(sw,['index.html',id+'-cover.webp']);
+    await checkOfflineFiles(sw,['index.html',cover(id)]);
   });
 }
 
@@ -806,4 +808,26 @@ test('v28 updates bring all bouquet art and pitch-level football offline while g
  sw.navigator.onLine=true;
  await sw.save('golf');await sw.remove('kickabout');sw.navigator.onLine=false;
  await checkOfflineFiles(sw,['golf.html','golf.js','golf.css','golf-engine.js',...additions.golf]);
+});
+
+test('v29 refreshes the three updated games and keeps Spider separate from Klondike', async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'29';
+  const selected=['golf','kickabout','orchard','solitaire'];
+  await sw.caches.open(previous);
+  for(const id of selected){
+    const old=await sw.caches.open(previous+':'+id);
+    await old.put(sw.url(id+'.html'),new Response('v29'));
+  }
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),selected);
+  assert.ok(!sw.requests.includes(sw.url('spider.js')));
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['spider-cover.svg','golf-trees.js','golf-view.js','kickabout-engine.js','kickabout-view.js','orchard.html','orchard-trail.js','solitaire.html','app.js']);
+  assert.equal((await sw.get('spider')).headers.get('location'),sw.url('./?unavailable=spider'));
+  sw.navigator.onLine=true;
+  assert.deepEqual((await sw.save('spider')).games.sort(),[...selected,'spider']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['spider.html','spider-engine.js','spider.js','spider.css']);
+  assert.deepEqual((await sw.remove('spider')).games.sort(),selected);
+  await checkOfflineFiles(sw,['solitaire.html','app.js','engine.js','spider-cover.svg']);
 });

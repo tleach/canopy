@@ -14,18 +14,18 @@ function check(c,g){
   assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))<=1,
    'Outside follow view at aspect '+c.aspect+' with '+point.toArray());
  }
- assert.ok(c.position.y<4.5&&c.position.z<=43);
+ assert.ok(c.position.y<4.5&&c.position.z<=H+20);
 }
 
 test('Kickabout · low shoulder view keeps both posts, striker and ball in frame on the flanks and deep in defence',()=>{
  for(const [w,h] of screens){
   const c=new PerspectiveCamera(69,w/h,.08,170),g=newMatch();
   followCamera(c,g,0,true);check(c,g);
-  const a=projected(c,9,1.3,16),b=projected(c,9,BR,g.ball.y);
+  const a=projected(c,g.players[0].x,1.3,g.players[0].y),b=projected(c,g.ball.x,BR,g.ball.y);
   assert.ok(Math.abs(a.x-b.x)*w/2>10);
-  for(const x of [PR,5,9,15.9,16.1,W-PR])for(const y of [PR,5,13,H-PR]){
+  for(const x of [PR,5,W/2,W-2.1,W-1.9,W-PR])for(const y of [PR,5,H/2,H-PR]){
    Object.assign(g.players[0],{x,y});
-   for(const bx of [BR,9,W-BR])for(const by of [BR,13,H-BR]){
+   for(const bx of [BR,W/2,W-BR])for(const by of [BR,H/2,H-BR]){
     Object.assign(g.ball,{x:bx,y:by});
     followCamera(c,g,0,true);check(c,g);
    }

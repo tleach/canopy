@@ -62,6 +62,7 @@ for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
 const degrees=[0,2,4,7,9];
 const voices={
  //             Hz     s   end/start  partial   volume
+ spider:       [415, .113, .93,        2.03,     .038],
  alibi:        [294, .108, .91,        2.37,     .046],
  crown:        [235, .14,  .87,        2.8,      .065],
  marbles:      [645, .145, .98,        2.45,     .05],
@@ -140,8 +141,9 @@ function play(event,step=0){
   const now=ctx.currentTime;
   if(game==='golf'&&['strike','putt','bounce','splash'].includes(event)){
    const hz={strike:1740,putt:830,bounce:293,splash:530}[event];
-   note(ctx,hz*.34,now,.095,.044,.46,.001);
-   note(ctx,hz,now+.004,.048,.029,.79,.001);
+   const strength=event==='bounce'?.51**step:1;
+   note(ctx,hz*.34,now,.095,.044*strength,.46,.001);
+   note(ctx,hz,now+.004,.048,.029*strength,.79,.001);
    if(event==='strike')note(ctx,hz*1.52,now,.092,.032,.87,.001);
    if(event==='splash')for(let i=0;i<5;i++)note(ctx,hz-i*66,now+i*.027,.145,.041,1.53);
    return;
