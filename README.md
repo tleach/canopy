@@ -6,7 +6,7 @@ Canopy is a collection of 24 browser games. The app can save individual games fo
 
 ## Development build
 
-The `main` branch contains the version 30 rebuild. See the [published snapshots](https://github.com/tleach/canopy/branches/all) for the builds served by Canopy. The screenshots below show the development build at a phone viewport.
+The `main` branch contains the version 31 build. See the [published snapshots](https://github.com/tleach/canopy/branches/all) for the builds served by Canopy. The screenshots below show the development build at a phone viewport.
 
 | Discover | Spider Solitaire | Kickabout | Pinewater Golf |
 | --- | --- | --- | --- |
@@ -15,6 +15,7 @@ The `main` branch contains the version 30 rebuild. See the [published snapshots]
 - **Spider Solitaire** has one, two or four suits. Tap a card and its destination or drag a suited sequence. Hints, undo and game progress are available offline.
 - **Kickabout** uses a 23 × 34 m pitch and 8.2 m goals. Push from the player or gold kick pad towards your target. A longer swipe adds power.
 - **Pinewater Golf** lines the camera up behind the shot, simulates bounce and roll on each surface and places the visible ball on the terrain mesh.
+- [**Orchard Rush**](docs/orchard-market.jpg) shows all three Market Day goals as you play. Finish ten moves to advance. Reach the score target and trigger two powers in the same wave for extra stars.
 
 Serve `dist/` locally with the Python command below. Run the tests on Node 24 with `node --test --test-isolation=none tests/*.mjs`. [The browser checks](.github/workflows/sports-qa.yml) also exercise gestures and a real service worker upgrade from version 29 in a fresh browser profile.
 

@@ -435,7 +435,7 @@ function achievements(d,g){
 }
 function detail(d=stage,g=game){
  if(d.market)return '<p>'+rules.market+'</p>'+achievements(d,g)+
-  '<p>Swap two glowing fruits to set off both powers. Powers that fire in separate waves of a cascade count separately.</p>';
+  '<p>Swap two glowing fruits to make a match and fire both powers. You can also set off a chain where one power triggers another.</p>';
  return achievements(d,g)+guide(d);
 }
 function again(){

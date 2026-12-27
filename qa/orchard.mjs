@@ -34,11 +34,15 @@ async function layout(width,height){
  await page.setViewportSize({width,height});await page.waitForTimeout(140);
  const issues=await page.evaluate(()=>{
   const problems=[];
-  for(const el of document.querySelectorAll('.marketTask,#objectives,#note,#tray,nav,.stats div')){
+  for(const el of document.querySelectorAll('.marketTask,#objectives,#note,#tray,nav,.stats span,.stats strong')){
    const r=el.getBoundingClientRect();
    if(r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
      el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)problems.push([el.id||el.className,r.toJSON(),el.scrollWidth,el.scrollHeight]);
   }
+  const stats=document.querySelector('#objectives').getBoundingClientRect();
+  const meter=document.querySelector('.meter').getBoundingClientRect();
+  const firstGoal=document.querySelector('#marketGoals').getBoundingClientRect();
+  if(meter.top<stats.top||meter.bottom>firstGoal.top)problems.push('score meter overlaps the goals');
   return problems;
  });
  assert.deepEqual(issues,[],width+'×'+height+' '+JSON.stringify(issues));

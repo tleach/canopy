@@ -227,3 +227,15 @@ dialog{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
  .marketTask{gap:3px}
  .marketTask .orchArt{width:16px;height:16px}
 }
+
+@media(max-width:355px),(orientation:landscape) and (max-width:670px){
+ #marketGoals{font-size:13px;column-gap:3px}
+ .marketTask:not(:first-child) b{display:none}
+ .marketTask.met .orchArt{filter:drop-shadow(0 0 2px #fb9706)}
+}
+@media(orientation:landscape) and (max-height:350px){
+ .summary{padding:5px 8px}
+ .stats{padding-bottom:4px;margin-bottom:4px}
+ .stats span{font-size:13px}
+ .meter{bottom:-5px}
+}
