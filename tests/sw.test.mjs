@@ -156,6 +156,26 @@ for (const path of ['/', '/my-games/canopy/']) {
   });
 }
 
+test('Pages redirects still allow offline launches from the library and clean links',async () => {
+  // A fetch with redirect: 'error' rejects when Pages strips .html.
+  const redirects = Object.fromEntries(['index','privacy',...games].map(id => [
+    id+'.html', () => { throw new TypeError('Redirect'); }
+  ]));
+  const sw = setup('/',redirects);
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,[]);
+  assert.deepEqual((await sw.save('snowdrop')).games,['snowdrop']);
+  assert.ok(sw.requests.includes(sw.url('privacy')));
+  assert.ok(sw.requests.includes(sw.url('snowdrop')));
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['index.html','privacy.html','snowdrop.html','snowdrop.js',
+    'snowdrop.css','snowdrop-engine.js',...additions.snowdrop]);
+  for(const id of ['privacy','snowdrop']){
+    const clean = await sw.get(id);
+    assert.deepEqual(Buffer.from(await clean.arrayBuffer()),read(id+'.html'));
+  }
+});
+
 test('saving all games enables every shipped game asset and clean URL offline',async () => {
   const sw = setup('/games/');
   await sw.start();

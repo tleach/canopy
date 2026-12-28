@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=32;
+const build=33;
 const games = [
   {id:'snowdrop', name:'Snowdrop', category:'Arcade', type:'Merge', tags:'snow drop winter animals plush berries acorn robin fox puppy sheep pig Christmas physics', copy:'Drop matching pairs to make Santa. Keep the pile below the rim.'},
   {id:'spider', name:'Spider Solitaire', category:'Cards', type:'Spider', tags:'patience two decks one two four suit suits 1 2 4 spades', copy:'Build eight runs from king to ace. Choose one, two or four suits.'},

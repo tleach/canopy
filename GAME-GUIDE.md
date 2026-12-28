@@ -4,11 +4,13 @@ An ad-free, single-install game library at https://canopy-solitaire.dewyturtle8.
 
 ## Automatic updates
 
-Keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once to move to the latest version. You can also close and reopen the app after the download finishes.
+If you move from ChatGPT Sites to Cloudflare Pages, install the new address separately and save your favourite games offline again. Keep the old icon for your previous games. Browser storage is tied to the address, so the new app cannot see your earlier progress.
+
+For updates at the same address, keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once. You can also close and reopen the app after the download finishes.
 
 From v9, Canopy checks for a new release on launch, on returning to the app and when the device reconnects. A complete new version refreshes the library automatically without reloading open games. It waits until a search, download or open dialogue has finished. The manual check remains available in Settings. On iOS, checks run when the app is in use. The browser may suspend an app in the background.
 
-Updates refresh the catalogue and your chosen offline games. New games appear in Discover and can be saved individually. An interrupted update leaves the last complete version in place. The URL, manifest ID and local save keys are unchanged.
+Updates refresh the catalogue and your chosen offline games. New games appear in Discover and can be saved individually. An interrupted update leaves the last complete version in place.
 
 ## Install on iPhone
 

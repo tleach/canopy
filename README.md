@@ -23,6 +23,16 @@ The screenshots below show build 31 at a phone viewport.
 
 Serve `dist/` locally with the Python command below. Run the tests on Node 24 with `node --test --test-isolation=none tests/*.mjs`. [The browser checks](.github/workflows/sports-qa.yml) also exercise gestures and a real service worker upgrade from version 29 in a fresh browser profile.
 
+## Deploy with Cloudflare Pages
+
+Build 33 prepares the same library, including Snowdrop, for Cloudflare Pages. Connect only this repository to Pages and choose `main` for production. Leave the root directory at the repository root, choose **None** for the framework and set the output directory to `dist`. Use `NODE_VERSION=24` and the build command below to run the tests before each deployment.
+
+```sh
+node --test --test-isolation=none tests/*.mjs
+```
+
+Only the contents of `dist/` are public web files. No API keys are needed for a Git-connected Pages build. Leave Web Analytics off and keep default cache revalidation so the app can detect updates. Check the deployed `/sw.js` build, open `/snowdrop`, save the game offline and reopen it without a connection. Install the final custom domain on your Home Screen. A preview URL, the custom domain and the original Sites address each have separate saves.
+
 ## Restore a saved source version
 
 The [source branch](https://github.com/tleach/canopy/tree/source) preserves 31 revisions through Sites version 30, including an intermediate change between versions 2 and 3. Each saved version has a fixed tag from `sites/v1` to `sites/v30`. The [source history index](.canopy/source-history.json) maps original commit IDs to the corresponding public commits. The version numbers in those tags refer to Sites saves. Sites version 30 serves app build 31. The source tag is [`sites/v30`](https://github.com/tleach/canopy/tree/sites/v30) and the corresponding public snapshot is [`published/v31`](https://github.com/tleach/canopy/tree/published/v31).
