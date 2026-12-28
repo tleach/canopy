@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101337">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="anothergo.games">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Gather golden pollen and light the flower lanterns to turn the tables on the bats in an ever-changing moonlit maze.">
+  <title>Moonmoth · anothergo.games</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./moonmoth.css">
+  <link rel="stylesheet" href="./home.css">
+  <script type="module" src="./entry.js"></script>
+  <script type="module" src="./moonmoth.js"></script>
+</head>
+<body data-game="moonmoth">
+  <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="wing" viewBox="0 0 32 24">
+      <path fill="#ffe285" d="M16 11C11 2 0-1 1 4s3 9 8 9C-2 19 12 26 16 15c4 11 18 4 7-2 5 0 7-4 8-9S21 2 16 11Z"/>
+      <g fill="#ee994d"><circle cx="7" cy="8" r="2.8"/><circle cx="25" cy="8" r="2.8"/></g>
+      <path fill="none" d="M16 10q0-6 4-9m-4 9q0-6-4-9" stroke="#fff6ce" stroke-linecap="round" stroke-width="1.8"/>
+      <ellipse cx="16" cy="14" rx="3.8" ry="7" fill="#fff7d5"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 26 26">
+      <path d="M13 22V4M4 13l9-9 9 9" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+  <main>
+    <div class="game">
+      <header>
+        <a href="./" class="round game-home" aria-label="Back to games" title="Back to games"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5V19a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2Z"/></svg></a>
+        <h1>Moon<span>moth</span></h1>
+        <button id="sound" class="round" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 8h4l6-5v18l-6-5H2Z"/><path class="on" d="M15.5 8a6 6 0 0 1 0 8M18.5 5a10 10 0 0 1 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg>
+        </button>
+        <button id="pause" class="round" aria-label="Pause and help" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4.5" d="M8 5v14M16 5v14"/></svg></button>
+      </header>
+      <section class="stats" aria-label="Scoreboard">
+        <div>Garden<b id="stage">1</b></div>
+        <div>Score<b id="score">0</b></div>
+        <div>Pollen left<b id="left"></b></div>
+        <div>Lives<b id="lives"><svg><use href="#wing"/></svg><svg><use href="#wing"/></svg><svg><use href="#wing"/></svg></b></div>
+      </section>
+      <div class="field">
+        <canvas id="board" width="750" height="950" tabindex="0" role="application" aria-label="Moonmoth garden. Swipe to fly or use the arrow buttons or keyboard. Gather the pollen and dodge the bats."></canvas>
+      </div>
+      <div class="prompt"><span id="tip" role="status">Swipe to fly and gather the pollen</span><div id="energy" hidden><i></i></div></div>
+      <div class="controls">
+        <div class="record">Best<b id="best">0</b></div>
+        <div id="pad" role="group" aria-label="Flight controls">
+          <button data-dir="0" aria-label="Fly up"><svg><use href="#arrow"/></svg></button>
+          <button data-dir="3" aria-label="Fly left"><svg><use href="#arrow"/></svg></button>
+          <button data-dir="1" aria-label="Fly right"><svg><use href="#arrow"/></svg></button>
+          <button data-dir="2" aria-label="Fly down"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <button id="help" class="round" aria-label="How to play" aria-haspopup="dialog">?</button>
+      </div>
+    </div>
+  </main>
+  <dialog id="panel" aria-labelledby="heading">
+    <div class="art" aria-hidden="true"></div>
+    <div class="body">
+      <h2 id="heading">How to play</h2>
+      <div id="rules">
+        <p><b>Swipe or tap the arrows</b> to glide. Choose your next turn early. Your moth follows bends and waits at forks.</p>
+        <p>Gather all the <b>golden pollen</b> and flower lanterns to clear the garden. A lantern opens a shortcut and lets you chase bats while they glow blue.</p>
+        <p>Keep clear of red-eyed bats. You get one life back with each new garden, up to three.</p>
+        <p class="keys">Use the arrow keys or WASD to fly and Esc to pause.</p>
+      </div>
+      <p id="summary" hidden></p>
+      <div class="actions"><button id="restart">Restart</button><button id="resume">Resume</button></div>
+    </div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

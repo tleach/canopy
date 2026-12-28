@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12214b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="anothergo.games">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Race three friends around the farm, woods and coast. Pick a motorbike and boost to the finish.">
+  <title>Motor Racers · anothergo.games</title>
+  <link rel="icon" href="./tile.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./motor.css">
+  <link rel="stylesheet" href="./home.css">
+  <script type="module" src="./entry.js"></script>
+  <script type="module" src="./motor.js"></script>
+</head>
+<body data-game="motor">
+<svg class="symbols" width="0" height="0" aria-hidden="true">
+ <symbol id="arrow" viewBox="0 0 32 32"><path fill="currentColor" d="M5 3h10l12 13-12 13H5l11-13z"/></symbol>
+ <symbol id="flag" viewBox="0 0 32 32"><path d="M4 30V3" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M6 3h23v18H6" fill="white"/><path d="M5 3h6v6H5zm12 0h6v6h-6zM11 9h6v6h-6zm12 0h6v6h-6zM5 15h6v6H5zm12 0h6v6h-6z" fill="currentColor"/></symbol>
+ <symbol id="bolt" viewBox="0 0 32 32"><path fill="currentColor" d="M16 1h11l-9 12h9L8 32l5-14H5z"/></symbol>
+ <symbol id="pulse" viewBox="0 0 32 32"><g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round"><path d="M7 5a14 14 0 0 0 0 22M25 5a14 14 0 0 1 0 22M11 10a8 8 0 0 0 0 12M21 10a8 8 0 0 1 0 12"/></g><circle cx="16" cy="16" r="3" fill="currentColor"/></symbol>
+ <symbol id="star" viewBox="0 0 32 32"><path fill="currentColor" d="M16 1 29 6v8q0 10-13 17Q3 24 3 14V6z"/><path fill="#166795" d="m16 7 2.5 5 6 1-4.3 4 .8 6-5-3-5 3 .8-6-4.3-4 6-1z"/></symbol>
+ <symbol id="slick" viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M16 1C13 9 5 14 5 21a11 10 0 1 0 22 0C27 14 19 9 16 1ZM9 20q0 7 7 7v-3q-4 0-4-4Z"/></symbol>
+ <symbol id="box" viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none" d="M3 8 16 2l13 6v16l-13 6-13-6zM3 8l13 6 13-6M16 14v16"/></symbol>
+</svg>
+<main>
+ <div id="garage">
+  <section class="showroom" aria-label="Rider">
+   <header>
+      <a href="./" id="back" class="circle game-home" aria-label="Back to games" title="Back to games"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5V19a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2Z"/></svg></a>
+    <button id="sound" class="circle" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8h4l6-5v18l-6-5H2Z"/><g stroke="currentColor" stroke-linecap="round" stroke-width="2.2" fill="none"><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></g></svg></button>
+    <button id="help" class="circle" aria-label="How to race">?</button>
+   </header>
+   <h1 aria-label="Motor Racers"><span>Motor</span> <strong>Racers</strong></h1>
+   <div id="turntable"><canvas id="view" aria-label="Motorcycle preview"></canvas></div>
+   <div class="switch">
+    <button class="circle prev" id="previous" aria-label="Previous rider"><svg><use href="#arrow"/></svg></button>
+    <div id="rider" aria-live="polite"><span id="badge">9</span><b>Pip</b></div>
+    <button class="circle" id="next" aria-label="Next rider"><svg><use href="#arrow"/></svg></button>
+   </div>
+  </section>
+  <section class="panel" id="setup" aria-label="Race setup">
+   <div class="setrow"><h2>Track</h2><span id="length"></span></div>
+   <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
+   <div class="setrow"><h2>Gear</h2><span id="difficulty"></span></div>
+   <div class="gears" id="gears" role="group" aria-label="Difficulty"></div>
+   <div class="laprow"><h2>Laps</h2>
+    <button id="minus" aria-label="Fewer laps">−</button><b id="laps">3</b><button id="plus" aria-label="More laps">+</button>
+    <span id="best"></span>
+   </div>
+   <button id="race" class="primary"><svg aria-hidden="true"><use href="#flag"/></svg><span>Start race</span><i></i></button>
+   <p id="failure" role="alert" hidden></p>
+  </section>
+ </div>
+ <section id="play" hidden aria-label="Race">
+  <div id="road"></div>
+  <div id="speedlines"></div>
+  <div class="hud">
+   <div class="timing"><div id="place">4<small>th</small></div><div><b id="lap">Lap 1 / 3</b><span id="clock">0:00.00</span></div></div>
+   <div class="speed"><b id="speed">0</b> km/h</div>
+   <canvas id="map" width="260" height="224" aria-label="Race positions"></canvas>
+   <button class="circle" id="pause" aria-label="Pause race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zm9 0h5v18h-5z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="signal" hidden></div><div id="toast" role="status" hidden></div>
+  <div id="controls">
+   <div id="steering">
+    <button class="drive prev" id="left" aria-label="Steer left"><svg><use href="#arrow"/></svg></button>
+    <button class="drive" id="right" aria-label="Steer right"><svg><use href="#arrow"/></svg></button>
+   </div>
+   <button class="power" id="item" aria-label="Use item"><svg><use href="#box"/></svg><span>Item</span></button>
+   <button class="power" id="boost" aria-label="Boost"><svg><use href="#bolt"/></svg><span>Boost</span></button>
+   <button class="drive" id="gas" aria-label="Hold throttle"><svg viewBox="0 0 42 32"><path fill="currentColor" d="M1 16 21 1l20 15H29l-8-6-8 6zm0 14 20-15 20 15H29l-8-6-8 6z"/></svg>Gas</button>
+  </div>
+ </section>
+</main>
+<dialog class="panel" id="modal" aria-labelledby="heading">
+ <h2 id="heading"></h2>
+ <div id="details"></div>
+ <div id="actions"></div>
+</dialog>
+</body>
+</html>

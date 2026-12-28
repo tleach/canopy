@@ -1,6 +1,8 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=38;
+const build=39;
 const games = [
+  {id:'motor', name:'Motor Racers', category:'Sports', type:'Motorcycle', tags:'3D racing bikes motorbikes motorcycle gear lap boost track circuits Pip Ted Winston', copy:'Race three rivals on two wheels. Save your boost for the final bend.'},
+  {id:'moonmoth', name:'Moonmoth', category:'Arcade', type:'Maze chase', tags:'night moth moon garden pollen lanterns bats', copy:'Gather pollen, light the lanterns and dodge bats in a moonlit maze.'},
   {id:'barnstack', name:'Barnstack', category:'Arcade', type:'Merge', tags:'farm animals barnyard chick mouse bunny duck piglet hen cat puppy sheep cow physics', copy:'Drop matching animals into the barn. Two cows make a farmer.'},
   {id:'spider', name:'Spider Solitaire', category:'Cards', type:'Spider', tags:'patience two decks one two four suit suits 1 2 4 spades', copy:'Build eight runs from king to ace. Choose one, two or four suits.'},
   {id:'golf', name:'Pinewater Golf', category:'Sports', type:'Golf', tags:'3D golf golfer swing par 18 holes dogleg driver greens putting Rowan Vale bunkers', copy:'Shape your swing across 18 mountain holes at Rowan Vale.'},
@@ -27,7 +29,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
-const slides = ['barnstack','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['motor','moonmoth','barnstack','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',

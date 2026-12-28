@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=38;
+const build=39;
 const scope = new URL(self.registration.scope);
 // The cache namespace is shared with earlier installs to preserve downloaded games.
 const prefix = 'canopy-solitaire:' + scope.href + ':';
@@ -9,7 +9,7 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Outfit.woff2','home.css',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  'barnstack-cover.webp','spider-cover.svg','golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
+  'motor-cover.webp','moonmoth-cover.webp','barnstack-cover.webp','spider-cover.svg','golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
   'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
@@ -18,6 +18,8 @@ const shell = [
 const endless = ['endless.js','endless.css'];
 const tabletop=['tabletop.css','tabletop.js'];
 const packs = {
+  motor:['motor.html','motor.css','motor.js','motor-engine.js','motor-view.js','motor-bikes.js','motor-scenery.js','motor-tracks.js','motor-paddock.webp','kickabout-models.js','three.module.min.js'],
+  moonmoth:['moonmoth.html','moonmoth.css','moonmoth.js','moonmoth-engine.js'],
   barnstack:['barnstack.html','barnstack.css','barnstack.js','barnstack-engine.js','barnstack-art.js','barnstack-farm.webp'],
   spider:['spider.html','spider.css','spider.js','spider-engine.js'],
   golf:['golf.html','golf.css','golf.js','golf-engine.js','golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],

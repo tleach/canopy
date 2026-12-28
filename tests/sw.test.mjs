@@ -10,6 +10,8 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
+  motor:['motor-view.js','motor-bikes.js','motor-scenery.js','motor-tracks.js','motor-paddock.webp','kickabout-models.js','three.module.min.js'],
+  moonmoth:[],
   barnstack:['barnstack-art.js','barnstack-farm.webp'],
   spider:[],
   golf:['golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],
@@ -456,7 +458,7 @@ for(const [id,extras] of Object.entries(additions)){
 }
 
 test('the 3D renderer is opt-in and its failure never damages another saved game',async()=>{
-  const threeGames=['golf','kickabout','rally','snooker'];
+  const threeGames=['motor','golf','kickabout','rally','snooker'];
   for(const name of files.filter(f=>/\.(js|html)$/.test(f)&&!threeGames.some(id=>f.startsWith(id)))){
     assert.doesNotMatch(read(name).toString(),/\.\/(?:three\.module\.min|snooker-view|rally-view|rally-pip)\.js/,name);
   }
@@ -756,12 +758,12 @@ test('v23 downloads refresh without installing Rally until the player chooses it
   assert.equal((await sw.get('rally')).headers.get('location'),sw.url('./?unavailable=rally'));
 });
 
-for(const [keep,remove] of [['rally','snooker'],['snooker','rally']]){
+for(const [keep,remove] of [['rally','snooker'],['snooker','rally'],['motor','kickabout'],['kickabout','motor']]){
   test('removing '+remove+' leaves '+keep+' and Three.js playable offline',async()=>{
     const sw=setup('/library/');
     await sw.start();
     await sw.save(keep);await sw.save(remove);
-    assert.deepEqual((await sw.message()).games.sort(),['rally','snooker']);
+    assert.deepEqual((await sw.message()).games.sort(),[keep,remove].sort());
     sw.navigator.onLine=false;
     assert.deepEqual((await sw.remove(remove)).games,[keep]);
     await checkOfflineFiles(sw,[keep+'.html',keep+'.css',keep+'.js',keep+'-engine.js',...additions[keep]]);
@@ -940,5 +942,21 @@ test('Cloudflare redirects legacy game links to Barnstack before a service worke
   const routes=read('_redirects').toString().split('\n').map(line=>line.trim().split(/\s+/));
   for(const path of ['/snowdrop','/snowdrop.html']){
     assert.deepEqual(routes.find(([from])=>from===path),[path,'/barnstack','302']);
+  }
+});
+
+test('v38 keeps downloaded Barnstack and Kickabout, with both new games optional',async()=>{
+  const sw=setup('/library/'),previous=sw.prefix+'38';
+  for(const suffix of ['',':barnstack',':kickabout'])await sw.caches.open(previous+suffix);
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['barnstack','kickabout']);
+  for(const id of ['motor','moonmoth']){
+    assert.deepEqual(sw.requests.filter(url=>url.startsWith(sw.url(id))),[sw.url(cover(id))]);
+  }
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['barnstack.html','barnstack-engine.js','kickabout.html',
+    'kickabout-models.js','motor-cover.webp','moonmoth-cover.webp']);
+  for(const id of ['motor','moonmoth']){
+    assert.equal((await sw.get(id)).headers.get('location'),sw.url('./?unavailable='+id));
   }
 });

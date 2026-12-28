@@ -2,11 +2,11 @@
 
 [Play anothergo.games](https://anothergo.games/) · [Original Sites installation](https://canopy-solitaire.dewyturtle8.chatgpt.site/) · [Published builds](https://github.com/tleach/canopy/branches/all) · [Backup runs](https://github.com/tleach/canopy/actions/workflows/published-backup.yml)
 
-anothergo.games is a collection of 25 browser games. The app can save individual games for offline play. Player progress stays on the device.
+anothergo.games is a collection of 27 browser games. The app can save individual games for offline play. Player progress stays on the device.
 
 ## Development build
 
-The latest development version is on `main`. [Barnstack](dist/barnstack.html) is a farmyard merge game. Drag to aim and release to drop an animal. Two cows make a farmer. Like the other games, it can be saved for offline play.
+The latest development version is on `main`. Build 39 adds [Motor Racers](dist/motor.html), a 3D motorcycle race against three computer riders, and [Moonmoth](dist/moonmoth.html), a maze chase through a different garden each round. Both games save progress locally and can be downloaded separately for offline play.
 
 Each development iteration is tested, committed locally and pushed to GitHub. The [development instructions](AGENTS.md) describe the workflow. See [the game guide](GAME-GUIDE.md) for installation, controls and offline updates. The [published snapshots](https://github.com/tleach/canopy/branches/all) track releases independently.
 

@@ -15,7 +15,7 @@ if(game)try{localStorage.setItem('canopy.lastPlayed',game);}catch{}
 
 // A gesture unlocks Web Audio before a delayed action (a cat mark, a
 // falling tile or a cue strike). Cues come from the games' own decisions,
-// never from a generic click handler. Nothing is downloaded or looped.
+// never from a generic click handler. All sounds are synthesised locally.
 const soundKey='canopy.sound';
 function gameSounds(){
  try{return localStorage.getItem(soundKey)!=='off';}catch{return true;}
@@ -62,6 +62,8 @@ for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
 const degrees=[0,2,4,7,9];
 const voices={
  //             Hz     s   end/start  partial   volume
+ motor:         [415, .145, 1.04,       2.02,     .038],
+ moonmoth:      [609, .205, 1.02,       2.99,     .032],
  barnstack:     [392, .285, 1.01,       2.01,     .04],
  spider:       [415, .113, .93,        2.03,     .038],
  alibi:        [294, .108, .91,        2.37,     .046],
@@ -140,6 +142,25 @@ function play(event,step=0){
  try{
   if(game==='rally'&&Object.hasOwn(impacts,event))return rallyImpact(ctx,event,step);
   const now=ctx.currentTime;
+  if(game==='motor'){
+   if(event==='count'||event==='go'){
+    const go=event==='go';
+    note(ctx,go?880:440,now,go?.52:.19,.064,1,.002);
+    note(ctx,go?1320:880,now,go?.31:.1,.022,1,.002);
+    return;
+   }
+   if(event==='boost'||event==='pulse'||event==='bump'){
+    const hit=event==='bump',hz=hit?190:event==='boost'?92:380;
+    note(ctx,hz,now,hit?.12:.52,.064,hit?.4:3.2,.004);
+    note(ctx,hz*2,now+.02,hit?.06:.36,.028,hit?.48:2.8,.004);
+    return;
+   }
+  }
+  if(game==='moonmoth'){
+   if(event==='light')event='bonus';
+   if(event==='catch')event='pair';
+   if(event==='lose')event='error';
+  }
   if(game==='barnstack'){
    // Soft impacts deepen with size. Each new pair adds a step to the chime.
    const tier=Math.min(10,Math.max(0,Math.floor(step)));

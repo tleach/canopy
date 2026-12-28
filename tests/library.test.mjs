@@ -7,8 +7,8 @@ const read = file => readFileSync(new URL('../dist/' + file, import.meta.url), '
 const code = read('library.js').replace(/^import .*?;$/gm, '');
 const markup = read('index.html');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const all = ['barnstack','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','flowers','cats','slip','summit','jade','loose','solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
-const featured = ['barnstack','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
+const all = ['motor','moonmoth','barnstack','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','flowers','cats','slip','summit','jade','loose','solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
+const featured = ['motor','moonmoth','barnstack','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
 
 // Run the actual library against a minimal DOM and an asynchronous offline store.
 const build=Number(code.match(/const build=(\d+)/)[1]);
@@ -132,15 +132,16 @@ test('category buttons, search by game type, empty results and reset', async () 
 
 test('the last played game carries over to Barnstack and all visible branding is farm themed',async()=>{
   const {ids}=await library({lastPlayed:'snowdrop'});
+  ids.pages.onclick({target:ids.pages.control('slide',String(featured.indexOf('barnstack')))});
   assert.match(ids.slide.innerHTML,/Continue/);
   assert.match(ids.slide.innerHTML,/Barnstack/);
   assert.doesNotMatch(markup+ids.slide.innerHTML+ids.cards.innerHTML+read('barnstack.html'),/snowdrop|winter|santa|frost|christmas/i);
 });
 
-test('all twenty-five covers and launch links are available from the cards and carousel',async()=>{
+test('all game covers and launch links are available from the cards and carousel',async()=>{
   const {ids} = await library();
   const css = read('library.css');
-  assert.ok(markup.includes('rel="preload" href="./barnstack-cover.webp"'));
+  assert.ok(markup.includes('rel="preload" href="./motor-cover.webp"'));
   assert.equal(ids.pages.controls.length,featured.length);
   for (const id of featured) {
     const url='href="./'+id+'.html"';
@@ -157,18 +158,20 @@ test('all twenty-five covers and launch links are available from the cards and c
     assert.ok(read(id+'.html').includes('data-game="'+id+'"'));
     ids.next.onclick();
   }
-  assert.equal(ids.slide.dataset.game,'barnstack');
+  assert.equal(ids.slide.dataset.game,'motor');
 });
 
 test('categories and theme search include the new games and procedural modes',async()=>{
   const {ids,visible}=await library();
   for (const [category,expected] of [
-    ['Cards',['spider','solitaire']],['Arcade',['barnstack','gems','glow','orchard']],['Sports',['golf','kickabout','rally','snooker']],['Logic',['alibi','crown','marbles','prism','cats','slip','summit','jade','loose','sudoku','tide']],['Calm',['flowers']],['All',all]
+    ['Cards',['spider','solitaire']],['Arcade',['moonmoth','barnstack','gems','glow','orchard']],['Sports',['motor','golf','kickabout','rally','snooker']],['Logic',['alibi','crown','marbles','prism','cats','slip','summit','jade','loose','sudoku','tide']],['Calm',['flowers']],['All',all]
   ]) {
     ids.filters.onclick({target:ids.filters.control('category',category)});
     assert.deepEqual(visible(),expected);
   }
   for (const [query,expected] of [
+    ['motor racers',['motor']],['3D bike',['motor']],['motorcycle',['motor']],['Winston',['motor']],
+    ['Moonmoth',['moonmoth']],['maze chase',['moonmoth']],['lanterns',['moonmoth']],
     ['barnstack',['barnstack']],['farm animals',['barnstack']],['farmer',['barnstack']],['cow',['barnstack']],['Santa',[]],['winter animals',[]],
     ['Spider Solitaire',['spider']],['four suits',['spider']],['patience',['spider','solitaire']],
     ['football',['kickabout']],['soccer',['kickabout']],['1v1 Pip',['kickabout']],['one on one football',['kickabout']],
@@ -180,7 +183,7 @@ test('categories and theme search include the new games and procedural modes',as
     ['ropes',['loose']],['flower room',['flowers']],['calm',['flowers']],['bouquet',['flowers']],
     ['match-3',['orchard']],['match 3',['orchard']],['match three',['orchard']],['match-three',['orchard']],
     ['HARVEST',['orchard']],['fruit',['orchard']],['relaxed',['orchard']],['Orchard rush',['orchard']],
-    ['  FIREflies ',['glow']],['Zen',['glow']],['3D',['golf','kickabout','rally','snooker']],['golf',['golf']],['goalkeeper',['kickabout']],['eucalyptus',['flowers']],['cue  sports',['snooker']],
+    ['  FIREflies ',['glow']],['Zen',['glow']],['3D',['motor','golf','kickabout','rally','snooker']],['golf',['golf']],['goalkeeper',['kickabout']],['eucalyptus',['flowers']],['cue  sports',['snooker']],
     ['endless',['sudoku','tide','wind']],['endless grid',['sudoku','tide']],['endless word',['wind']],
     ['12x12',['tide']],['10x10',['tide']],['pipes',['slip']]
   ]) {
@@ -213,8 +216,10 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
     assert.ok(ids.slide.control('play',id).tag.includes('href="./'+id+'.html"'));
     assert.equal(ids.pages.controls.filter(node=>node.tag.includes('aria-pressed="true"')).length,1);
   }
-  check('barnstack');
+  check('motor');
   ids.prev.onclick(); check('solitaire');
+  ids.next.onclick(); check('motor');
+  ids.next.onclick(); check('moonmoth');
   ids.next.onclick(); check('barnstack');
   ids.next.onclick(); check('spider');
   ids.next.onclick(); check('golf');
@@ -255,7 +260,9 @@ test('offline users can launch saved games but never navigate to unsaved games',
   const {ids,click,navigator,events} = await library({online:false});
   assert.equal(ids.notice.hidden,false);
   assert.equal(click('play','tide'),false);
-  assert.equal(click('play','barnstack',ids.slide),true);
+  assert.equal(click('play','motor',ids.slide),true);
+  assert.equal(click('play','moonmoth'),true);
+  assert.equal(click('play','barnstack'),true);
   assert.equal(click('play','spider'),true);
   assert.equal(click('play','golf'),true);
   assert.equal(click('play','solitaire'),true);
@@ -268,15 +275,15 @@ test('offline users can launch saved games but never navigate to unsaved games',
 
 test('selective downloads launch all new games offline and searches respect the Offline tab',async()=>{
   const {ids,click,visible,navigator,events}=await library();
-  const newGames=['barnstack','spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','snooker','orchard'];
+  const newGames=['motor','moonmoth','barnstack','spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','snooker','orchard'];
   for(const id of newGames)click('save',id);
   await settle();
   navigator.onLine=false;
   events.offline();
   ids.offline.onclick();
   await settle();
-  assert.deepEqual(visible(),['barnstack','spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','tide','snooker','orchard']);
-  assert.equal(Number(ids.count.textContent),17);
+  assert.deepEqual(visible(),['motor','moonmoth','barnstack','spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','tide','snooker','orchard']);
+  assert.equal(Number(ids.count.textContent),newGames.length+1);
   for(const id of newGames)assert.equal(click('play',id),false);
   ids.query.value='endless';
   ids.query.oninput();

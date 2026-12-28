@@ -94,6 +94,28 @@ test('Game audio · every shared voice makes a distinct, brief cue after a gestu
  assert.equal(profiles.size,17);
 });
 
+test('Motor Racers and Moonmoth · distinctive game cues respect the library mute setting',()=>{
+ for(const [id,cues] of [['motor',['count','go','boost','pulse','bump']],['moonmoth',['tick','light','catch','lose','win']]]){
+  const {sound,emit,tones,store}=start(id);
+  sound.play(cues[0]);
+  assert.equal(tones.length,0);
+  emit('pointerdown');
+  const profiles=new Set();
+  for(const event of cues){
+   const before=tones.length;
+   sound.play(event);
+   const notes=tones.slice(before);
+   assert.ok(notes.length>=2);
+   profiles.add(notes.map(t=>[t.hz,t.endHz,t.stopAt].join('/')).join(' '));
+  }
+  assert.equal(profiles.size,cues.length);
+  store.set(key,'off');emit('storage',{key});
+  const count=tones.length;
+  for(const event of cues)sound.play(event);
+  assert.equal(tones.length,count);
+ }
+});
+
 test('Game audio · interrupted iOS audio, fast swipe events and hidden pages',()=>{
  const {sound,emit,tones,contexts,realm}=start('glow',new Map(),'webkitAudioContext');
  emit('touchend');

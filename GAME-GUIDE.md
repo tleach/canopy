@@ -26,9 +26,13 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Game sounds
 
-All 25 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in the library to mute the collection. Barnstack, Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
+All 27 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in the library to mute the collection. Motor Racers, Moonmoth, Barnstack, Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
 
 ## Games
+
+- **[Motor Racers](https://anothergo.games/motor)** is a 3D motorcycle race against three computer riders. Choose Pip, Ted or Winston, then pick Clover Farm, Pine Hollow or Sunset Bay. Set 3 to 7 laps and a difficulty from Gear 1 to Gear 6. Hold Gas on the right, steer on the left and ease off for tight turns. Tap Boost or slide your thumb up from Gas for a two-second burst every 12 seconds. Ride through a blue box and tap the item above the steering controls. Shield protects you for six seconds, Pulse slows nearby rivals and Slick leaves a slippery patch behind. Use the arrow keys or W, A and D on a keyboard, Space to boost, E for items and Esc to pause. You can resume a race or try to beat your best time for each course, gear and lap count. Requires WebGL 2.
+
+- **[Moonmoth](https://anothergo.games/moonmoth)** is a maze chase through moonlit gardens. Swipe or use the on-screen arrows, arrow keys or WASD. You can choose a turn before reaching it. Gather the pollen and light all four lanterns. Each lantern opens a shortcut and lets you chase the bats while they glow blue. A new garden brings a different maze and restores one life, up to three. More bats join as you advance.
 
 - **Barnstack** is a farmyard merge game. Tap to drop a piece or drag sideways to aim and release. On a keyboard, aim with the arrow keys and press Space to drop. When two matching pieces touch, they combine into a bigger one. Check the preview to plan your next drop. Merges charge two powers. Sweep clears chicks and mice. Star upgrades a piece you choose. Merge two cows to make a farmer for 66 points. Each farmer pops after 2½ seconds to free space. Once the last farmer pops, the usual two-second limit above the rim resumes. Barnstack saves your round and best score on this device.
 
