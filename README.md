@@ -6,7 +6,7 @@ anothergo.games is a collection of 25 browser games. The app can save individual
 
 ## Development build
 
-The latest development version is on `main`. [Snowdrop](dist/snowdrop.html) joins the collection in build 32. Drag to aim, release to drop and match pairs of winter creatures to reach Santa. Like the other games, it can be saved for offline play.
+The latest development version is on `main`. [Barnstack](dist/barnstack.html) is a farmyard merge game. Drag to aim and release to drop an animal. Two cows make a farmer. Like the other games, it can be saved for offline play.
 
 Each development iteration is tested, committed locally and pushed to GitHub. The [development instructions](AGENTS.md) describe the workflow. See [the game guide](GAME-GUIDE.md) for installation, controls and offline updates. The [published snapshots](https://github.com/tleach/canopy/branches/all) track releases independently.
 
@@ -27,7 +27,7 @@ Serve `dist/` locally with the Python command below. Run the tests on Node 24 wi
 
 Connect this repository to Workers Builds and choose `main` for production. Use the project name `canopy` and the repository root. Leave the build command blank. Keep `npx wrangler deploy` for deployment and `npx wrangler preview` for previews. [wrangler.jsonc](wrangler.jsonc) serves only the static files in `dist/`. No server code, game database or credentials in Git are needed.
 
-Leave Web Analytics off and keep default cache revalidation so the app can detect updates. Check the deployed `/sw.js` build, open `/snowdrop`, save the game offline and reopen it without a connection. Install the final custom domain on your Home Screen. A preview URL, the custom domain and the original Sites address each have separate saves.
+Leave Web Analytics off and keep default cache revalidation so the app can detect updates. Check the deployed `/sw.js` build, open `/barnstack`, save the game offline and reopen it without a connection. Install the final custom domain on your Home Screen. A preview URL, the custom domain and the original Sites address each have separate saves.
 
 ## Restore a saved source version
 

@@ -1,14 +1,20 @@
-import {WIDTH,HEIGHT,AIM_Y,RADII,NAMES,create,restore,aim,drop,step,usePower} from './snowdrop-engine.js';
-import {drawPiece} from './snowdrop-art.js';
+import {WIDTH,HEIGHT,AIM_Y,RADII,NAMES,create,restore,aim,drop,step,usePower} from './barnstack-engine.js';
+import {drawPiece} from './barnstack-art.js';
 
 const $ = id=>document.getElementById(id);
 const board=$('board'), ctx=board.getContext('2d'), panel=$('panel');
-const KEY='canopy.snowdrop.v1', W=344,H=464, X=12,Y=84;
+const KEY='canopy.barnstack.v1', W=344,H=464, X=12,Y=84;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let game, muted=false, choosing=false, selected=null, pointer=null;
 let elapsed=0, lastTime=0, wakeTimer, frame=0, reminder, mode, effects=[], hint=false;
 try{
-  const data=JSON.parse(localStorage.getItem(KEY));
+  // Import a pre-rename round once. Body tiers, positions and the random stream are unchanged.
+  const current=localStorage.getItem(KEY);
+  const data=JSON.parse(current ?? localStorage.getItem('canopy.snowdrop.v1'));
+  if(current==null && data?.game){
+    data.game.farmers=data.game.santas;
+    data.game.sweep=data.game.frost;
+  }
   game=restore(data?.game);
   muted=data?.muted===true;
 }catch{}
@@ -55,7 +61,7 @@ function icon(canvas,tier){
   canvas.width=canvas.height=144;
   canvas.getContext('2d').drawImage(sprite(tier,false),-5,-5,154,154);
 }
-icon($('santa'),10);
+icon($('farmer'),10);
 NAMES.forEach((name,tier)=>{
   const c=document.createElement('canvas');
   icon(c,tier);c.setAttribute('aria-hidden','true');
@@ -64,23 +70,23 @@ NAMES.forEach((name,tier)=>{
 $('order').setAttribute('aria-label','Merge order, '+NAMES.join(', '));
 
 function refresh(){
-  for(const key of ['score','best','santas']) $(key).textContent=game[key].toLocaleString('en-GB');
+  for(const key of ['score','best','farmers']) $(key).textContent=game[key].toLocaleString('en-GB');
   icon($('preview'),game.next);
   $('preview').setAttribute('aria-label','Next piece, '+NAMES[game.next]);
-  for(const key of ['frost','star']){
+  for(const key of ['sweep','star']){
     const charge=Math.floor(game[key]*100);
     const el=$(key);
     el.style.setProperty('--remaining',(100-charge)+'%');
     el.classList.toggle('ready',charge===100);
-    el.setAttribute('aria-label',(key==='star'?'Star':'Frost')+(charge===100?' ready':', '+charge+'% charged'));
+    el.setAttribute('aria-label',(key==='star'?'Star':'Sweep')+(charge===100?' ready':', '+charge+'% charged'));
   }
   $('star').setAttribute('aria-pressed',String(choosing));
-  const prompt=game.over?'':choosing?'Tap a friend to upgrade':game.danger>0?'Clear the rim!':
+  const prompt=game.over?'':choosing?'Tap an animal to upgrade':game.danger>0?'Clear the rim!':
     !game.turns && !hint?'Drag to aim · Release to drop':'';
   if($('tip').textContent!==prompt) $('tip').textContent=prompt;
   $('tip').classList.toggle('alert',game.danger>0);
   board.setAttribute('aria-label',NAMES[game.current]+' at '+Math.round(game.x/WIDTH*100)+'%. '+
-    (choosing?'Use arrow keys to select a friend and Space to upgrade.':'Drag and release or use the arrow keys to aim and Space to drop.'));
+    (choosing?'Use arrow keys to select an animal and Space to upgrade.':'Drag and release or use the arrow keys to aim and Space to drop.'));
   requestDraw();
 }
 function cancelPower(){
@@ -100,7 +106,7 @@ function release(){
 }
 function upgrade(id){
   const before=game.score;
-  if(!usePower(game,'star',id)) return notify('Choose a piece smaller than Santa.');
+  if(!usePower(game,'star',id)) return notify('Choose an animal to upgrade.');
   const b=game.bodies.find(p=>p.id===id);
   burst(b,game.score-before);
   cancelPower();
@@ -111,16 +117,16 @@ $('star').onclick=()=>{
   if(choosing){cancelPower();refresh();return;}
   if(game.star<1) return notify('Star · '+Math.floor(100*game.star)+'% charged. Merge pairs to fill it.');
   selected=game.bodies.find(p=>p.tier<10)?.id;
-  if(!selected) return notify('Star needs a piece smaller than Santa.');
+  if(!selected) return notify('Drop an animal before using Star.');
   choosing=true;play('tick',4);refresh();
   board.focus({preventScroll:true});
 };
-$('frost').onclick=()=>{
+$('sweep').onclick=()=>{
   if(game.over || pointer!==null) return;
-  if(game.frost<1) return notify('Frost · '+Math.floor(100*game.frost)+'% charged. Merge pairs to fill it.');
-  const frozen=game.bodies.filter(b=>b.tier<2);
-  if(!usePower(game,'frost')) return notify('No berries or acorns to clear yet.');
-  for(const b of frozen) burst(b,0,true);
+  if(game.sweep<1) return notify('Sweep · '+Math.floor(100*game.sweep)+'% charged. Merge pairs to fill it.');
+  const cleared=game.bodies.filter(b=>b.tier<2);
+  if(!usePower(game,'sweep')) return notify('No chicks or mice to clear yet.');
+  for(const b of cleared) burst(b,0,true);
   cancelPower();play('bonus');save();refresh();
   board.focus({preventScroll:true});
 };
@@ -195,9 +201,9 @@ function showPanel(view){
   lastTime=0;
   $('rules').hidden=view!=='help';
   $('summary').hidden=view==='help';
-  $('heading').textContent=view==='over'?'Snowed in!':view==='reset'?'Start a new round?':'How to play';
+  $('heading').textContent=view==='over'?'Barn full!':view==='reset'?'Start a new round?':'How to play';
   $('summary').textContent=view==='reset'?'This clears the current pile. Your best score stays.':
-    game.score.toLocaleString('en-GB')+' points · '+game.santas+' Santa'+(game.santas===1?'':'s')+
+    game.score.toLocaleString('en-GB')+' points · '+game.farmers+' farmer'+(game.farmers===1?'':'s')+
     ' · Best '+game.best.toLocaleString('en-GB');
   $('reset').hidden=view==='over';
   $('reset').textContent=view==='reset'?'Start over':'Restart';
@@ -230,48 +236,58 @@ window.addEventListener('pageshow',requestDraw);
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():requestDraw());
 window.addEventListener('resize',()=>{if(pointer!==null)cancel();requestDraw();});
 
-// A cached glass tank, with the rim left open for falling pieces.
-const tank=document.createElement('canvas');
-tank.width=board.width;tank.height=board.height;
-function paintTank(c){
+// Cache the pasture and the wooden rails separately from the moving animals.
+const pen=document.createElement('canvas');
+pen.width=board.width;pen.height=board.height;
+function paintPen(c){
   c.setTransform(2,0,0,2,X*2,Y*2);
   const fill=c.createLinearGradient(0,0,0,HEIGHT);
-  fill.addColorStop(0,'#0c889cd9');
-  fill.addColorStop(.5,'#09879bef');
-  fill.addColorStop(1,'#066483fa');
-  c.fillStyle=fill;
-  c.fillRect(0,0,WIDTH,HEIGHT);
+  fill.addColorStop(0,'#1b633d66');
+  fill.addColorStop(.28,'#29743dbd');
+  fill.addColorStop(1,'#185339f7');
+  c.fillStyle=fill;c.fillRect(0,0,WIDTH,HEIGHT);
   const edge=c.createLinearGradient(0,0,WIDTH,0);
-  for(const [x,col] of [[0,'#89fbff77'],[.03,'#86ffff26'],[.15,'#2bf5ff0a'],[.86,'#e0ffff01'],[.96,'#21ffff0a'],[1,'#71ffff5a']]) edge.addColorStop(x,col);
+  for(const [x,col] of [[0,'#082f24a1'],[.04,'#183d2e40'],[.17,'#36764500'],[.86,'#36764500'],[1,'#062b2099']]) edge.addColorStop(x,col);
   c.fillStyle=edge;c.fillRect(0,0,WIDTH,HEIGHT);
-  for(let n=0;n<45;n++){
-    c.fillStyle='#bdffff33';
-    c.beginPath();c.arc((n*147.32)%WIDTH,(n*n*6.92)%HEIGHT,.55+n%4*.24,0,Math.PI*2);c.fill();
+  // Sparse, subtle tufts keep the landing guide easy to pick out.
+  c.lineCap='round';
+  for(let n=0;n<62;n++){
+    const x=7+(n*147.32)%(WIDTH-14),y=15+(n*n*6.92)%(HEIGHT-20);
+    c.strokeStyle=n%3?'#d5f66625':'#0b43232b';c.lineWidth=1.6;
+    c.beginPath();c.moveTo(x-3,y-2);c.lineTo(x,y);c.lineTo(x+1,y-4);c.stroke();
   }
-  c.save();
-  c.lineJoin='round';c.lineCap='round';
-  c.beginPath();c.moveTo(-3,1);c.lineTo(-3,HEIGHT+3);c.lineTo(WIDTH+3,HEIGHT+3);c.lineTo(WIDTH+3,1);
-  c.shadowColor='#093b7188';c.shadowBlur=10;c.shadowOffsetY=4;
-  for(const [size,col] of [[10,'#33aaca'],[7,'#adfaff'],[4,'#fcffff']]){
-    c.strokeStyle=col;c.lineWidth=size;c.stroke();
-    c.shadowBlur=0;c.shadowOffsetY=0;c.shadowColor='transparent';
+  function plank(x,y,length,rotation){
+    c.save();c.translate(x,y);c.rotate(rotation);
+    const timber=c.createLinearGradient(0,-6,0,6);
+    for(const [t,col] of [[0,'#ffd878'],[.2,'#ffbf55'],[.45,'#e78c39'],[.8,'#c36327'],[1,'#7b391b']])timber.addColorStop(t,col);
+    c.fillStyle='#653318';c.fillRect(-1,-7,length+2,14);
+    c.fillStyle=timber;c.fillRect(0,-6,length,12);
+    for(let i=0;i<19;i++){
+      const h=(i*13)%9-4, start=7+((i*137)%(length-57));
+      c.strokeStyle=i%3?'#8f3e1444':'#fff2a74a';c.lineWidth=.9;
+      c.beginPath();c.moveTo(start,h);c.quadraticCurveTo(start+12,h+1.9,start+28+i%12,h);c.stroke();
+    }
+    c.restore();
   }
-  for(const x of [-3,WIDTH+3]){
-    c.beginPath();c.ellipse(x,-1,7,4,0,0,Math.PI*2);c.fillStyle='#f6ffff';c.fill();
+  for(const x of [-4,WIDTH+4])plank(x,-4,HEIGHT+7,Math.PI/2);
+  plank(-10,HEIGHT+4,WIDTH+20,0);
+  for(const x of [-4,WIDTH+4])for(const y of [2,HEIGHT+4]){
+    for(const [dy,r,col] of [[.8,2.6,'#7a3919'],[0,2,'#5b5450'],[-.8,1.35,'#f4dd9d']]){
+      c.beginPath();c.arc(x,y+dy,r,0,Math.PI*2);c.fillStyle=col;c.fill();
+    }
   }
-  c.restore();
 }
-paintTank(tank.getContext('2d'));
+paintPen(pen.getContext('2d'));
 
 function circle(x,y,r,fill){
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
 }
-function burst(b,points,frost=false){
-  effects.push({x:b.x,y:b.y,age:0,r:RADII[b.tier],points,frost});
+function burst(b,points,sweep=false){
+  effects.push({x:b.x,y:b.y,age:0,r:RADII[b.tier],points,sweep});
 }
 function fireworks(e){
   const t=e.age/.8;
-  const col=e.frost?'#adf9ff':'#ffea88';
+  const col=e.sweep?'#bbff8b':'#ffea88';
   ctx.save();
   ctx.globalAlpha=Math.min(1,(1-t)*3);
   ctx.translate(e.x,e.y);
@@ -290,7 +306,7 @@ function fireworks(e){
   if(e.points){
     const y=-e.r-5-(reduced?14:t*40),x=Math.max(22-e.x,Math.min(298-e.x,0));
     ctx.font='900 22px Outfit, sans-serif';ctx.textAlign='center';
-    ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#124361';
+    ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#32481d';
     ctx.strokeText('+'+e.points,x,y);ctx.fillStyle=col;
     ctx.fillText('+'+e.points,x,y);
   }
@@ -312,20 +328,21 @@ function guide(){
     if(Math.abs(dx)<d) bottom=Math.min(bottom,b.y-Math.sqrt(d*d-dx*dx));
   }
   if(bottom>AIM_Y+2*r){
-    for(let y=AIM_Y+r+6;y<bottom;y+=6)circle(x,y,1.35,'#ebffffdf');
+    for(let y=AIM_Y+r+6;y<bottom;y+=6)circle(x,y,1.35,'#fffde6ee');
     ctx.beginPath();ctx.arc(x,bottom,r-.8,0,2*Math.PI);
-    ctx.strokeStyle='#c8ffff94';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='#fffcdcaf';ctx.lineWidth=1.5;ctx.stroke();
   }
+  circle(x,AIM_Y+1,r+2,'#183a2d57');
   face(current,x,AIM_Y,0,1,!reduced && elapsed%4.5>4.35);
 }
 function draw(){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,board.width,board.height);
-  ctx.drawImage(tank,0,0);
+  ctx.drawImage(pen,0,0);
   ctx.setTransform(2,0,0,2,X*2,Y*2);
   const danger=game.danger;
   ctx.save();ctx.beginPath();ctx.moveTo(2,.5);ctx.lineTo(WIDTH-2,.5);
-  ctx.setLineDash([6,6]);ctx.strokeStyle=danger?'#ff8b89':'#dfffff75';
+  ctx.setLineDash([6,6]);ctx.strokeStyle=danger?'#ff8b89':'#fffce7da';
   ctx.lineWidth=danger?3:1.5;ctx.stroke();ctx.restore();
   if(danger){
     ctx.fillStyle='#fc6265';ctx.fillRect(0,-4,WIDTH*danger,5);
@@ -333,7 +350,7 @@ function draw(){
   if(!game.cooldown && !game.over && !choosing)guide();
   for(const b of game.bodies){
     const r=RADII[b.tier];
-    circle(b.x,b.y+2,r,'#02193840');
+    circle(b.x,b.y+2,r,'#13250a65');
     if(choosing && b.tier<10){
       const on=b.id===selected;
       ctx.beginPath();ctx.arc(b.x,b.y,r+1,0,Math.PI*2);

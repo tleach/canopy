@@ -1,4 +1,4 @@
-// Each ornament has a 100-unit circular body. Soft details such as ears can
+// Each character has a 100-unit circular body. Soft details such as ears can
 // protrude a little, so keep a 124-unit radius when baking a sprite.
 export function drawPiece(c, tier, x, y, r, angle = 0, blink = false) {
   if (!(r > 0) || !Number.isInteger(tier) || tier < 0 || tier > 10) return;
@@ -8,7 +8,7 @@ export function drawPiece(c, tier, x, y, r, angle = 0, blink = false) {
   c.scale(r / 100, r / 100);
   c.lineCap = c.lineJoin = 'round';
   const dark = '#432334', milk = ['#fffefa', '#fff7dd', '#ebcea8', '#ba7d68'];
-  const snow = ['#ffffff', '#fffef3', '#d2e6ef', '#7091b6'];
+  const wool = ['#ffffff', '#fffef3', '#d2e6ef', '#7091b6'];
   const red = ['#ff9b72', '#ff5652', '#db1241', '#940f37'];
   const gold = ['#fffab7', '#ffda54', '#ee8713', '#b94f14'];
   const mint = ['#93ffe4', '#38dcbe', '#0ba5a4', '#086073'];
@@ -144,70 +144,76 @@ export function drawPiece(c, tier, x, y, r, angle = 0, blink = false) {
     oval('#fffcd1', -4, y - 6, 4, 1.7, -.21);
   }
   switch (tier) {
-    case 0: // Holly berry
-      body(['#ff9985', '#ff4c54', '#e41345', '#8e0537']);
-      puff(['#c6fb71', '#6dd24a', '#126f50'], 15, -90, 34, 15, -.5);
-      puff(['#9bec81', '#20b164', '#126f50'], -22, -86, 28, 14, .48);
-      oval('#fff5d4cb', -50, -52, 18, 10, -.65);
-      oval('#fff9dcbd', -68, -31, 5);
-      eyes(38, 4, 14, '#ffb578');
-      smile(17, 14);
+    case 0: // Chick
+      puff(gold, -8, -94, 12, 22, -.67);
+      puff(gold, 9, -95, 11, 18, .55);
+      body(['#ffffbb', '#ffe963', '#ffc62d', '#e8791c'], () => {
+        both(() => puff(gold, 94, 38, 23, 41, .54));
+      });
+      eyes(39, -5, 15, '#ff7643');
+      oval('#ae3e1c', 0, 20, 14, 12);
+      oval('#ff864d', 0, 26, 8, 5);
+      puff(['#ffc261', '#ff7e0c', '#d03d10'], 0, 9, 21, 11);
       break;
-    case 1: // Acorn
-      body(['#ffe4a0', '#ffc271', '#bc6238', '#6a3332']);
-      puff(['#ce8752', '#8d4a36', '#572936'], 5, -92, 12, 25, .37);
-      oval('#73332f5a', 0, -26, 96, 22);
-      c.save();
-      patch(shade(-95, -14, '#e39957', '#a35430', '#552733'), -97, -27,
-        [-98, -65, -47, -96, 0, -96], [47, -96, 98, -65, 97, -27],
-        [96, -9, -96, -9, -97, -27]);
-      c.clip();
+    case 1: // Mouse
       both(() => {
-        for (let i = -112; i < 100; i += 29)
-          curve('#5e283b59', 4, i, -92, [i + 17, -45, i + 71, -12]);
+        puff(['#d7ecff', '#859dca', '#425887'], 64, -60, 36);
+        puff(pink, 66, -65, 28);
       });
-      curve('#ffd58187', 4, -86, -31, [-8, -14, 91, -31]);
-      c.restore();
-      eyes(40, 16, 12, '#fb6f61');
-      smile(33);
-      break;
-    case 2: // Mouse
-      for (const side of [-1, 1]) {
-        puff(snow, 65 * side, -55, 35);
-        puff(pink, 68 * side, -61, 26);
-      }
-      body(['#f5f2e9', '#c4cce1', '#95aac9', '#50698b'], () => {
-        oval(shade(4, 100, '#fffdf0', '#e6d9d2'), 0, 61, 58, 60);
+      body(['#dfedff', '#accef5', '#799bd1', '#40558b'], () => {
+        oval(shade(2, 100, '#fffdf0', '#e8dcf0'), 0, 61, 58, 60);
       });
-      eyes(37, -8, 12);
-      muzzle(10, .95, '#e65879');
+      eyes(37, -9, 13);
+      muzzle(10, 1.27, '#de427b');
       both(() => {
-        curve('#543847', 3, 43, 21, [86, 14]);
-        curve('#543847', 3, 46, 30, [78, 39]);
+        curve('#543847', 4, 43, 21, [86, 11]);
+        curve('#543847', 4, 46, 32, [78, 42]);
       });
       break;
-    case 3: // Robin
-      body(['#b8947e', '#805456', '#552f45', '#2f253d'], () => {
-        oval(shade(-46, 97, '#fff0d4', '#e9c9ae'), 0, 55, 84, 98);
-        puff(['#ffad65', '#ff7544', '#f34235', '#c2243c'], 0, 9, 72, 59);
-        both(() => puff(['#ba8465', '#7c4442', '#481f31'], 92, 27, 21, 51, .38));
+    case 2: // Bunny
+      body(['#fff8e5', '#ffe6da', '#ffbecc', '#cc7493'], () => {
+        oval(shade(-12, 100, ...milk), 0, 53, 79, 65);
       });
-      eyes(32, -4, 10.5, '#ffc482');
-      beak(12, 14);
+      both(() => {
+        puff(['#fff9ec', '#ffdfdb', '#f190ad'], 37, -78, 22, 40, .36);
+        puff(['#ffb1af', '#fa7691', '#d8467d'], 38, -80, 12, 28, .36);
+        puff(['#fff6e9', '#ffe7dc', '#ffdcc900'], 27, -47, 30, 26);
+      });
+      eyes(37, -4, 12, '#fc5e82');
+      oval('#cc7191', 0, 29, 9, 11);
+      oval('#ffffff', 0, 27, 8, 10);
+      muzzle(10, .94, '#9e3559');
       break;
-    case 4: // Fox
-      ears(['#552838', '#ad4430', '#ff9a37']);
-      body(['#ffc765', '#ff9631', '#eb5d23', '#a72c23'], () => {
-        both(() => patch(shade(-21, 94, ...milk), 0, 6,
-          [19, 6, 41, -38, 101, -11], [102, 110], [-1, 110]));
+    case 3: // Duck
+      body(['#81ffe5', '#19c8bc', '#009794', '#004667'], () => {
+        patch(shade(35, 100, ...milk), -103, 21, [0, 71, 103, 21], [103, 102], [-103, 102]);
+        patch(shade(48, 100, '#e99658', '#a44829', '#6e2940'), -103, 34,
+          [0, 89, 103, 34], [103, 102], [-103, 102]);
+        both(() => puff(['#1a969b', '#0c696d', '#003658'], 91, 37, 22, 54, .45));
       });
-      both(() => curve('#9f3c22', 4.5, 31, -30, [37, -36, 45, -33]));
-      eyes(39, -6, 10.5);
-      muzzle(10, 1, dark);
+      eyes(41, -11, 12, '#ffaea2');
+      puff(['#ffdb56', '#ff9813', '#c05214'], 0, 23, 30, 13);
+      patch(shade(-2, 25, ...gold), -34, 14,
+        [-31, 11, -19, -3, 0, -3], [19, -3, 31, 11, 34, 14],
+        [43, 25, -43, 25, -34, 14]);
+      both(() => oval('#b9631b', 9, 7, 2.8, 2));
+      break;
+    case 4: // Piglet
+      both(() => {
+        puff(['#ffbda0', '#ff8291', '#d22f64'], 66, -64, 25, 29, .76);
+        puff(pink, 69, -67, 16, 19, .76);
+      });
+      body(['#ffd8bd', '#ffadc2', '#f77697', '#bb4168']);
+      curve('#d75770', 5, -10, -47, [17, -48, 14, -72, -1, -66], [-16, -60, 1, -42, 18, -55]);
+      eyes(46, -5, 10, '#ff526e');
+      smile(40, 12);
+      puff(['#ffa09b', '#fc6c85', '#bc315c'], 0, 15, 33, 24);
+      puff(['#ffbeb4', '#ff95a2', '#fa6982'], 0, 12, 32, 21);
+      both(() => oval('#9c204f', 11, 13, 5.4, 8));
       break;
     case 5: // Hen
-      body(snow, () => {
-        both(() => puff(snow, 94, 37, 24, 44, .51));
+      body(wool, () => {
+        both(() => puff(wool, 94, 37, 24, 44, .51));
       });
       puff(red, 18, -91, 16, 21, .5);
       puff(red, -17, -89, 16, 21, -.6);
@@ -253,54 +259,110 @@ export function drawPiece(c, tier, x, y, r, angle = 0, blink = false) {
       collar(red, 14);
       break;
     case 8: // Sheep
-      puff(snow, 0, 0, 100);
+      puff(wool, 0, 0, 100);
       for (let i = 0; i < 16; i++) {
         const a = i * Math.PI / 8;
-        puff(snow, Math.cos(a) * 80, Math.sin(a) * 80, 24);
+        puff(wool, Math.cos(a) * 80, Math.sin(a) * 80, 24);
       }
-      puff(snow, 0, 0, 89);
+      puff(wool, 0, 0, 89);
       both(() => puff(['#ebe0cf', '#baa18c', '#74615d'], 73, -26, 25, 16, .64));
       puff(['#f2e0c3', '#dac0a6', '#b89e8c', '#85655e'], 0, 5, 65, 68);
       puff(milk, 0, 29, 36, 26);
       eyes(30, 2, 9);
       muzzle(18, .8);
-      puff(snow, -26, -57, 23, 20);
-      puff(snow, 27, -56, 23, 20);
-      puff(snow, -1, -53, 26, 23);
+      puff(wool, -26, -57, 23, 20);
+      puff(wool, 27, -56, 23, 20);
+      puff(wool, -1, -53, 26, 23);
       break;
-    case 9: // Piglet
+    case 9: { // Cow
+      const charcoal = ['#65505b', '#392c3a', '#211827'];
       both(() => {
-        puff(['#ffbda0', '#ff8291', '#d22f64'], 66, -64, 25, 29, .76);
-        puff(pink, 69, -67, 16, 19, .76);
+        puff(charcoal, 87, -43, 29, 18, -.35);
+        puff(pink, 89, -41, 19, 10, -.35);
+        patch(shade(-106, -56, ...milk), 42, -73, [64, -90, 61, -106, 67, -103],
+          [77, -90, 76, -65, 61, -55]);
       });
-      body(['#ffd8bd', '#ffadc2', '#f77697', '#bb4168']);
-      curve('#d75770', 5, -10, -47, [17, -48, 14, -72, -1, -66], [-16, -60, 1, -42, 18, -55]);
-      eyes(46, -5, 10, '#ff526e');
-      smile(40, 12);
-      puff(['#ffa09b', '#fc6c85', '#bc315c'], 0, 15, 33, 24);
-      puff(['#ffbeb4', '#ff95a2', '#fa6982'], 0, 12, 32, 21);
-      both(() => oval('#9c204f', 11, 13, 5.4, 8));
+      body(wool, () => {
+        puff(charcoal, 84, -65, 48, 58, -.35);
+        puff(charcoal, -91, 44, 34, 31);
+        patch(shade(-86, 33, ...charcoal), -100, -2, [-114, -62, -72, -111, -32, -96],
+          [-5, -88, -28, -71, -22, -52], [1, 2, -33, 35, -61, 20], [-76, 11, -85, 3, -100, -2]);
+      });
+      puff(milk, 8, -83, 24, 12, .55);
+      puff(milk, -5, -87, 23, 12, -.4);
+      if (!blink) oval('#ffffee', -42, -12, 15, 16);
+      eyes(42, -12, 10, '#ff859b');
+      if (blink) curve('#fff4df', 5, -52, -13, [-42, -2, -32, -13]);
+      oval('#6112314a', 0, 39, 63, 39);
+      puff(['#ffe4d9', '#ffb3b6', '#ff909c', '#c85170'], 0, 35, 62, 39);
+      both(() => {
+        oval('#ffd9b6', 23, 31, 7, 10, -.42);
+        oval('#96344d', 23, 29, 7, 10, -.42);
+      });
+      smile(48, 14);
       break;
-    case 10: // Santa
-      body(snow);
-      for (let i = -4; i <= 4; i++) {
-        const a = i * Math.PI / 9;
-        puff(snow, Math.sin(a) * 79, Math.cos(a) * 79, 23);
+    }
+    case 10: { // Farmer
+      const hair = ['#bc6b31', '#803419', '#4b2020'];
+      const peach = ['#ffe3b8', '#ffbf81', '#ef8e5f', '#ac4540'];
+      const denim = ['#67bfea', '#2583cb', '#164785'];
+      // Checked sleeves and bib follow the curve of the ball.
+      body(red, () => {
+        for (let i = -90; i <= 90; i += 16) curve('#fff1ca66', 6, i, 24, [i, 102]);
+        for (let j = 37; j <= 103; j += 16) curve('#fff1ca66', 6, -92, j, [0, j + 9, 92, j]);
+        both(() => curve(shade(48, 91, ...denim), 16, 53, 51, [39, 88]));
+        patch(shade(77, 104, ...denim), -47, 72, [0, 79, 47, 72], [53, 105], [-53, 105]);
+        curve('#ffde95', 1.6, -32, 80, [0, 84, 32, 80]);
+        both(() => puff(gold, 40, 78, 5));
+      });
+      both(() => {
+        puff(peach, 88, 6, 15, 21);
+        oval('#c36548', 91, 6, 8, 12);
+        puff(hair, 72, -30, 23, 37);
+      });
+      puff(peach, 0, -1, 87, 75);
+      oval('#93362132', 0, -44, 85, 22);
+      both(() => {
+        puff(hair, 79, -23, 10, 24, -.18);
+        puff(hair, 69, -35, 21, 13, .56);
+        curve('#71331e', 7, 24, -13, [34, -22, 47, -15]);
+      });
+      puff(hair, -34, -45, 31, 13, -.37);
+      eyes(36, 3, 9.5, '#ff5451');
+      both(() => {
+        for (const [x,y] of [[50,19],[57,15],[60,22]]) oval('#b34a35b0', x, y, 1.6);
+      });
+      oval('#601f25', 0, 42, 20, 14);
+      oval('#ff7381', 0, 50, 11, 5);
+      curve('#fffaf1', 5, -13, 39, [0, 45, 13, 39]);
+      both(() => {
+        patch(shade(12, 43, ...hair), -1, 22, [21, 4, 29, 35, 48, 22],
+          [45, 42, 20, 46, -1, 32]);
+        curve('#f8a34e66', 2, 14, 21, [23, 19, 30, 32, 39, 29]);
+      });
+      puff(['#ffdaa6', '#ff9860', '#d5553b'], 0, 16, 16, 12);
+      // Straw crown, woven texture and a broad, upturned brim.
+      c.save();
+      c.rotate(-.06);
+      patch(shade(-109, -39, ...gold), -71, -39, [-65, -105, -54, -108, -18, -105],
+        [10, -101, 20, -115, 46, -104], [60, -100, 65, -74, 71, -39]);
+      c.save();
+      c.clip();
+      for (let i = -85; i < 75; i += 12) {
+        curve('#ae501a57', 2, i, -113, [i + 32, -60]);
+        curve('#fffec292', 2, i, -113, [i - 32, -60]);
       }
-      puff(snow, 0, 12, 81, 82);
-      puff(['#ffe0ab', '#ffbf8f', '#f58767', '#a85456'], 0, -13, 80, 64);
-      patch(shade(-118, -24, ...red), -90, -33, [-76, -104, 19, -137, 79, -70],
-        [91, -54, 93, -23], [30, -50, -82, -40, -90, -25]);
-      puff(snow, 86, -56, 19);
-      curve('#93a4c7', 30, -84, -37, [0, -60, 83, -36]);
-      curve(shade(-64, -19, ...snow), 30, -84, -40, [0, -63, 83, -39]);
-      eyes(36, -6, 8);
-      both(() => curve('#fffafa', 9, 25, -20, [34, -28, 45, -24]));
-      oval('#752834', 0, 40, 14, 14);
-      oval('#f66d7a', 0, 47, 9, 5);
-      both(() => puff(snow, 24, 25, 34, 17, .32));
-      puff(['#ffc294', '#fa796e', '#ce3353'], 0, 11, 19, 14);
+      patch(shade(-78, -49, ...red), -76, -68, [0, -85, 76, -68], [76, -47], [-76, -47]);
+      c.restore();
+      patch(shade(-68, -26, '#fff59f', '#ffcd4e', '#d57717', '#8f4216'),
+        -104, -47, [-109, -65, -87, -46, -61, -54], [-25, -65, 29, -65, 63, -54],
+        [90, -47, 107, -65, 104, -47], [99, -28, 82, -29, 57, -35],
+        [25, -42, -25, -42, -57, -35], [-82, -29, -99, -28, -104, -47]);
+      curve('#fff7b1', 3.4, -102, -50, [-69, -34, -58, -58, 0, -58],
+        [58, -58, 69, -34, 102, -50]);
+      c.restore();
       break;
+    }
   }
   c.restore();
 }

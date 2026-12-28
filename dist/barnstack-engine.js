@@ -1,10 +1,10 @@
 // Fixed world coordinates keep collision geometry independent of device and orientation.
 export const WIDTH = 320, HEIGHT = 368, AIM_Y = -46;
 export const RADII = Object.freeze([10,14,18,24,31,38,44,52,59,65,72]);
-export const NAMES = Object.freeze(['Berry','Acorn','Mouse','Robin','Fox','Hen','Cat','Pup','Sheep','Pig','Santa']);
+export const NAMES = Object.freeze(['Chick','Mouse','Bunny','Duck','Piglet','Hen','Cat','Pup','Sheep','Cow','Farmer']);
 const LAST = RADII.length - 1;
 const TICK = 1 / 120, GRAVITY = 750, WAIT = .85;
-const FROST = 1750, STAR = 2700;
+const SWEEP = 1750, STAR = 2700;
 const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
 const inside = (x,r) => clamp(x,r,WIDTH-r);
 // Giving mass a linear dependence on radius keeps large tiers heavy without
@@ -25,7 +25,7 @@ function piece(s,tier,x,y,landed){
 
 export function create(seed=Math.random()*4294967296){
   const s = {version:1,seed:seed>>>0,serial:0,bodies:[],x:WIDTH/2,
-    score:0,best:0,santas:0,turns:0,frost:0,star:0,over:false,danger:0,
+    score:0,best:0,farmers:0,turns:0,sweep:0,star:0,over:false,danger:0,
     cooldown:0,carry:0,quiet:0,sleeping:true};
   // Every possible first drop has a partner and a clear path to it.
   const row = [0,1,2,3,4];
@@ -71,22 +71,22 @@ export function drop(s,x=s.x){
   return true;
 }
 
-// The points for the new piece are triangular. Two berries make a 3-point acorn.
+// The points for the new piece are triangular. Two chicks make a 3-point mouse.
 function award(s,tier){
   const points = (tier+1)*(tier+2)/2;
   s.score += points;
   s.best = Math.max(s.score,s.best);
-  if(tier===LAST) s.santas++;
-  s.frost = Math.min(1,(Math.round(s.frost*FROST)+points)/FROST);
+  if(tier===LAST) s.farmers++;
+  s.sweep = Math.min(1,(Math.round(s.sweep*SWEEP)+points)/SWEEP);
   s.star = Math.min(1,(Math.round(s.star*STAR)+points)/STAR);
   return points;
 }
 
 export function usePower(s,kind,id){
   if(s.over) return false;
-  if(kind==='frost' && s.frost===1 && s.bodies.some(b=>b.tier<2)){
+  if(kind==='sweep' && s.sweep===1 && s.bodies.some(b=>b.tier<2)){
     s.bodies = s.bodies.filter(b=>b.tier>=2);
-    s.frost = 0;
+    s.sweep = 0;
   } else if(kind==='star' && s.star===1){
     const b = s.bodies.find(b=>b.id===id);
     if(!b || b.tier===LAST) return false;
@@ -108,7 +108,7 @@ function merge(s,a,b,events){
   const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
   const tier = a.tier+1, points = award(s,tier);
   if(tier>LAST){
-    // Two Santas clear space. Each already counted when it was made.
+    // Two Farmers clear space. Each already counted when it was made.
     events.push({type:'merge',id:null,tier:LAST,x,y,points,finale:true});
     return;
   }
@@ -294,8 +294,8 @@ export function restore(p){
   if(!p || p.version!==1 || !count(p.seed) || p.seed>0xffffffff ||
      !starter(p.current) || !starter(p.next) || !between(p.x,RADII[p.current],WIDTH-RADII[p.current]) ||
      !count(p.serial) || p.serial>1e9 || !count(p.score) || !count(p.best) || p.best<p.score ||
-     !count(p.santas) || !count(p.turns) || !between(p.cooldown,0,WAIT) ||
-     !between(p.frost,0,1) || !between(p.star,0,1) || !between(p.danger,0,1) ||
+     !count(p.farmers) || !count(p.turns) || !between(p.cooldown,0,WAIT) ||
+     !between(p.sweep,0,1) || !between(p.star,0,1) || !between(p.danger,0,1) ||
      typeof p.over!=='boolean' || typeof p.sleeping!=='boolean' ||
      p.over!==(p.danger===1) || !between(p.quiet,0,.32) || !between(p.carry,0,TICK) ||
      (p.sleeping && !p.over && (p.danger || p.cooldown)) ||
@@ -316,8 +316,8 @@ export function restore(p){
     if(p.sleeping && !p.over && (!a.landed || a.vx || a.vy || a.spin || a.grace || a.pair || a.y<RADII[a.tier]-1)) return null;
     if(a.pair && !bodies.some(b=>a!==b && a.pair===b.id && b.pair===a.id && a.tier===b.tier)) return null;
   }
-  const {version,seed,serial,x,score,best,santas,turns,frost,star,over,danger,
+  const {version,seed,serial,x,score,best,farmers,turns,sweep,star,over,danger,
     cooldown,carry,quiet,sleeping,current,next} = p;
-  return {version,seed,serial,bodies,x,score,best,santas,turns,frost,star,over,
+  return {version,seed,serial,bodies,x,score,best,farmers,turns,sweep,star,over,
     danger,cooldown,carry,quiet,sleeping,current,next};
 }

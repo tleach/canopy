@@ -10,7 +10,7 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
-  snowdrop:['snowdrop-art.js','snowdrop-winter.webp'],
+  barnstack:['barnstack-art.js','barnstack-farm.webp'],
   spider:[],
   golf:['golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],
   kickabout:['kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
@@ -27,7 +27,8 @@ const shell = [
   'manifest.webmanifest','tile.svg','icon-180.png','icon-192.png','icon-512.png',
   ...games.map(cover)
 ];
-const files = readdirSync(dist).filter(name => name!=='sw.js');
+// _redirects is consumed by Cloudflare and never served as an asset.
+const files = readdirSync(dist).filter(name => name!=='sw.js' && name!=='_redirects');
 const mime = {
   '.txt':'text/plain', '.html':'text/html', '.css':'text/css', '.js':'text/javascript; charset=utf-8',
   '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml',
@@ -164,13 +165,13 @@ test('Cloudflare redirects still allow offline launches from the library and cle
   const sw = setup('/',redirects);
   await sw.start();
   assert.deepEqual((await sw.message()).games,[]);
-  assert.deepEqual((await sw.save('snowdrop')).games,['snowdrop']);
+  assert.deepEqual((await sw.save('barnstack')).games,['barnstack']);
   assert.ok(sw.requests.includes(sw.url('privacy')));
-  assert.ok(sw.requests.includes(sw.url('snowdrop')));
+  assert.ok(sw.requests.includes(sw.url('barnstack')));
   sw.navigator.onLine=false;
-  await checkOfflineFiles(sw,['index.html','privacy.html','snowdrop.html','snowdrop.js',
-    'snowdrop.css','snowdrop-engine.js',...additions.snowdrop]);
-  for(const id of ['privacy','snowdrop']){
+  await checkOfflineFiles(sw,['index.html','privacy.html','barnstack.html','barnstack.js',
+    'barnstack.css','barnstack-engine.js',...additions.barnstack]);
+  for(const id of ['privacy','barnstack']){
     const clean = await sw.get(id);
     assert.deepEqual(Buffer.from(await clean.arrayBuffer()),read(id+'.html'));
   }
@@ -853,27 +854,91 @@ test('v29 refreshes the three updated games and keeps Spider separate from Klond
   await checkOfflineFiles(sw,['solitaire.html','app.js','engine.js','spider-cover.svg']);
 });
 
-test('v31 upgrade keeps Spider, adds the Snowdrop cover and offers the full game separately',async()=>{
+test('v31 upgrade keeps Spider, adds the Barnstack cover and offers the full game separately',async()=>{
   const failures={};
   const sw=setup('/library/',failures),previous=sw.prefix+'31';
   await sw.caches.open(previous);
   await sw.caches.open(previous+':spider');
   await sw.start();
   assert.deepEqual((await sw.message()).games,['spider']);
-  assert.deepEqual(sw.requests.filter(url=>url.includes('snowdrop')), [sw.url('snowdrop-cover.webp')]);
+  assert.deepEqual(sw.requests.filter(url=>url.includes('barnstack')), [sw.url('barnstack-cover.webp')]);
   sw.navigator.onLine=false;
-  await checkOfflineFiles(sw,['spider.html','spider-engine.js','snowdrop-cover.webp']);
-  assert.equal((await sw.get('snowdrop')).headers.get('location'),sw.url('./?unavailable=snowdrop'));
+  await checkOfflineFiles(sw,['spider.html','spider-engine.js','barnstack-cover.webp']);
+  assert.equal((await sw.get('barnstack')).headers.get('location'),sw.url('./?unavailable=barnstack'));
   sw.navigator.onLine=true;
-  failures['snowdrop-winter.webp']=login;
-  const failed=await sw.save('snowdrop');
+  failures['barnstack-farm.webp']=login;
+  const failed=await sw.save('barnstack');
   assert.ok(failed.error);
   assert.deepEqual(failed.games,['spider']);
-  assert.ok(!await sw.caches.has(sw.version+':snowdrop'));
-  delete failures['snowdrop-winter.webp'];
-  assert.deepEqual((await sw.save('snowdrop')).games.sort(),['snowdrop','spider']);
+  assert.ok(!await sw.caches.has(sw.version+':barnstack'));
+  delete failures['barnstack-farm.webp'];
+  assert.deepEqual((await sw.save('barnstack')).games.sort(),['barnstack','spider']);
   sw.navigator.onLine=false;
-  await checkOfflineFiles(sw,['snowdrop.html','snowdrop.css','snowdrop.js','snowdrop-engine.js',...additions.snowdrop]);
+  await checkOfflineFiles(sw,['barnstack.html','barnstack.css','barnstack.js','barnstack-engine.js',...additions.barnstack]);
+  assert.deepEqual((await sw.remove('barnstack')).games,['spider']);
+  await checkOfflineFiles(sw,['barnstack-cover.webp','spider.html','spider.js']);
+});
+
+test('v35 upgrades Snowdrop downloads to Barnstack, preserves old links and keeps future upgrades working',async()=>{
+  const network={'barnstack-farm.webp':login};
+  const sw=setup('/library/',network),previous=sw.prefix+'35';
+  await sw.caches.open(previous);
+  const old=await sw.caches.open(previous+':snowdrop');
+  await old.put(sw.url('snowdrop.html'),new Response('previous game'));
+  await sw.caches.open(previous+':spider');
+  const original=await sw.caches.keys();
+  await assert.rejects(sw.fire('install'),/Unexpected game asset/);
+  assert.deepEqual(await sw.caches.keys(),original);
+  assert.equal(await (await old.match(sw.url('snowdrop.html'))).text(),'previous game');
+  delete network['barnstack-farm.webp'];
+  await sw.start();
+  assert.deepEqual((await sw.message()).games.sort(),['barnstack','spider']);
+  assert.ok(!sw.requests.some(path=>path.includes('snowdrop')));
+  assert.ok(!await sw.caches.has(previous+':snowdrop'));
+  sw.navigator.onLine=false;
+  const before=sw.requests.length;
+  for(const path of ['snowdrop','snowdrop.html']){
+    const redirect=await sw.get(path+'?from=home');
+    assert.equal(redirect.status,302);
+    const location=redirect.headers.get('location');
+    assert.equal(location,sw.url('barnstack?from=home'));
+    assert.deepEqual(Buffer.from(await (await sw.get(location)).arrayBuffer()),read('barnstack.html'));
+    assert.equal(sw.get(path,{mode:'cors',destination:''}),undefined);
+  }
+  assert.equal(sw.requests.length,before);
+  sw.navigator.onLine=true;
+  sw.upgrade();
+  await sw.fire('install');
+  await sw.fire('activate');
+  assert.deepEqual((await sw.message()).games.sort(),['barnstack','spider']);
   assert.deepEqual((await sw.remove('snowdrop')).games,['spider']);
-  await checkOfflineFiles(sw,['snowdrop-cover.webp','spider.html','spider.js']);
+  assert.deepEqual((await sw.save('snowdrop')).games.sort(),['barnstack','spider']);
+});
+
+test('a Snowdrop selection change during the rename cancels the upgrade in either direction',async()=>{
+  for(const selected of [true,false]){
+    const network={};
+    const sw=setup('/',network),previous=sw.prefix+'35',legacy=previous+':snowdrop';
+    await sw.caches.open(previous);
+    if(selected)await sw.caches.open(legacy);
+    network['barnstack-cover.webp']=async()=>{
+      if(selected)await sw.caches.delete(legacy);
+      else await sw.caches.open(legacy);
+      return new Response(read('barnstack-cover.webp'),{headers:{'Content-Type':'image/webp'}});
+    };
+    await assert.rejects(sw.fire('install'),/selection changed/);
+    assert.equal(await sw.caches.has(legacy),!selected);
+    assert.equal(await sw.caches.has(sw.version),false);
+    assert.equal(await sw.caches.has(sw.version+':barnstack'),false);
+    delete network['barnstack-cover.webp'];
+    await sw.start();
+    assert.deepEqual((await sw.message()).games,selected?[]:['barnstack']);
+  }
+});
+
+test('Cloudflare redirects legacy game links to Barnstack before a service worker exists',()=>{
+  const routes=read('_redirects').toString().split('\n').map(line=>line.trim().split(/\s+/));
+  for(const path of ['/snowdrop','/snowdrop.html']){
+    assert.deepEqual(routes.find(([from])=>from===path),[path,'/barnstack','302']);
+  }
 });

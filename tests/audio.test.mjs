@@ -296,8 +296,8 @@ test('Pinewater · swing cues and water impacts use the shared mute setting',()=
  assert.equal(tones.length,n);
 });
 
-test('Snowdrop · drops, impacts and rising merge chimes work offline and respect the master switch',()=>{
- const {sound,emit,tones,contexts,store}=start('snowdrop',new Map(),'webkitAudioContext');
+test('Barnstack · drops, impacts and rising merge chimes work offline and respect the master switch',()=>{
+ const {sound,emit,tones,contexts,store}=start('barnstack',new Map(),'webkitAudioContext');
  sound.play('merge',2);
  assert.equal(tones.length,0);
  emit('touchend');

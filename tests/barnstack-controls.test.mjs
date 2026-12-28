@@ -2,17 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import * as engine from '../dist/snowdrop-engine.js';
-import {drawPiece} from '../dist/snowdrop-art.js';
+import * as engine from '../dist/barnstack-engine.js';
+import {drawPiece} from '../dist/barnstack-art.js';
 
 const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
-const program=read('snowdrop.js').replace(/^import .*?;$/gm,'');
-const key='canopy.snowdrop.v1';
+const program=read('barnstack.js').replace(/^import .*?;$/gm,'');
+const key='canopy.barnstack.v1';
 
 // The real input handlers, draw loop, engine and serialisation run on a
 // simulated clock. Only the DOM, rasterisation and speakers are stand-ins.
-function open(game=engine.create(27),muted=false){
- const store=new Map([[key,JSON.stringify({game,muted})],['canopy.spider.v1','keep']]);
+function open(game=engine.create(27),muted=false,store=new Map([[key,JSON.stringify({game,muted})],['canopy.spider.v1','keep']])){
  const sounds=[], frames=new Map();
  let serial=0,now=100;
  const noop=()=>{};
@@ -28,7 +27,7 @@ function open(game=engine.create(27),muted=false){
    showModal(){this.open=true;},close(){this.open=false;}
   };
  }
- const ids=Object.fromEntries([...read('snowdrop.html').matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,node()]));
+ const ids=Object.fromEntries([...read('barnstack.html').matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,node()]));
  const document={...node(),getElementById:id=>ids[id],createElement:node,hidden:false};
  const window=node();
  vm.runInNewContext(program,{
@@ -54,7 +53,42 @@ function open(game=engine.create(27),muted=false){
  return {ids,window,document,run,pointer,press,saved,store,sounds};
 }
 
-test('Snowdrop · drag, secondary touches, cancellation and rotation only drop on a valid release',()=>{
+test('Barnstack · the previous round, farmer count, power charges and sound survive the rename once',()=>{
+ const round=engine.create(81);
+ Object.assign(round,{farmers:2,sweep:.43,star:.21,score:1105,best:1349});
+ engine.drop(round,77);
+ engine.step(round,.1);
+ const {farmers:santas,sweep:frost,...rest}=round;
+ const old=JSON.stringify({game:{...rest,santas,frost},muted:true});
+ const store=new Map([['canopy.snowdrop.v1',old]]);
+ const {ids,saved,run}=open(null,false,store);
+ assert.deepEqual(saved(),{game:round,muted:true});
+ assert.equal(ids.farmers.textContent,'2');
+ assert.equal(ids.sweep['aria-label'],'Sweep, 43% charged');
+ assert.equal(ids.sound['aria-pressed'],'false');
+ assert.equal(ids.order['aria-label'],'Merge order, Chick, Mouse, Bunny, Duck, Piglet, Hen, Cat, Pup, Sheep, Cow, Farmer');
+ run(180);
+ ids.help.onclick();
+ const now=saved();
+ assert.notDeepEqual(round,now.game);
+ assert.deepEqual(open(null,false,store).saved(),now);
+ assert.equal(store.get('canopy.snowdrop.v1'),old);
+});
+
+test('Barnstack · a pair of cows makes a farmer, including the count on the scoreboard',()=>{
+ const s=engine.create(4);
+ s.sleeping=false;
+ s.bodies=s.bodies.slice(0,2).map((b,i)=>({...b,tier:9,x:95+130*i,y:303}));
+ const {ids,saved,run,sounds}=open(s);
+ run(150);
+ assert.equal(saved().game.bodies.length,1);
+ assert.equal(engine.NAMES[saved().game.bodies[0].tier],'Farmer');
+ assert.equal(ids.farmers.textContent,'1');
+ assert.equal(ids.score.textContent,'66');
+ assert.ok(sounds.includes('win'));
+});
+
+test('Barnstack · drag, secondary touches, cancellation and rotation only drop on a valid release',()=>{
  const {window,run,pointer,saved,sounds,ids}=open();
  assert.equal(sounds.length,0);
  pointer('down',80);pointer('move',125);pointer('cancel');pointer('up');
@@ -75,7 +109,7 @@ test('Snowdrop · drag, secondary touches, cancellation and rotation only drop o
  assert.equal(Number(ids.score.textContent),saved().game.score);
 });
 
-test('Snowdrop · keyboard aim, release, pause, restore in flight and restart confirmation',()=>{
+test('Barnstack · keyboard aim, release, pause, restore in flight and restart confirmation',()=>{
  const {ids,press,saved,run,window,document}=open();
  press('ArrowRight');press(' ');press(' ',{repeat:true});
  const state=saved().game;
@@ -109,30 +143,30 @@ test('Snowdrop · keyboard aim, release, pause, restore in flight and restart co
  assert.equal(resumed.store.get('canopy.spider.v1'),'keep');
 });
 
-test('Snowdrop · local mute, power selection and touching an upgrade target preserve the queued piece',()=>{
- const s=engine.create(82);s.star=s.frost=1;
+test('Barnstack · local mute, power selection and touching an upgrade target preserve the queued piece',()=>{
+ const s=engine.create(82);s.star=s.sweep=1;
  const {ids,saved,pointer,press,sounds}=open(s);
  ids.sound.onclick();
  assert.equal(saved().muted,true);
  ids.star.onclick();press('Escape');
  assert.equal(ids.star['aria-pressed'],'false');
  ids.star.onclick();
- const fox=s.bodies.find(b=>b.tier===4);
- pointer('down',fox.x,fox.y);pointer('up',fox.x,fox.y);
- assert.equal(saved().game.bodies.find(b=>b.id===fox.id).tier,5);
+ const piglet=s.bodies.find(b=>b.tier===4);
+ pointer('down',piglet.x,piglet.y);pointer('up',piglet.x,piglet.y);
+ assert.equal(saved().game.bodies.find(b=>b.id===piglet.id).tier,5);
  assert.equal(saved().game.star,0);
- ids.frost.onclick();
+ ids.sweep.onclick();
  const after=saved().game;
  assert.equal(after.turns,0);
  assert.equal(after.current,s.current);
  assert.equal(after.next,s.next);
  assert.ok(after.bodies.every(b=>b.tier>=2));
- assert.equal(after.frost,0);
+ assert.equal(after.sweep,0);
  assert.deepEqual(sounds,[]);
  assert.equal(open(after,true).ids.sound['aria-pressed'],'false');
 });
 
-test('Snowdrop · a full pile warns, stops input and offers a fresh round even after reopening',()=>{
+test('Barnstack · a full pile warns, stops input and offers a fresh round even after reopening',()=>{
  const s=engine.create(27);
  s.score=85;s.best=300;s.sleeping=false;
  let y=engine.HEIGHT;

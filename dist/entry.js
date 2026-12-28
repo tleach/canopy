@@ -62,7 +62,7 @@ for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
 const degrees=[0,2,4,7,9];
 const voices={
  //             Hz     s   end/start  partial   volume
- snowdrop:     [392, .285, 1.01,       2.01,     .04],
+ barnstack:     [392, .285, 1.01,       2.01,     .04],
  spider:       [415, .113, .93,        2.03,     .038],
  alibi:        [294, .108, .91,        2.37,     .046],
  crown:        [235, .14,  .87,        2.8,      .065],
@@ -140,7 +140,7 @@ function play(event,step=0){
  try{
   if(game==='rally'&&Object.hasOwn(impacts,event))return rallyImpact(ctx,event,step);
   const now=ctx.currentTime;
-  if(game==='snowdrop'){
+  if(game==='barnstack'){
    // Soft impacts deepen with size. Each new pair adds a step to the chime.
    const tier=Math.min(10,Math.max(0,Math.floor(step)));
    if(event==='drop'||event==='land'){

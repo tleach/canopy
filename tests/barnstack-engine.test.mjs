@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   create,restore,aim,drop,step,usePower,WIDTH,HEIGHT,AIM_Y,RADII,NAMES
-} from '../dist/snowdrop-engine.js';
+} from '../dist/barnstack-engine.js';
 
 const save = s=>JSON.parse(JSON.stringify(s));
 function pile(tiers){
@@ -17,7 +17,7 @@ function pile(tiers){
   return s;
 }
 
-test('Snowdrop · a varied, stable opening with a reachable first match and a real next piece',()=>{
+test('Barnstack · a varied, stable opening with a reachable first match and a real next piece',()=>{
   const starts=new Set();
   for(let seed=1;seed<70;seed++){
     const s=create(seed*5249);
@@ -45,7 +45,7 @@ test('Snowdrop · a varied, stable opening with a reachable first match and a re
   assert.ok(starts.size>20);
 });
 
-test('Snowdrop · edge clamping, floor contact, rebound and idle sleep',()=>{
+test('Barnstack · edge clamping, floor contact, rebound and idle sleep',()=>{
   const s=pile([]);
   const r=RADII[s.current];
   assert.equal(aim(s,-100),r);
@@ -62,7 +62,7 @@ test('Snowdrop · edge clamping, floor contact, rebound and idle sleep',()=>{
   assert.equal(s.score,0);
 });
 
-test('Snowdrop · grazing contact rolls and turns unequal neighbours instead of merging',()=>{
+test('Barnstack · grazing contact rolls and turns unequal neighbours instead of merging',()=>{
   const s=pile([5]);
   s.current=2;
   drop(s,185);
@@ -74,7 +74,7 @@ test('Snowdrop · grazing contact rolls and turns unequal neighbours instead of 
   assert.equal(s.score,0);
 });
 
-test('Snowdrop · triangular merge scores, Santa count and final pair clearing',()=>{
+test('Barnstack · triangular merge scores, Farmer count and final pair clearing',()=>{
   assert.equal(NAMES.length,11);
   for(const [tier,points] of [3,6,10,15,21,28,36,45,55,66,78].entries()){
     const s=pile([tier,tier]);
@@ -82,14 +82,14 @@ test('Snowdrop · triangular merge scores, Santa count and final pair clearing',
     assert.equal(e.type,'merge');
     assert.equal(e.points,points);
     assert.equal(s.score,points);
-    assert.equal(s.santas,tier===9?1:0);
+    assert.equal(s.farmers,tier===9?1:0);
     assert.equal(s.bodies.length,tier===10?0:1);
     if(tier===10) assert.equal(e.finale,true);
     else assert.equal(s.bodies[0].tier,tier+1);
   }
 });
 
-test('Snowdrop · chains honour the first touch, including a save between reactions',()=>{
+test('Barnstack · chains honour the first touch, including a save between reactions',()=>{
   const s=pile([0,0,1]);
   Object.assign(s.bodies[2],{x:185,y:354});
   assert.deepEqual(step(s,.1).map(e=>e.points),[3]);
@@ -108,17 +108,17 @@ test('Snowdrop · chains honour the first touch, including a save between reacti
   assert.deepEqual(three.bodies.map(b=>b.tier).sort(),[0,1]);
 });
 
-test('Snowdrop · power charges, valid targets, one-shot use and follow-on merges',()=>{
+test('Barnstack · power charges, valid targets, one-shot use and follow-on merges',()=>{
   const s=create(71);
-  assert.equal(usePower(s,'frost'),false);
+  assert.equal(usePower(s,'sweep'),false);
   assert.equal(usePower(s,'star',1),false);
-  s.frost=1;
-  assert.ok(usePower(s,'frost'));
-  assert.equal(s.frost,0);
+  s.sweep=1;
+  assert.ok(usePower(s,'sweep'));
+  assert.equal(s.sweep,0);
   assert.deepEqual(s.bodies.map(b=>b.tier).sort(),[2,3,4]);
-  s.frost=1;
-  assert.equal(usePower(s,'frost'),false);
-  assert.equal(s.frost,1);
+  s.sweep=1;
+  assert.equal(usePower(s,'sweep'),false);
+  assert.equal(s.sweep,1);
   const p=pile([8,9]);
   p.star=1;
   assert.equal(usePower(p,'star',999),false);
@@ -127,26 +127,26 @@ test('Snowdrop · power charges, valid targets, one-shot use and follow-on merge
   assert.equal(usePower(p,'star',1),false);
   assert.equal(p.score,55);
   assert.deepEqual(step(p,.4).map(e=>e.points),[66]);
-  assert.equal(p.santas,1);
-  assert.ok(p.star>0 && p.star<p.frost);
+  assert.equal(p.farmers,1);
+  assert.ok(p.star>0 && p.star<p.sweep);
   p.star=1;
   assert.equal(usePower(p,'star',p.bodies[0].id),false);
   assert.equal(p.star,1);
   const charged=pile([9,9]);
   charged.star=.99;
-  charged.frost=.99;
+  charged.sweep=.99;
   step(charged,.5);
   assert.equal(charged.star,1);
-  assert.equal(charged.frost,1);
+  assert.equal(charged.sweep,1);
 });
 
-test('Snowdrop · a two-second warning permits a rescue, then locks the round exactly once',()=>{
+test('Barnstack · a two-second warning permits a rescue, then locks the round exactly once',()=>{
   const rescue=pile([7,8,9,0,1]);
   step(rescue,1.5);
   assert.ok(rescue.danger>.7 && rescue.danger<.8);
   const loss=restore(save(rescue));
-  rescue.frost=1;
-  assert.ok(usePower(rescue,'frost'));
+  rescue.sweep=1;
+  assert.ok(usePower(rescue,'sweep'));
   step(rescue,1);
   assert.equal(rescue.danger,0);
   assert.equal(rescue.over,false);
@@ -158,7 +158,7 @@ test('Snowdrop · a two-second warning permits a rescue, then locks the round ex
   assert.deepEqual(restore(save(loss)),loss);
 });
 
-test('Snowdrop · fixed steps and in-flight saves give identical outcomes at 30 and 120 fps',()=>{
+test('Barnstack · fixed steps and in-flight saves give identical outcomes at 30 and 120 fps',()=>{
   const s=create(164), t=create(164);
   for(const x of [70,200,15,301,110,110,312,17,216,54]){
     assert.ok(drop(s,x));
@@ -174,7 +174,7 @@ test('Snowdrop · fixed steps and in-flight saves give identical outcomes at 30 
   }
 });
 
-test('Snowdrop · rejects unsafe or inconsistent saves without trusting extra fields',()=>{
+test('Barnstack · rejects unsafe or inconsistent saves without trusting extra fields',()=>{
   const s=create(15);
   assert.deepEqual(restore({...s,other:'omit'}),s);
   for(const patch of [null,{}, {bodies:null},{current:5},{next:2.5},{score:-1},{seed:2**32},

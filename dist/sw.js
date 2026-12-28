@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=35;
+const build=36;
 const scope = new URL(self.registration.scope);
 // The cache namespace is shared with earlier installs to preserve downloaded games.
 const prefix = 'canopy-solitaire:' + scope.href + ':';
@@ -9,7 +9,7 @@ const shell = [
   index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Outfit.woff2','home.css',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
-  'snowdrop-cover.webp','spider-cover.svg','golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
+  'barnstack-cover.webp','spider-cover.svg','golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
   'solitaire-cover.webp','bloom-cover.webp','tide-cover.webp','wind-cover.webp',
   'glow-cover.webp','sudoku-cover.webp','snooker-cover.webp','orchard-cover.webp',
   'flowers-cover.webp','summit-cover.webp','jade-cover.webp','loose-cover.webp','cats-cover.webp','slip-cover.webp'
@@ -18,7 +18,7 @@ const shell = [
 const endless = ['endless.js','endless.css'];
 const tabletop=['tabletop.css','tabletop.js'];
 const packs = {
-  snowdrop:['snowdrop.html','snowdrop.css','snowdrop.js','snowdrop-engine.js','snowdrop-art.js','snowdrop-winter.webp'],
+  barnstack:['barnstack.html','barnstack.css','barnstack.js','barnstack-engine.js','barnstack-art.js','barnstack-farm.webp'],
   spider:['spider.html','spider.css','spider.js','spider-engine.js'],
   golf:['golf.html','golf.css','golf.js','golf-engine.js','golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],
   kickabout:['kickabout.html','kickabout.css','kickabout.js','kickabout-engine.js','kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
@@ -127,7 +127,10 @@ self.addEventListener('install', event => {
     const keys=await caches.keys();
     const previous=keys.filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length));
     const prior=Math.max(0,...previous.filter(k=>/^\d+$/.test(k)).map(Number).filter(n=>n<build));
-    const chosen=games.filter(id=>prior && (prior<=4 ? id==='solitaire' : previous.includes(prior+':'+id)));
+    // Read the previous release's pack name for both the initial choice and
+    // the final race check. Build 36 renamed Snowdrop to Barnstack.
+    const priorKey=id=>prefix+prior+':'+(prior<36 && id==='barnstack'?'snowdrop':id);
+    const chosen=games.filter(id=>prior && (prior<=4 ? id==='solitaire' : keys.includes(priorKey(id))));
     try {
       await store('');
       for(const id of chosen)await store(id);
@@ -135,7 +138,7 @@ self.addEventListener('install', event => {
       // Keep the installed version if its selection changed, and retry next time.
       if(prior>4){
         const current=await caches.keys();
-        if(games.some(id=>current.includes(prefix+prior+':'+id)!==chosen.includes(id)))
+        if(games.some(id=>current.includes(priorKey(id))!==chosen.includes(id)))
           throw Error('Offline selection changed during installation');
       }
       await self.skipWaiting();
@@ -160,6 +163,11 @@ self.addEventListener('fetch', event => {
   const target = new URL(request.url);
   if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
   const path = target.pathname.slice(scope.pathname.length);
+  // Mirror the host redirects for bookmarks opened without a connection.
+  if ((path==='snowdrop'||path==='snowdrop.html') && request.mode==='navigate') {
+    event.respondWith(Response.redirect(url('barnstack'+target.search)));
+    return;
+  }
   const file = !path ? index : games.includes(path)||path==='privacy' ? path+'.html' : path;
   const owners = games.filter(game=>packs[game].includes(file));
   const id = owners[0];
@@ -204,7 +212,9 @@ async function status(){
 // Serialise writes so that a late response from one tab cannot undo a removal.
 let writes=Promise.resolve();
 self.addEventListener('message', event=>{
-  const {type,id}=typeof event.data==='string'?{type:event.data}:event.data||{};
+  const {type,id:requested}=typeof event.data==='string'?{type:event.data}:event.data||{};
+  // A previous library tab can still have a download prompt open.
+  const id=requested==='snowdrop'?'barnstack':requested;
   const port=event.ports[0];
   if(!port||!['canopy-status','canopy-save','canopy-remove'].includes(type))return;
   const task=writes.then(async()=>{

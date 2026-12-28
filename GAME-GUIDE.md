@@ -26,11 +26,11 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Game sounds
 
-All 25 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in the library to mute the collection. Snowdrop, Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
+All 25 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in the library to mute the collection. Barnstack, Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
 
 ## Games
 
-- **Snowdrop** is a winter merge game. Tap to drop a piece or drag sideways to aim and release. On a keyboard, aim with the arrow keys and press Space to drop. When two matching pieces touch, they combine into a bigger one. Check the preview to plan your next drop. Merges charge two powers. Frost clears berries and acorns. Star upgrades a piece you choose. Work your way up to Santa. If the pile sticks above the rim for two seconds, the round ends. Snowdrop saves your round and best score on this device.
+- **Barnstack** is a farmyard merge game. Tap to drop a piece or drag sideways to aim and release. On a keyboard, aim with the arrow keys and press Space to drop. When two matching pieces touch, they combine into a bigger one. Check the preview to plan your next drop. Merges charge two powers. Sweep clears chicks and mice. Star upgrades a piece you choose. Merge two cows to make a farmer for 66 points. Two farmers clear together for 78 more. If the pile sticks above the rim for two seconds, the round ends. Barnstack saves your round and best score on this device.
 
 - **Spider Solitaire** has one-, two- and four-suit deals. Tap a card and its destination, or drag a descending run of the same suit. Clear eight runs from king to ace. Fill every empty column before dealing another row. Spider has its own offline download and saves progress separately from Klondike.
 
