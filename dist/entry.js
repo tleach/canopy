@@ -62,6 +62,7 @@ for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
 const degrees=[0,2,4,7,9];
 const voices={
  //             Hz     s   end/start  partial   volume
+ snowdrop:     [392, .285, 1.01,       2.01,     .04],
  spider:       [415, .113, .93,        2.03,     .038],
  alibi:        [294, .108, .91,        2.37,     .046],
  crown:        [235, .14,  .87,        2.8,      .065],
@@ -139,6 +140,23 @@ function play(event,step=0){
  try{
   if(game==='rally'&&Object.hasOwn(impacts,event))return rallyImpact(ctx,event,step);
   const now=ctx.currentTime;
+  if(game==='snowdrop'){
+   // Soft impacts deepen with size. Each new pair adds a step to the chime.
+   const tier=Math.min(10,Math.max(0,Math.floor(step)));
+   if(event==='drop'||event==='land'){
+    const drop=event==='drop',hz=(drop?555:275)*2**(-tier/12);
+    note(ctx,hz,now,drop ? .106 : .077,drop ? .029 : .045,drop ? .65 : .54,.003);
+    note(ctx,hz*2.15,now,.038,.012,.75,.002);
+    return;
+   }
+   if(event==='merge'){
+    const hz=330*2**(Math.floor(tier/5)+degrees[tier%5]/12);
+    note(ctx,hz,now,.225,.05,1.015,.004);
+    note(ctx,hz*1.5,now+.045,.29,.028,1,.005);
+    note(ctx,hz*3,now+.045,.109,.008,1,.004);
+    return;
+   }
+  }
   if(game==='golf'&&['strike','putt','bounce','splash'].includes(event)){
    const hz={strike:1740,putt:830,bounce:293,splash:530}[event];
    const strength=event==='bounce'?.51**step:1;

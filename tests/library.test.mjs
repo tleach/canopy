@@ -7,8 +7,8 @@ const read = file => readFileSync(new URL('../dist/' + file, import.meta.url), '
 const code = read('library.js').replace(/^import .*?;$/gm, '');
 const markup = read('index.html');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const all = ['spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','flowers','cats','slip','summit','jade','loose','solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
-const featured = ['spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
+const all = ['snowdrop','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','flowers','cats','slip','summit','jade','loose','solitaire','bloom','glow','sudoku','tide','snooker','wind','orchard'];
+const featured = ['snowdrop','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'];
 
 // Run the actual library against a minimal DOM and an asynchronous offline store.
 const build=Number(code.match(/const build=(\d+)/)[1]);
@@ -101,10 +101,10 @@ test('category buttons, search by game type, empty results and reset', async () 
   assert.ok(!classes.has('searching'));
 });
 
-test('all twenty-four covers and launch links are available from the cards and carousel',async()=>{
+test('all twenty-five covers and launch links are available from the cards and carousel',async()=>{
   const {ids} = await library();
   const css = read('library.css');
-  assert.ok(markup.includes('rel="preload" href="./spider-cover.svg"'));
+  assert.ok(markup.includes('rel="preload" href="./snowdrop-cover.webp"'));
   assert.equal(ids.pages.controls.length,featured.length);
   for (const id of featured) {
     const url='href="./'+id+'.html"';
@@ -121,18 +121,19 @@ test('all twenty-four covers and launch links are available from the cards and c
     assert.ok(read(id+'.html').includes('data-game="'+id+'"'));
     ids.next.onclick();
   }
-  assert.equal(ids.slide.dataset.game,'spider');
+  assert.equal(ids.slide.dataset.game,'snowdrop');
 });
 
 test('categories and theme search include the new games and procedural modes',async()=>{
   const {ids,visible}=await library();
   for (const [category,expected] of [
-    ['Cards',['spider','solitaire']],['Arcade',['gems','glow','orchard']],['Sports',['golf','kickabout','rally','snooker']],['Logic',['alibi','crown','marbles','prism','cats','slip','summit','jade','loose','sudoku','tide']],['Calm',['flowers']],['All',all]
+    ['Cards',['spider','solitaire']],['Arcade',['snowdrop','gems','glow','orchard']],['Sports',['golf','kickabout','rally','snooker']],['Logic',['alibi','crown','marbles','prism','cats','slip','summit','jade','loose','sudoku','tide']],['Calm',['flowers']],['All',all]
   ]) {
     ids.filters.onclick({target:ids.filters.control('category',category)});
     assert.deepEqual(visible(),expected);
   }
   for (const [query,expected] of [
+    ['snowdrop',['snowdrop']],['winter animals',['snowdrop']],['Santa',['snowdrop']],['snow drop',['snowdrop']],
     ['Spider Solitaire',['spider']],['four suits',['spider']],['patience',['spider','solitaire']],
     ['football',['kickabout']],['soccer',['kickabout']],['1v1 Pip',['kickabout']],['one on one football',['kickabout']],
     ['table tennis',['rally']],['ping pong',['rally']],['ping-pong',['rally']],['3D ping pong table tennis',['rally']],
@@ -159,8 +160,9 @@ test('featured game, wraparound, page buttons and horizontal swipe update the la
     assert.ok(ids.slide.control('play',id).tag.includes('href="./'+id+'.html"'));
     assert.equal(ids.pages.controls.filter(node=>node.tag.includes('aria-pressed="true"')).length,1);
   }
-  check('spider');
+  check('snowdrop');
   ids.prev.onclick(); check('solitaire');
+  ids.next.onclick(); check('snowdrop');
   ids.next.onclick(); check('spider');
   ids.next.onclick(); check('golf');
   ids.pages.onclick({target:ids.pages.control('slide',String(featured.indexOf('tide')))}); check('tide');
@@ -200,7 +202,8 @@ test('offline users can launch saved games but never navigate to unsaved games',
   const {ids,click,navigator,events} = await library({online:false});
   assert.equal(ids.notice.hidden,false);
   assert.equal(click('play','tide'),false);
-  assert.equal(click('play','spider',ids.slide),true);
+  assert.equal(click('play','snowdrop',ids.slide),true);
+  assert.equal(click('play','spider'),true);
   assert.equal(click('play','golf'),true);
   assert.equal(click('play','solitaire'),true);
   assert.match(ids.toast.textContent,/Connect/);
@@ -212,15 +215,15 @@ test('offline users can launch saved games but never navigate to unsaved games',
 
 test('selective downloads launch all new games offline and searches respect the Offline tab',async()=>{
   const {ids,click,visible,navigator,events}=await library();
-  const newGames=['spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','snooker','orchard'];
+  const newGames=['snowdrop','spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','snooker','orchard'];
   for(const id of newGames)click('save',id);
   await settle();
   navigator.onLine=false;
   events.offline();
   ids.offline.onclick();
   await settle();
-  assert.deepEqual(visible(),['spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','tide','snooker','orchard']);
-  assert.equal(Number(ids.count.textContent),16);
+  assert.deepEqual(visible(),['snowdrop','spider','golf','kickabout','rally','alibi','flowers','cats','slip','summit','jade','loose','glow','sudoku','tide','snooker','orchard']);
+  assert.equal(Number(ids.count.textContent),17);
   for(const id of newGames)assert.equal(click('play',id),false);
   ids.query.value='endless';
   ids.query.oninput();

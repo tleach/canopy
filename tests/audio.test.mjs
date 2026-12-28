@@ -295,3 +295,31 @@ test('Pinewater · swing cues and water impacts use the shared mute setting',()=
  store.set(key,'off');emit('storage',{key});sound.play('strike');
  assert.equal(tones.length,n);
 });
+
+test('Snowdrop · drops, impacts and rising merge chimes work offline and respect the master switch',()=>{
+ const {sound,emit,tones,contexts,store}=start('snowdrop',new Map(),'webkitAudioContext');
+ sound.play('merge',2);
+ assert.equal(tones.length,0);
+ emit('touchend');
+ function cue(event,tier){
+  const n=tones.length;
+  sound.play(event,tier);
+  return tones.slice(n);
+ }
+ const drop=cue('drop',0),land=cue('land',0);
+ assert.equal(drop.length,2);
+ assert.equal(land.length,2);
+ assert.ok(drop[0].hz>land[0].hz);
+ assert.ok(land[0].hz>cue('land',7)[0].hz);
+ let last=0;
+ for(let tier=1;tier<=10;tier++){
+  const chord=cue('merge',tier);
+  assert.equal(chord.length,3);
+  assert.ok(chord[0].hz>last&&chord[1].startAt>chord[0].startAt);
+  assert.ok(chord.every(note=>note.stopAt<.4&&note.gain.peak<=.05));
+  last=chord[0].hz;
+ }
+ assert.equal(contexts.length,1);
+ store.set(key,'off');emit('storage',{key});
+ for(const event of ['drop','land','merge'])assert.equal(cue(event,2).length,0);
+});

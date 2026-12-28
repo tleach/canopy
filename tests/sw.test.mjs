@@ -10,6 +10,7 @@ const worker = read('sw.js').toString();
 const build = Number(read('library.js').toString().match(/const build\s*=\s*(\d+)/)[1]);
 const tabletop=['tabletop.css','tabletop.js'];
 const additions = {
+  snowdrop:['snowdrop-art.js','snowdrop-winter.webp'],
   spider:[],
   golf:['golf-view.js','golf-round.js','golf-course.js','golf-map.js','golf-landscape.js','golf-player.js','golf-trees.js','golf-sky.webp','three.module.min.js'],
   kickabout:['kickabout-view.js','kickabout-players.js','kickabout-pitch.js','kickabout-park.js','kickabout-models.js','three.module.min.js'],
@@ -830,4 +831,29 @@ test('v29 refreshes the three updated games and keeps Spider separate from Klond
   await checkOfflineFiles(sw,['spider.html','spider-engine.js','spider.js','spider.css']);
   assert.deepEqual((await sw.remove('spider')).games.sort(),selected);
   await checkOfflineFiles(sw,['solitaire.html','app.js','engine.js','spider-cover.svg']);
+});
+
+test('v31 upgrade keeps Spider, adds the Snowdrop cover and offers the full game separately',async()=>{
+  const failures={};
+  const sw=setup('/library/',failures),previous=sw.prefix+'31';
+  await sw.caches.open(previous);
+  await sw.caches.open(previous+':spider');
+  await sw.start();
+  assert.deepEqual((await sw.message()).games,['spider']);
+  assert.deepEqual(sw.requests.filter(url=>url.includes('snowdrop')), [sw.url('snowdrop-cover.webp')]);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['spider.html','spider-engine.js','snowdrop-cover.webp']);
+  assert.equal((await sw.get('snowdrop')).headers.get('location'),sw.url('./?unavailable=snowdrop'));
+  sw.navigator.onLine=true;
+  failures['snowdrop-winter.webp']=login;
+  const failed=await sw.save('snowdrop');
+  assert.ok(failed.error);
+  assert.deepEqual(failed.games,['spider']);
+  assert.ok(!await sw.caches.has(sw.version+':snowdrop'));
+  delete failures['snowdrop-winter.webp'];
+  assert.deepEqual((await sw.save('snowdrop')).games.sort(),['snowdrop','spider']);
+  sw.navigator.onLine=false;
+  await checkOfflineFiles(sw,['snowdrop.html','snowdrop.css','snowdrop.js','snowdrop-engine.js',...additions.snowdrop]);
+  assert.deepEqual((await sw.remove('snowdrop')).games,['spider']);
+  await checkOfflineFiles(sw,['snowdrop-cover.webp','spider.html','spider.js']);
 });

@@ -353,7 +353,18 @@ dialog .privacyLink{margin:-15px 0 16px}
  #pages button:before{height:5px;width:5px}
  #pages button[aria-pressed=true]:before{width:16px}
 }
-@media(max-width:355px){#pages button{padding-inline:1.5px}}
+@media(max-width:365px){#pages button{padding-inline:1px}}
+
+.snowdrop{background-color:#0e2945;background-image:url(./snowdrop-cover.webp)}
+#slide[data-game=snowdrop]{background:linear-gradient(125deg,#0b2249,#124664)}
+@media(min-width:681px){
+ #slide .snowdrop{left:42%;mask-image:linear-gradient(90deg,transparent,#000 36%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 36%)}
+}
+#slide[data-game=snowdrop]:after{background:linear-gradient(90deg,#061734cc,transparent 62%),linear-gradient(0deg,#0319338a,transparent 26%)}
+@media(max-width:680px){
+ #slide .snowdrop{height:63%;background-position:center 42%;mask-image:linear-gradient(#000 65%,transparent);-webkit-mask-image:linear-gradient(#000 65%,transparent)}
+ #slide[data-game=snowdrop]:after{background:linear-gradient(0deg,#03172aeb,#062e4c88 37%,transparent 66%)}
+}
 
 .spider{background-color:#06393e;background-image:url(./spider-cover.svg)}
 #slide[data-game=spider]{background:#053438}
