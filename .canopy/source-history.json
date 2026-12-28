@@ -241,6 +241,14 @@
       "tag": "sites/v29",
       "files": 246,
       "tests": 51
+    },
+    {
+      "version": 30,
+      "sourceCommit": "cca9f708273f354d6ffcb0056c3fb8474876d9c0",
+      "backupCommit": "42ef8a52a13e7a9419e09f773bd13fe8c5c49e13",
+      "tag": "sites/v30",
+      "files": 258,
+      "tests": 57
     }
   ]
 }

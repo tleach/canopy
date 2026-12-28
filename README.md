@@ -21,24 +21,24 @@ Serve `dist/` locally with the Python command below. Run the tests on Node 24 wi
 
 ## Restore a saved source version
 
-The [source branch](https://github.com/tleach/canopy/tree/source) preserves 30 revisions through Sites version 29, including an intermediate change between versions 2 and 3. Each saved version has a fixed tag from `sites/v1` to `sites/v29`. The [source history index](.canopy/source-history.json) maps original commit IDs to the corresponding public commits. The version numbers in those tags refer to Sites saves. The build number in the service worker can differ.
+The [source branch](https://github.com/tleach/canopy/tree/source) preserves 31 revisions through Sites version 30, including an intermediate change between versions 2 and 3. Each saved version has a fixed tag from `sites/v1` to `sites/v30`. The [source history index](.canopy/source-history.json) maps original commit IDs to the corresponding public commits. The version numbers in those tags refer to Sites saves. Sites version 30 serves app build 31. The source tag is [`sites/v30`](https://github.com/tleach/canopy/tree/sites/v30) and the corresponding public snapshot is [`published/v31`](https://github.com/tleach/canopy/tree/published/v31).
 
 The public copies retain the game files, tests, assets and project README from each revision. They omit the private hosting configuration and use neutral author details and date-only timestamps. These changes give the public commits different IDs. Local edits that were never committed and player saves are outside this history.
 
-To check out version 29 and run its original test suite with Node 24, use a fresh directory.
+To check out Sites version 30 and run its original test suite with Node 24, use a fresh directory.
 
 ```sh
-git clone --branch sites/v29 --single-branch https://github.com/tleach/canopy.git canopy-v29
-cd canopy-v29
+git clone --branch sites/v30 --single-branch https://github.com/tleach/canopy.git canopy-v30
+cd canopy-v30
 node --test --test-isolation=none tests/*.mjs
 ```
 
 ## Restore a published build
 
-The [version 29 snapshot](https://github.com/tleach/canopy/tree/published/v29/dist) contains all 194 static files for the storefront and games, including JavaScript, styles, artwork, fonts and licence notices. Download the [version 29 ZIP](https://github.com/tleach/canopy/archive/refs/heads/published/v29.zip) and extract it, or clone the branch.
+The [build 31 snapshot](https://github.com/tleach/canopy/tree/published/v31/dist) contains all 200 static files for the storefront and games, including JavaScript, styles, artwork, fonts and licence notices. Download the [build 31 ZIP](https://github.com/tleach/canopy/archive/refs/heads/published/v31.zip) and extract it, or clone the branch.
 
 ```sh
-git clone --branch published/v29 --single-branch https://github.com/tleach/canopy.git
+git clone --branch published/v31 --single-branch https://github.com/tleach/canopy.git
 cd canopy
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
