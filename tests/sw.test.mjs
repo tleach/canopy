@@ -25,7 +25,7 @@ const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const cover = id => id==='spider' ? 'spider-cover.svg' : id+'-cover.webp';
 const shell = [
   'index.html','library.css','library.js','offline.js','entry.js','Outfit.woff2','home.css',
-  'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
+  'privacy.html','privacy.css','brand.css','pip.webp','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'manifest.webmanifest','tile.svg','icon-180.png','icon-192.png','icon-512.png',
   ...games.map(cover)
 ];
@@ -506,7 +506,7 @@ test('v8 upgrade keeps existing downloads, includes offline privacy and offers t
   sw.navigator.onLine=false;
   const privacy=await sw.get('privacy');
   assert.match(await privacy.text(),/id="privacy"/);
-  await checkOfflineFiles(sw,['privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt','jade.html','flowers.html']);
+  await checkOfflineFiles(sw,['privacy.html','privacy.css','brand.css','pip.webp','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt','jade.html','flowers.html']);
   const pages=files.filter(name=>name.endsWith('.html'));
   for(const file of pages)assert.match(read(file).toString(),/name="robots" content="noindex,\s*nofollow"/,file);
   assert.match(read('index.html').toString(),/href=".\/privacy.html"/);

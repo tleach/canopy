@@ -10,7 +10,7 @@ The latest development version is on `main`. Build 39 adds [Motor Racers](dist/m
 
 Each development iteration is tested, committed locally and pushed to GitHub. The [development instructions](AGENTS.md) describe the workflow. See [the game guide](GAME-GUIDE.md) for installation, controls and offline updates. The [published snapshots](https://github.com/tleach/canopy/branches/all) track releases independently.
 
-Build 35 introduces the anothergo.games name and icon. Tap the house in any game to return to the library.
+Build 40 puts Pip the red panda on the anothergo.games icon and library header. Tap the house in any game to return to the library.
 
 | Discover | Spider Solitaire | Kickabout | Pinewater Golf |
 | --- | --- | --- | --- |

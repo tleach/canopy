@@ -1,15 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Pip, the anothergo.games red panda</title>
   <defs>
-    <linearGradient id="sunset" x1="0.18" y1="0" x2="0.8" y2="1">
-      <stop stop-color="#ffb641"/>
-      <stop offset=".52" stop-color="#ff7643"/>
-      <stop offset="1" stop-color="#f94b59"/>
+    <linearGradient id="fur" x2="0" y2="1">
+      <stop stop-color="#ff4327"/>
+      <stop offset="1" stop-color="#ff842c"/>
     </linearGradient>
   </defs>
-  <path fill="url(#sunset)" d="M0 0h128v128H0z"/>
-  <g transform="rotate(-14 64 64)">
-    <path d="M88 32a40 40 0 1 0 15 25" fill="none" stroke="#fff9e9" stroke-width="12" stroke-linecap="round"/>
-    <path d="M92 17q3-2 4 2l2 23q0 5-4 4l-23-4q-4-1-1-4Z" fill="#fff9e9"/>
+  <path fill="#fff1d2" stroke="#351025" stroke-width="2" stroke-linejoin="round" d="M5 31C-3 5 7 0 21 11Q28 4 38 3L36 8Q43 7 46 12C62 3 65 15 59 31L63 34Q61 39 57 40L62 43Q57 54 45 54Q31 65 18 54Q7 54 2 43L7 40Q3 39 1 34Z"/>
+  <path fill="#67152b" d="M9 29Q3 4 21 18ZM55 29Q61 4 43 18Z"/>
+  <path fill="url(#fur)" d="M3 35Q8 34 10 28Q14 19 23 16Q25 11 32 9L30 14Q36 14 41 10L42 16Q52 21 55 29Q57 34 61 35L55 39L32 46L9 39Z"/>
+  <path fill="#891b30" d="M9 36Q21 17 28 31L32 37L36 31Q43 17 55 36L41 54L32 58L21 54Z"/>
+  <path fill="#fff1d2" d="M17 25Q22 14 28 24Q29 27 26 26Q22 24 17 25ZM47 25Q42 14 36 24Q35 27 38 26Q42 24 47 25ZM5 43Q15 33 23 38C15 39 13 47 22 51Q12 51 5 43ZM59 43Q49 33 41 38C49 39 51 47 42 51Q52 51 59 43Z"/>
+  <g fill="#190c21">
+    <ellipse cx="22" cy="33" rx="4" ry="5.6"/>
+    <ellipse cx="42" cy="33" rx="4" ry="5.6"/>
   </g>
-  <path d="M53 49q0-5 5-3l25 15q5 3 0 6L58 82q-5 2-5-3Z" fill="#221732"/>
+  <g fill="#fff">
+    <circle cx="23" cy="31" r="1.45"/>
+    <circle cx="43" cy="31" r="1.45"/>
+  </g>
+  <ellipse cx="32" cy="45" rx="12" ry="11" fill="#fff5da"/>
+  <path fill="#241123" d="M27 37Q32 34 37 37Q37 40 32 42Q27 40 27 37ZM25 42Q32 46 39 42Q38 52 32 53Q26 52 25 42Z"/>
+  <path fill="#ff5671" d="M27 49Q32 46 37 49Q32 56 27 49Z"/>
 </svg>

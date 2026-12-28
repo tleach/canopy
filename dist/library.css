@@ -351,12 +351,6 @@ dialog .privacyLink{margin:-15px 0 16px}
  [data-play=spider] h3{font-size:clamp(14px,4.35vw,19px);letter-spacing:-.03em}
 }
 
-/* The replay mark doubles as the installed app icon. */
-.brand{display:inline-flex;align-items:center;gap:.32em;border-radius:12px;font-size:clamp(25px,2.55vw,32px);font-weight:760;letter-spacing:-.052em;line-height:1;color:#fffaf5;white-space:nowrap;text-decoration:none}
-.brand img{width:1.43em;height:1.43em;border-radius:31%;box-shadow:0 3px 16px #ff69461c}
-.brand b{color:var(--accent);font-weight:inherit}
-.brand em{font-style:normal;font-size:.82em;letter-spacing:-.048em;font-weight:510;color:#ddd9ee}
-@media(max-width:680px){.brand{font-size:clamp(20px,6.7vw,30px)}}
 #slide{border-radius:inherit}
 .sliderControls{position:absolute;right:24px;bottom:22px;gap:0;padding:1px;background:#110f22a8;border:1px solid #ffffff36;border-radius:99px;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
 .sliderControls .circle{width:40px;height:40px;background:none;border:none}
@@ -387,7 +381,6 @@ dialog .privacyLink{margin:-15px 0 16px}
 }
 @media(max-width:390px){
  #pages button{font-size:14px}
- .brand{font-size:clamp(19px,6.4vw,25px)}
  .version{flex-wrap:wrap;gap:8px}
 }
 

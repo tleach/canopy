@@ -1,0 +1,15 @@
+/* Shared by Discover and Privacy. The link's accessible name includes the domain. */
+.brand{
+ display:inline-flex;align-items:center;gap:.24em;flex:none;
+ border-radius:12px;min-height:44px;
+ font-size:clamp(25px,2.52vw,33px);font-weight:885;
+ letter-spacing:-.042em;line-height:1;white-space:nowrap;
+ color:#fff6e6;text-decoration:none;
+}
+.brand img{width:1.75em;height:1.75em;filter:drop-shadow(0 3px 4px #0e05184d)}
+.brand span{transform:skewX(-7deg);text-shadow:0 .075em #683149}
+.brand b{color:#ffbf44;font-weight:inherit;text-shadow:0 .075em #bb3825}
+.brand em{font-size:.79em;letter-spacing:-.035em;font-weight:695;font-style:normal}
+@media(max-width:680px){
+ .brand{font-size:clamp(19px,6.65vw,31px)}
+}

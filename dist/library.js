@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=39;
+const build=40;
 const games = [
   {id:'motor', name:'Motor Racers', category:'Sports', type:'Motorcycle', tags:'3D racing bikes motorbikes motorcycle gear lap boost track circuits Pip Ted Winston', copy:'Race three rivals on two wheels. Save your boost for the final bend.'},
   {id:'moonmoth', name:'Moonmoth', category:'Arcade', type:'Maze chase', tags:'night moth moon garden pollen lanterns bats', copy:'Gather pollen, light the lanterns and dodge bats in a moonlit maze.'},

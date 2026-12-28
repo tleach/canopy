@@ -92,6 +92,26 @@ test('the library, installed app, credits and every game share the anothergo.gam
   }
 });
 
+test('Pip artwork appears in both headers and all install icons are opaque at their advertised sizes',()=>{
+  for(const id of ['index','privacy']){
+    const html=read(id+'.html');
+    assert.match(html,/href="\.\/brand\.css"/);
+    assert.match(html,/<a class="brand" href="\.\/" aria-label="anothergo\.games home"><img src="\.\/pip\.webp" alt=""/);
+  }
+  for(const id of ['index','privacy',...all]){
+    assert.match(read(id+'.html'),/rel="icon" href="\.\/tile\.svg"/,id);
+  }
+  const {icons}=JSON.parse(read('manifest.webmanifest'));
+  const install=[...icons,{src:'./icon-180.png',sizes:'180x180'}];
+  assert.deepEqual(install.map(i=>i.sizes).sort(),['180x180','192x192','512x512']);
+  for(const {src,sizes} of install){
+    const png=readFileSync(new URL('../dist/'+src,import.meta.url));
+    assert.equal(png.toString('ascii',1,4),'PNG',src);
+    assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),sizes,src);
+    assert.equal(png[25],2,'Opaque truecolour PNG for '+src);
+  }
+});
+
 test('every game and the privacy page have one labelled home glyph leading to the library', () => {
   const icons = new Set();
   for (const id of ['privacy',...all]) {
