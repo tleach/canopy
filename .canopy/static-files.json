@@ -1,5 +1,5 @@
 {
-  "version": 29,
+  "version": 31,
   "files": [
     {
       "name": "Canopy.woff2",
@@ -54,7 +54,7 @@
     {
       "name": "app.js",
       "bytes": 27284,
-      "sha256": "2bc09b610f186b375169842078ef2daf0ce16b9a03a1c0c139ae331fbf6e6d22"
+      "sha256": "6ae0531f9c11b90786a8c001f0a5d7f1fd1c2359df85a0fc23bb05db1b916bab"
     },
     {
       "name": "back.svg",
@@ -153,8 +153,8 @@
     },
     {
       "name": "entry.js",
-      "bytes": 7906,
-      "sha256": "de526ba7aa9bf04840562ddf6d5b1859dfe0e4b0642a38674578d7ed4eb0f938"
+      "bytes": 8028,
+      "sha256": "c4cf66484d86ef84aafc2d4c2d44903baf46b11154efa818267db0d5918400e6"
     },
     {
       "name": "fern-cover.webp",
@@ -358,13 +358,13 @@
     },
     {
       "name": "golf-engine.js",
-      "bytes": 8033,
-      "sha256": "ae47d54cc5739506c1b75d2e749c2ede0358c5afe4231982bb2442f90e051c06"
+      "bytes": 10472,
+      "sha256": "8f327ff3fc6899daf044a3b6ee059709531c04c50dc31763cb85eda45eb2b52b"
     },
     {
       "name": "golf-landscape.js",
-      "bytes": 13594,
-      "sha256": "4b4529f6111dafb5178f1e79a26a36e1e5ef04006d4ec24bf9d54ae401f1784a"
+      "bytes": 19770,
+      "sha256": "040f8c49a969add1b11f314c07333367ef808da85b8562cb40466713631821a8"
     },
     {
       "name": "golf-map.js",
@@ -373,8 +373,8 @@
     },
     {
       "name": "golf-player.js",
-      "bytes": 13775,
-      "sha256": "37e7e2f47a54d15515e3137148ce8f42e4e9269691831f081cc91c30a47d35eb"
+      "bytes": 18206,
+      "sha256": "72a1fa22c92a0babaf121ae2fa1ccfcde14454ee382fa318fc05dd367300a7a2"
     },
     {
       "name": "golf-round.js",
@@ -387,9 +387,14 @@
       "sha256": "9abb5b59c9c130eea965d16bedcf24480d31ef03d8db785c6b29ca9f54a96804"
     },
     {
+      "name": "golf-trees.js",
+      "bytes": 7075,
+      "sha256": "b392621fe62f072adf650e89e098da891c7d9bef33baf998bd2cedd2711f89f9"
+    },
+    {
       "name": "golf-view.js",
-      "bytes": 6393,
-      "sha256": "d6e19e730b538a50a1acdb5e1ed3972014a6101d627833d626d265e78e5f8609"
+      "bytes": 9472,
+      "sha256": "8811195c8d343c86560f533329c038307cbd0e2347f0b8670b8ebb46094c1116"
     },
     {
       "name": "golf.css",
@@ -403,8 +408,8 @@
     },
     {
       "name": "golf.js",
-      "bytes": 11780,
-      "sha256": "41f2525ca5bac0c2c1db446dac3c868a2ab23ee6fd056ec21d63c17a4bd9eb9c"
+      "bytes": 12144,
+      "sha256": "012fe293a64fb36d9b6669b2a9c31466f1f013983843014c6fca450a13ff9efd"
     },
     {
       "name": "grove.webp",
@@ -428,8 +433,8 @@
     },
     {
       "name": "index.html",
-      "bytes": 3474,
-      "sha256": "5111ad4cd43f9db3a85001e296b43bca0a668f01f1473440cff495806ef0a722"
+      "bytes": 3493,
+      "sha256": "948d0ffe3f9760e9d5a8cad50a968f87d6346fd5a706f1a6eec5a8051ff25ea5"
     },
     {
       "name": "jack.svg",
@@ -468,8 +473,8 @@
     },
     {
       "name": "kickabout-engine.js",
-      "bytes": 15244,
-      "sha256": "871f3f2b4056e0dbd6342ca6ad93a85624b7513ec8330625d3802efca718936e"
+      "bytes": 15243,
+      "sha256": "d3ea8a0d368ab9efed214f09b70752ac9daec4711755f6996bd392e87df5484e"
     },
     {
       "name": "kickabout-models.js",
@@ -478,13 +483,13 @@
     },
     {
       "name": "kickabout-park.js",
-      "bytes": 6320,
-      "sha256": "9d804f5c60c6dc2a4f4b579749fb0361bafe2e695bccf5e31fef93fdc7e00cff"
+      "bytes": 6403,
+      "sha256": "523cd917f2fcbbde1ee733836a731ff30cc1f0e5d5ebf3183dcde757b9dee8ce"
     },
     {
       "name": "kickabout-pitch.js",
-      "bytes": 12493,
-      "sha256": "c63df688ed4eb93c4b6937ddef2087bb53b9a6bd29fd81e1239f749b90fb2d8a"
+      "bytes": 12764,
+      "sha256": "aa22b4e038aca94eadf19523020a27a6350882ca91039bad0f8d5477d114357e"
     },
     {
       "name": "kickabout-players.js",
@@ -493,8 +498,8 @@
     },
     {
       "name": "kickabout-view.js",
-      "bytes": 12842,
-      "sha256": "a77bac5370a4b941a3a70734de633b872745cee734724b4c571b1acd13091bd4"
+      "bytes": 12931,
+      "sha256": "649fe2850b0ad4d68208e2eea02c245ce25cc799289b0236cf742653c759e353"
     },
     {
       "name": "kickabout.css",
@@ -503,13 +508,13 @@
     },
     {
       "name": "kickabout.html",
-      "bytes": 6372,
-      "sha256": "dec583385dc7081be03c55d5ea39283628cc4f2dd5fd9d6ddd5c53e5ee6b67b1"
+      "bytes": 6394,
+      "sha256": "fbafe7f9455fe165f00f27b1834e399e13b6824f1c663483d115f46b37a2de0e"
     },
     {
       "name": "kickabout.js",
-      "bytes": 13238,
-      "sha256": "91bd964edb86ff8cc6cc2205ec46ef3cf21daa736aadfd9abe11d475a93e0335"
+      "bytes": 13232,
+      "sha256": "16d8889c9123b5b6d35a543a2c07903ea4da726e1ab85d0916ed1e566814867f"
     },
     {
       "name": "king.svg",
@@ -518,13 +523,13 @@
     },
     {
       "name": "library.css",
-      "bytes": 24182,
-      "sha256": "ff57003f7c84cdf4eba26fc287ccb6befffaa8c432e696d375dfbb94d2114171"
+      "bytes": 25174,
+      "sha256": "98689942eecdf05bc6cc540ebe5c9b5cb3f3f3cff3c73ea944cf12c7cfea484a"
     },
     {
       "name": "library.js",
-      "bytes": 19802,
-      "sha256": "ac7dadc062ec8e73dca2bbe216ece53c2d262af780391afa1f9dcb2a294778c5"
+      "bytes": 20024,
+      "sha256": "474d220f6273ac5f25fc92f545cbba557f29e4019f5ac34df05c7b42084fdcd8"
     },
     {
       "name": "loose-cover.webp",
@@ -623,23 +628,23 @@
     },
     {
       "name": "orchard-trail.js",
-      "bytes": 17954,
-      "sha256": "c756432b34d9a341297c7c3914237b21412beabcf3d20cdf8e3ffbaf1fbcb363"
+      "bytes": 17975,
+      "sha256": "48ee74c35dcf2d4dc0a15d3daac7a8cf5d46487f583d24b6ce53cf765415d3e6"
     },
     {
       "name": "orchard.css",
-      "bytes": 15081,
-      "sha256": "89ca73f9f1edecd0968b6d465b99aca209cbf72939c5d06d4e3ec97a596c926c"
+      "bytes": 16898,
+      "sha256": "0a6e2232ed6c3cbc86a08f19610646eb010f40f72d5ea6681c042b9a86abe10f"
     },
     {
       "name": "orchard.html",
-      "bytes": 4038,
-      "sha256": "2ef79a208bdef4cbcc5e434ca61898910a93f2328c375c2e0b60e43662a9f273"
+      "bytes": 4080,
+      "sha256": "5899c64b1e7c93588cff3d965d8accebb1a939c664c32027f6a6251e5198314c"
     },
     {
       "name": "orchard.js",
-      "bytes": 28496,
-      "sha256": "6e53c7ff0e9871c73f50e2e6285f513197d45f360054e0026eff506cc441ef21"
+      "bytes": 30112,
+      "sha256": "1b4552614a9e8eeb215b4b7c6c7d9b6d084e2a76d3cea0356e4d4e6564728d88"
     },
     {
       "name": "orchard.webp",
@@ -822,6 +827,31 @@
       "sha256": "3c0b331bf75272dbc7cdf7bb5fd501620638572ed2ec3e9a6e07a87618efb23c"
     },
     {
+      "name": "spider-cover.svg",
+      "bytes": 4393,
+      "sha256": "22e9fcef247254fd7693cafd85eac391341bdb6d8df353248815eaeb388e9b75"
+    },
+    {
+      "name": "spider-engine.js",
+      "bytes": 7110,
+      "sha256": "afd0530cc1896748a76679dcfee7cbc5b5cc6767248fdf0d8381bd48ddcf1bd8"
+    },
+    {
+      "name": "spider.css",
+      "bytes": 10937,
+      "sha256": "388a816feea605eb8017b4eba2ea9565c76eb627cb109e9472de1cc2cc169843"
+    },
+    {
+      "name": "spider.html",
+      "bytes": 4095,
+      "sha256": "94201fa469199e18206ef65d76e97833cf34a0b8c1bda3f0320ed5f5f20a0206"
+    },
+    {
+      "name": "spider.js",
+      "bytes": 16136,
+      "sha256": "18a5e4c0e2e2f1ddb5e7e560416ae97205e3c4ff0edce1f05c5027d14ae8f28e"
+    },
+    {
       "name": "style.css",
       "bytes": 12443,
       "sha256": "6ef71406917dffe9b42d8d1bc5e513b4c908b05b4b369b1000d7813817364df7"
@@ -878,8 +908,8 @@
     },
     {
       "name": "sw.js",
-      "bytes": 11711,
-      "sha256": "7c692dfb585127c746a4227dd25109b3b587c76fa9f389eb7182fe608c712b2f"
+      "bytes": 11816,
+      "sha256": "e753d70d3aff65a865ff906370a641a2ade4f44eff3fd7395cc2fca33848b50e"
     },
     {
       "name": "tabletop.css",
