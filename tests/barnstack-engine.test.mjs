@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  create,restore,aim,drop,step,usePower,WIDTH,HEIGHT,AIM_Y,RADII,NAMES
+  create,restore,aim,drop,step,usePower,WIDTH,HEIGHT,AIM_Y,RADII,NAMES,POP_DELAY
 } from '../dist/barnstack-engine.js';
 
 const save = s=>JSON.parse(JSON.stringify(s));
@@ -74,19 +74,124 @@ test('Barnstack · grazing contact rolls and turns unequal neighbours instead of
   assert.equal(s.score,0);
 });
 
-test('Barnstack · triangular merge scores, Farmer count and final pair clearing',()=>{
+test('Barnstack · triangular merge scores up to two cows making a farmer',()=>{
   assert.equal(NAMES.length,11);
-  for(const [tier,points] of [3,6,10,15,21,28,36,45,55,66,78].entries()){
+  for(const [tier,points] of [3,6,10,15,21,28,36,45,55,66].entries()){
     const s=pile([tier,tier]);
     const [e]=step(s,.1);
     assert.equal(e.type,'merge');
     assert.equal(e.points,points);
     assert.equal(s.score,points);
     assert.equal(s.farmers,tier===9?1:0);
-    assert.equal(s.bodies.length,tier===10?0:1);
-    if(tier===10) assert.equal(e.finale,true);
-    else assert.equal(s.bodies[0].tier,tier+1);
+    assert.equal(s.bodies.length,1);
+    assert.equal(s.bodies[0].tier,tier+1);
   }
+});
+
+test('Barnstack · a single farmer pops exactly once after 2.5 seconds of active play',()=>{
+  const s=pile([9,9]);
+  const tick=1/120;
+  const [merge]=step(s,tick);
+  const farmer=s.bodies[0];
+  assert.equal(POP_DELAY,2.5);
+  assert.equal(farmer.popIn,POP_DELAY);
+  const {score,best,farmers,star,sweep}=s;
+  assert.equal(score,66);
+  assert.equal(farmers,1);
+  assert.deepEqual(step(s,POP_DELAY-tick),[]);
+  assert.equal(s.sleeping,false);
+  assert.ok(Math.abs(farmer.popIn-tick)<1e-10);
+  const resumed=restore(save(s));
+  assert.deepEqual(resumed,s);
+  const event={type:'pop',id:merge.id,tier:10,x:farmer.x,y:farmer.y};
+  assert.deepEqual(step(s,tick),[event]);
+  assert.deepEqual(step(resumed,tick),[event]);
+  assert.deepEqual(resumed,s);
+  assert.equal(s.bodies.length,0);
+  assert.deepEqual(step(s,3),[]);
+  assert.equal(s.sleeping,true);
+  assert.deepEqual([s.score,s.best,s.farmers,s.star,s.sweep],[score,best,farmers,star,sweep]);
+  assert.ok(drop(s));
+});
+
+test('Barnstack · touching farmers from Star and a cow pair keep independent timers',()=>{
+  const s=pile([9,9,9]);
+  s.star=1;
+  assert.ok(usePower(s,'star',1));
+  assert.equal(s.bodies[0].popIn,POP_DELAY);
+  const [merge]=step(s,1/120);
+  assert.equal(merge.tier,10);
+  assert.equal(s.farmers,2);
+  assert.equal(s.score,132);
+  assert.deepEqual(step(s,POP_DELAY-2/120),[]);
+  assert.ok(s.bodies.every(b=>b.pair===0));
+  const [first]=step(s,1/120);
+  assert.equal(first.type,'pop');
+  assert.equal(first.id,1);
+  assert.equal(s.bodies.length,1);
+  const [second]=step(s,1/120);
+  assert.equal(second.type,'pop');
+  assert.equal(second.id,merge.id);
+  assert.equal(s.bodies.length,0);
+  assert.equal(s.score,132);
+  assert.equal(s.farmers,2);
+});
+
+test('Barnstack · a pop frees a pile above the rim, then gravity can trigger a chain',()=>{
+  const s=pile([8,9,8]);
+  s.star=1;
+  s.danger=.99;
+  assert.ok(usePower(s,'star',2));
+  assert.equal(s.danger,0);
+  step(s,2.4);
+  assert.equal(s.over,false);
+  assert.equal(s.danger,0);
+  assert.ok(s.bodies[2].y<RADII[8]);
+  const events=step(s,2);
+  assert.deepEqual(events.map(e=>e.type),['pop','merge']);
+  assert.equal(events[1].tier,9);
+  assert.equal(s.bodies.length,1);
+  assert.equal(s.bodies[0].y,HEIGHT-RADII[9]);
+  assert.equal(s.over,false);
+  assert.equal(s.danger,0);
+  assert.equal(s.sleeping,true);
+});
+
+test('Barnstack · old sleeping and paired farmers resume, with overflow timing restored after the last pop',()=>{
+  const legacy=pile([10]);
+  legacy.sleeping=true;
+  legacy.quiet=.31;
+  const s=restore(save(legacy));
+  assert.equal(s.sleeping,false);
+  assert.equal(s.bodies[0].popIn,POP_DELAY);
+  assert.deepEqual(step(s,POP_DELAY).map(e=>e.type),['pop']);
+  const pair=pile([10,10]);
+  pair.bodies[0].pair=2;
+  pair.bodies[1].pair=1;
+  const paired=restore(save(pair));
+  assert.ok(paired.bodies.every(b=>b.pair===0));
+  assert.deepEqual(step(paired,POP_DELAY).map(e=>e.type),['pop','pop']);
+  assert.equal(paired.score,0);
+  const tall=restore(pile([7,8,9,1,10]));
+  assert.deepEqual(step(tall,POP_DELAY).map(e=>e.type),['pop']);
+  step(tall,1.9);
+  assert.ok(!tall.over && tall.danger>.9);
+  assert.deepEqual(step(tall,.1),[{type:'over'}]);
+});
+
+test('Barnstack · a farmer timer is finite and bounded, and frame rate does not change the pop',()=>{
+  const s=pile([9,9]);
+  step(s,.6);
+  for(const popIn of [0,-1,POP_DELAY+.01,null,NaN,Infinity,'1']){
+    assert.equal(restore({...s,bodies:[{...s.bodies[0],popIn}]}),null);
+  }
+  const slow=restore(save(s)), fast=restore(save(s));
+  const a=[],b=[];
+  for(let i=0;i<60;i++)a.push(...step(slow,1/30));
+  for(let i=0;i<240;i++)b.push(...step(fast,1/120));
+  assert.deepEqual(a.map(e=>e.type),['pop']);
+  assert.deepEqual(b,a);
+  assert.deepEqual(slow,fast);
 });
 
 test('Barnstack · chains honour the first touch, including a save between reactions',()=>{

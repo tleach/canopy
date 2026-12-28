@@ -1,5 +1,6 @@
 // Fixed world coordinates keep collision geometry independent of device and orientation.
 export const WIDTH = 320, HEIGHT = 368, AIM_Y = -46;
+export const POP_DELAY = 2.5;
 export const RADII = Object.freeze([10,14,18,24,31,38,44,52,59,65,72]);
 export const NAMES = Object.freeze(['Chick','Mouse','Bunny','Duck','Piglet','Hen','Cat','Pup','Sheep','Cow','Farmer']);
 const LAST = RADII.length - 1;
@@ -72,11 +73,16 @@ export function drop(s,x=s.x){
 }
 
 // The points for the new piece are triangular. Two chicks make a 3-point mouse.
-function award(s,tier){
+function award(s,b){
+  const tier = b.tier;
   const points = (tier+1)*(tier+2)/2;
   s.score += points;
   s.best = Math.max(s.score,s.best);
-  if(tier===LAST) s.farmers++;
+  if(tier===LAST){
+    s.farmers++;
+    b.popIn = POP_DELAY;
+    s.danger = 0;
+  }
   s.sweep = Math.min(1,(Math.round(s.sweep*SWEEP)+points)/SWEEP);
   s.star = Math.min(1,(Math.round(s.star*STAR)+points)/STAR);
   return points;
@@ -94,7 +100,8 @@ export function usePower(s,kind,id){
       s.bodies.find(a=>a.id===b.pair).pair=0;
       b.pair=0;
     }
-    award(s,++b.tier);
+    b.tier++;
+    award(s,b);
     s.star = 0;
     b.x = inside(b.x,RADII[b.tier]);
     b.y = Math.min(b.y,HEIGHT-RADII[b.tier]);
@@ -106,13 +113,9 @@ export function usePower(s,kind,id){
 
 function merge(s,a,b,events){
   const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
-  const tier = a.tier+1, points = award(s,tier);
-  if(tier>LAST){
-    // Two Farmers clear space. Each already counted when it was made.
-    events.push({type:'merge',id:null,tier:LAST,x,y,points,finale:true});
-    return;
-  }
+  const tier = a.tier+1;
   const c = piece(s,tier,x,y,true);
+  const points = award(s,c);
   c.vx = (a.vx+b.vx)*.35;
   c.vy = Math.min(125,(a.vy+b.vy)*.35);
   c.spin = (a.spin+b.spin)*.2;
@@ -174,7 +177,18 @@ function boundaries(a,r){
 function tick(s,events){
   const balls = s.bodies;
   s.cooldown = Math.max(0,s.cooldown-TICK);
-  for(const a of balls){
+  for(let i=0;i<balls.length;i++){
+    const a = balls[i];
+    // Use game time so the countdown pauses with play. Remove the support
+    // before gravity runs so the rest of the pile can fall and merge.
+    if(a.tier===LAST){
+      a.popIn -= TICK;
+      if(a.popIn<=1e-10){
+        events.push({type:'pop',id:a.id,tier:a.tier,x:a.x,y:a.y});
+        balls.splice(i--,1);
+        continue;
+      }
+    }
     a.grace = Math.max(0,a.grace-TICK);
     a.vy += GRAVITY*TICK;
     a.vx *= .998;
@@ -188,6 +202,7 @@ function tick(s,events){
   // Remove both before scanning again. A new piece has a short merge grace time.
   for(let i=0;i<balls.length;i++){
     const a = balls[i];
+    if(a.tier===LAST) continue; // Farmers can collide, but never pair up.
     const d = RADII[a.tier]*2;
     for(let j=i+1;j<balls.length;j++){
       const b = balls[j];
@@ -224,7 +239,7 @@ function tick(s,events){
         if(squared>d*d) continue;
         // The solver can push neighbours together *after* the match pass.
         // Remember that instant of contact even if they immediately roll apart.
-        if(a.tier===b.tier && !a.pair && !b.pair){
+        if(a.tier!==LAST && a.tier===b.tier && !a.pair && !b.pair){
           a.pair=b.id;
           b.pair=a.id;
         }
@@ -238,9 +253,10 @@ function tick(s,events){
     }
   }
 
-  let above=false, quiet=true, falling=false;
+  let above=false, quiet=true, falling=false, pendingPop=false;
   for(let i=0;i<balls.length;i++){
     const b = balls[i], r = RADII[b.tier];
+    if(b.tier===LAST) pendingPop=true;
     // In a resting pile residual impulses overestimate motion. Only near
     // rest, blend towards actual displacement and damp the remaining spin.
     const dx = b.x-oldX[i], dy = b.y-oldY[i];
@@ -254,14 +270,15 @@ function tick(s,events){
     if(!b.landed || b.grace || b.pair || b.vx*b.vx+b.vy*b.vy>36 || Math.abs(b.spin*r)>8) quiet=false;
   }
   if(!falling) s.cooldown = Math.min(s.cooldown,.09);
-  s.danger = above ? Math.min(1,s.danger+TICK/2) : 0;
+  // Give the farmer a chance to free the pile before timing an overflow.
+  s.danger = above && !pendingPop ? Math.min(1,s.danger+TICK/2) : 0;
   if(s.danger>1-1e-10){
     s.danger = 1;
     s.over = true;
     s.sleeping = true;
     events.push({type:'over'});
   }
-  s.quiet = quiet && !above && !s.cooldown ? s.quiet+TICK : 0;
+  s.quiet = quiet && !pendingPop && !above && !s.cooldown ? s.quiet+TICK : 0;
   if(s.quiet>.3){
     s.sleeping = true;
     for(const a of balls) a.vx = a.vy = a.spin = 0;
@@ -310,7 +327,12 @@ export function restore(p){
        !count(b.pair) || !between(b.grace,0,.16)) return null;
     ids.add(b.id);
     const {id,tier,x,y,vx,vy,spin,angle,landed,grace,pair} = b;
-    bodies.push({id,tier,x,y,vx,vy,spin,angle,landed,grace,pair});
+    const body = {id,tier,x,y,vx,vy,spin,angle,landed,grace,pair};
+    if(tier===LAST){
+      body.popIn = b.popIn===undefined ? POP_DELAY : b.popIn;
+      if(!between(body.popIn,0,POP_DELAY) || !body.popIn) return null;
+    }
+    bodies.push(body);
   }
   for(const a of bodies){
     if(p.sleeping && !p.over && (!a.landed || a.vx || a.vy || a.spin || a.grace || a.pair || a.y<RADII[a.tier]-1)) return null;
@@ -318,6 +340,12 @@ export function restore(p){
   }
   const {version,seed,serial,x,score,best,farmers,turns,sweep,star,over,danger,
     cooldown,carry,quiet,sleeping,current,next} = p;
-  return {version,seed,serial,bodies,x,score,best,farmers,turns,sweep,star,over,
+  const s = {version,seed,serial,bodies,x,score,best,farmers,turns,sweep,star,over,
     danger,cooldown,carry,quiet,sleeping,current,next};
+  // Older saves can contain sleeping farmers or two waiting to merge.
+  for(const b of bodies) if(b.tier===LAST){
+    b.pair=0;
+    if(!over){wake(s);s.danger=0;}
+  }
+  return s;
 }

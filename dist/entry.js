@@ -143,6 +143,11 @@ function play(event,step=0){
   if(game==='barnstack'){
    // Soft impacts deepen with size. Each new pair adds a step to the chime.
    const tier=Math.min(10,Math.max(0,Math.floor(step)));
+   if(event==='pop'){
+    note(ctx,240,now,.12,.062,3.5,.002);
+    note(ctx,680,now+.025,.105,.023,1.8,.002);
+    return;
+   }
    if(event==='drop'||event==='land'){
     const drop=event==='drop',hz=(drop?555:275)*2**(-tier/12);
     note(ctx,hz,now,drop ? .106 : .077,drop ? .029 : .045,drop ? .65 : .54,.003);

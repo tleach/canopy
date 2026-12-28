@@ -75,17 +75,33 @@ test('Barnstack · the previous round, farmer count, power charges and sound sur
  assert.equal(store.get('canopy.snowdrop.v1'),old);
 });
 
-test('Barnstack · a pair of cows makes a farmer, including the count on the scoreboard',()=>{
+test('Barnstack · a farmer pops once, keeps the score and is removed from the save immediately',()=>{
  const s=engine.create(4);
  s.sleeping=false;
  s.bodies=s.bodies.slice(0,2).map((b,i)=>({...b,tier:9,x:95+130*i,y:303}));
  const {ids,saved,run,sounds}=open(s);
- run(150);
+ run(100);
  assert.equal(saved().game.bodies.length,1);
  assert.equal(engine.NAMES[saved().game.bodies[0].tier],'Farmer');
  assert.equal(ids.farmers.textContent,'1');
  assert.equal(ids.score.textContent,'66');
  assert.ok(sounds.includes('win'));
+ ids.help.onclick();
+ const paused=saved();
+ assert.ok(paused.game.bodies[0].popIn>0 && paused.game.bodies[0].popIn<1);
+ run(300);
+ assert.deepEqual(saved(),paused);
+ ids.resume.onclick();
+ run(55);
+ assert.deepEqual(saved().game.bodies,[]);
+ assert.equal(ids.farmers.textContent,'1');
+ assert.equal(ids.score.textContent,'66');
+ run(180);
+ assert.equal(sounds.filter(e=>e==='pop').length,1);
+ const resumed=open(paused.game,true);
+ resumed.run(56);
+ assert.deepEqual(resumed.saved().game.bodies,[]);
+ assert.deepEqual(resumed.sounds,[]);
 });
 
 test('Barnstack · drag, secondary touches, cancellation and rotation only drop on a valid release',()=>{

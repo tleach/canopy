@@ -306,7 +306,9 @@ test('Barnstack · drops, impacts and rising merge chimes work offline and respe
   sound.play(event,tier);
   return tones.slice(n);
  }
- const drop=cue('drop',0),land=cue('land',0);
+ const drop=cue('drop',0),land=cue('land',0),pop=cue('pop',0);
+ assert.equal(pop.length,2);
+ assert.ok(pop.every(note=>note.stopAt<.15&&note.endHz>note.hz));
  assert.equal(drop.length,2);
  assert.equal(land.length,2);
  assert.ok(drop[0].hz>land[0].hz);
@@ -321,5 +323,5 @@ test('Barnstack · drops, impacts and rising merge chimes work offline and respe
  }
  assert.equal(contexts.length,1);
  store.set(key,'off');emit('storage',{key});
- for(const event of ['drop','land','merge'])assert.equal(cue(event,2).length,0);
+ for(const event of ['drop','land','merge','pop'])assert.equal(cue(event,2).length,0);
 });

@@ -1,5 +1,5 @@
 // Increase all build numbers together when shipping changes.
-const build=36;
+const build=37;
 const scope = new URL(self.registration.scope);
 // The cache namespace is shared with earlier installs to preserve downloaded games.
 const prefix = 'canopy-solitaire:' + scope.href + ':';

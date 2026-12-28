@@ -30,7 +30,7 @@ All 25 games make short sound effects on the device, including offline. Audio be
 
 ## Games
 
-- **Barnstack** is a farmyard merge game. Tap to drop a piece or drag sideways to aim and release. On a keyboard, aim with the arrow keys and press Space to drop. When two matching pieces touch, they combine into a bigger one. Check the preview to plan your next drop. Merges charge two powers. Sweep clears chicks and mice. Star upgrades a piece you choose. Merge two cows to make a farmer for 66 points. Two farmers clear together for 78 more. If the pile sticks above the rim for two seconds, the round ends. Barnstack saves your round and best score on this device.
+- **Barnstack** is a farmyard merge game. Tap to drop a piece or drag sideways to aim and release. On a keyboard, aim with the arrow keys and press Space to drop. When two matching pieces touch, they combine into a bigger one. Check the preview to plan your next drop. Merges charge two powers. Sweep clears chicks and mice. Star upgrades a piece you choose. Merge two cows to make a farmer for 66 points. Each farmer pops after 2½ seconds to free space. Once the last farmer pops, the usual two-second limit above the rim resumes. Barnstack saves your round and best score on this device.
 
 - **Spider Solitaire** has one-, two- and four-suit deals. Tap a card and its destination, or drag a descending run of the same suit. Clear eight runs from king to ace. Fill every empty column before dealing another row. Spider has its own offline download and saves progress separately from Klondike.
 

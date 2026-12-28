@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=36;
+const build=37;
 const games = [
   {id:'barnstack', name:'Barnstack', category:'Arcade', type:'Merge', tags:'farm animals barnyard chick mouse bunny duck piglet hen cat puppy sheep cow physics', copy:'Drop matching animals into the barn. Two cows make a farmer.'},
   {id:'spider', name:'Spider Solitaire', category:'Cards', type:'Spider', tags:'patience two decks one two four suit suits 1 2 4 spades', copy:'Build eight runs from king to ace. Choose one, two or four suits.'},

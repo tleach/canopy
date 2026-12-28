@@ -283,7 +283,7 @@ function circle(x,y,r,fill){
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
 }
 function burst(b,points,sweep=false){
-  effects.push({x:b.x,y:b.y,age:0,r:RADII[b.tier],points,sweep});
+  effects.push({x:b.x,y:b.y,age:0,r:RADII[b.tier],points,sweep,pop:b.type==='pop'});
 }
 function fireworks(e){
   const t=e.age/.8;
@@ -291,9 +291,19 @@ function fireworks(e){
   ctx.save();
   ctx.globalAlpha=Math.min(1,(1-t)*3);
   ctx.translate(e.x,e.y);
+  if(e.pop){
+    // The golden rim breaks outwards from the exact point of the pop.
+    ctx.save();
+    ctx.globalAlpha=.85*Math.max(0,1-t*2);
+    ctx.beginPath();
+    ctx.arc(0,0,e.r*(reduced?1:.82+.55*Math.sin(Math.min(1,t*2)*Math.PI/2)),0,Math.PI*2);
+    ctx.lineWidth=5;ctx.strokeStyle=col;ctx.stroke();
+    ctx.restore();
+  }
   if(!reduced){
-    for(let i=0;i<12;i++){
-      const a=i*Math.PI/6, dist=e.r*.7+Math.sin(t*1.6)*(25+14*(i%3));
+    const count=e.pop?20:12;
+    for(let i=0;i<count;i++){
+      const a=i*2*Math.PI/count, dist=e.r*.7+Math.sin(t*1.6)*(25+14*(i%3));
       const x=Math.cos(a)*dist,y=Math.sin(a)*dist+22*t*t;
       ctx.save();ctx.translate(x,y);
       const r=(1-t)*6;
@@ -356,9 +366,20 @@ function draw(){
       ctx.beginPath();ctx.arc(b.x,b.y,r+1,0,Math.PI*2);
       ctx.strokeStyle=on?'#feed70':'#fff6b675';ctx.lineWidth=on?5:2;ctx.stroke();
     }
-    const pop=reduced?1:1+.105*Math.sin(Math.PI*b.grace/.16);
+    let scale=reduced?1:1+.105*Math.sin(Math.PI*b.grace/.16);
+    let shake=0;
+    if(b.popIn<.65){
+      const t=1-b.popIn/.65;
+      // Shake the artwork only, leaving the collision surface stable.
+      if(!reduced){
+        shake=Math.sin(t*(8+4*t)*Math.PI)*Math.min(1,3*t);
+        scale+=.085*t*t;
+      }
+      ctx.beginPath();ctx.arc(b.x,b.y,r+1,0,2*Math.PI);
+      ctx.strokeStyle='#ffe686';ctx.lineWidth=2+3*t;ctx.stroke();
+    }
     const blink=!reduced && (elapsed+b.id*1.29)%5.1>4.96;
-    face(b.tier,b.x,b.y,b.angle,pop,blink);
+    face(b.tier,b.x+3*shake,b.y,b.angle+.082*shake,scale,blink);
   }
   for(const e of effects) fireworks(e);
 }
@@ -382,11 +403,14 @@ function animate(now){
     if(e.type==='merge'){
       burst(e,e.points);
       play(e.tier===10?'win':'merge',e.tier);
+    }else if(e.type==='pop'){
+      burst(e,0);
+      play('pop');
     }else if(e.type==='land') play('land',e.tier);
     else if(e.type==='over') play('error');
   }
   if(events.length || (game.danger>0)!==warning)refresh();
-  if((game.sleeping && !sleeping) || events.some(e=>e.type==='merge'))save();
+  if((game.sleeping && !sleeping) || events.some(e=>e.type==='merge'||e.type==='pop'))save();
   draw();
   if(game.over){showPanel('over');return;}
   if(!game.sleeping || effects.length) requestDraw();
