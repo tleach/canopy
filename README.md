@@ -23,15 +23,11 @@ The screenshots below show build 31 at a phone viewport.
 
 Serve `dist/` locally with the Python command below. Run the tests on Node 24 with `node --test --test-isolation=none tests/*.mjs`. [The browser checks](.github/workflows/sports-qa.yml) also exercise gestures and a real service worker upgrade from version 29 in a fresh browser profile.
 
-## Deploy with Cloudflare Pages
+## Deploy with Cloudflare Workers
 
-Build 33 prepares the same library, including Snowdrop, for Cloudflare Pages. Connect only this repository to Pages and choose `main` for production. Leave the root directory at the repository root, choose **None** for the framework and set the output directory to `dist`. Use `NODE_VERSION=24` and the build command below to run the tests before each deployment.
+Connect this repository to Workers Builds and choose `main` for production. Use the project name `canopy` and the repository root. Leave the build command blank. Keep `npx wrangler deploy` for deployment and `npx wrangler preview` for previews. [wrangler.jsonc](wrangler.jsonc) serves only the static files in `dist/`. No server code, game database or credentials in Git are needed.
 
-```sh
-node --test --test-isolation=none tests/*.mjs
-```
-
-Only the contents of `dist/` are public web files. No API keys are needed for a Git-connected Pages build. Leave Web Analytics off and keep default cache revalidation so the app can detect updates. Check the deployed `/sw.js` build, open `/snowdrop`, save the game offline and reopen it without a connection. Install the final custom domain on your Home Screen. A preview URL, the custom domain and the original Sites address each have separate saves.
+Leave Web Analytics off and keep default cache revalidation so the app can detect updates. Check the deployed `/sw.js` build, open `/snowdrop`, save the game offline and reopen it without a connection. Install the final custom domain on your Home Screen. A preview URL, the custom domain and the original Sites address each have separate saves.
 
 ## Restore a saved source version
 

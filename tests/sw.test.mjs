@@ -156,8 +156,8 @@ for (const path of ['/', '/my-games/canopy/']) {
   });
 }
 
-test('Pages redirects still allow offline launches from the library and clean links',async () => {
-  // A fetch with redirect: 'error' rejects when Pages strips .html.
+test('Cloudflare redirects still allow offline launches from the library and clean links',async () => {
+  // A fetch with redirect: 'error' rejects when Cloudflare strips .html.
   const redirects = Object.fromEntries(['index','privacy',...games].map(id => [
     id+'.html', () => { throw new TypeError('Redirect'); }
   ]));

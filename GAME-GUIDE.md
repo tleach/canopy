@@ -4,7 +4,7 @@ An ad-free, single-install game library at https://canopy-solitaire.dewyturtle8.
 
 ## Automatic updates
 
-If you move from ChatGPT Sites to Cloudflare Pages, install the new address separately and save your favourite games offline again. Keep the old icon for your previous games. Browser storage is tied to the address, so the new app cannot see your earlier progress.
+If you move from ChatGPT Sites to Cloudflare, install the new address separately and save your favourite games offline again. Keep the old icon for your previous games. Browser storage is tied to the address, so the new app cannot see your earlier progress.
 
 For updates at the same address, keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once. You can also close and reopen the app after the download finishes.
 
