@@ -1,0 +1,36 @@
+# Provider settings and developer credentials
+/.openai/
+/.wrangler/
+.env
+.env.*
+!.env.example
+!.env.template
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.npmrc
+.netrc
+.git-credentials
+credentials.json
+service-account*.json
+service_account*.json
+serviceAccountKey*.json
+secrets.json
+secrets.toml
+secrets.yml
+secrets.yaml
+*.key
+*.p12
+*.pfx
+*.jks
+*.pem
+id_rsa
+id_ed25519
+*.mobileprovision
+
+# Local test dependencies, previous build fixtures and reports
+node_modules/
+/previous/
+/test-results/
+/playwright-report/
+.DS_Store

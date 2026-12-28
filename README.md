@@ -2,11 +2,15 @@
 
 [Play Canopy](https://canopy-solitaire.dewyturtle8.chatgpt.site/) · [Published builds](https://github.com/tleach/canopy/branches/all) · [Backup runs](https://github.com/tleach/canopy/actions/workflows/published-backup.yml)
 
-Canopy is a collection of 24 browser games. The app can save individual games for offline play. Player progress stays on the device.
+Canopy is a collection of 25 browser games. The app can save individual games for offline play. Player progress stays on the device.
 
 ## Development build
 
-The `main` branch contains the version 31 build. See the [published snapshots](https://github.com/tleach/canopy/branches/all) for the builds served by Canopy. The screenshots below show the development build at a phone viewport.
+The latest development version is on `main`. [Snowdrop](dist/snowdrop.html) joins the collection in build 32. Drag to aim, release to drop and match pairs of winter creatures to reach Santa. Like the other games, it can be saved for offline play.
+
+Each development iteration is tested, committed locally and pushed to GitHub. The [development instructions](AGENTS.md) describe the workflow. See [the game guide](GAME-GUIDE.md) for installation, controls and offline updates. The [published snapshots](https://github.com/tleach/canopy/branches/all) track releases independently.
+
+The screenshots below show build 31 at a phone viewport.
 
 | Discover | Spider Solitaire | Kickabout | Pinewater Golf |
 | --- | --- | --- | --- |

@@ -1,6 +1,7 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=31;
+const build=32;
 const games = [
+  {id:'snowdrop', name:'Snowdrop', category:'Arcade', type:'Merge', tags:'snow drop winter animals plush berries acorn robin fox puppy sheep pig Christmas physics', copy:'Drop matching pairs to make Santa. Keep the pile below the rim.'},
   {id:'spider', name:'Spider Solitaire', category:'Cards', type:'Spider', tags:'patience two decks one two four suit suits 1 2 4 spades', copy:'Build eight runs from king to ace. Choose one, two or four suits.'},
   {id:'golf', name:'Pinewater Golf', category:'Sports', type:'Golf', tags:'3D golf golfer swing par 18 holes dogleg driver greens putting Rowan Vale bunkers', copy:'Shape your swing across 18 mountain holes at Rowan Vale.'},
   {id:'kickabout', name:'Kickabout', category:'Sports', type:'Football', tags:'soccer 3D goalkeeper keeper 1v1 one on one tackle dribble shoot kick off goals joystick red panda bear', copy:'Take on Pip and beat the keeper in 3D football.'},
@@ -26,7 +27,7 @@ const games = [
   {id:'wind', name:'Crosswind', category:'Word', type:'Crossword', tags:'letters wheel', copy:'Trace words across six summits or play endless crosswords.'},
   {id:'orchard', name:'Orchard Rush', category:'Arcade', type:'Match 3', tags:'match-3 matching relaxed swap cascades harvest market baskets bees daily apples oranges lemons pears grapes blueberries', copy:'Link fruit powers, deliver baskets and explore new orchards.'}
 ];
-const slides = ['spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
+const slides = ['snowdrop','spider','golf','kickabout','rally','alibi','crown','marbles','fern','prism','gems','cats','slip','flowers','summit','jade','loose','orchard','snooker','glow','sudoku','bloom','tide','wind','solitaire'].map(id=>games.find(g=>g.id===id));
 const $ = id => document.getElementById(id);
 const paths = {
  speaker:'<path d="M11 4 5.5 9H2.6v6h2.9l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',

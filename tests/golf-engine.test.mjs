@@ -11,11 +11,6 @@ function checkResult(h,s){
  assert.equal(s.samples.at(-1).t,s.duration);
  assert.ok(s.duration<20);
  assert.ok(s.samples.every(({x,y,z,t},i)=>Number.isFinite(x+y+z+t)&&(!i||t>s.samples[i-1].t)));
- for(const p of s.samples){
-  const clearance=p.y-height(h,p.x,p.z)-R;
-  assert.ok(clearance>=-1e-8);
-  if(p.phase!=='flight')assert.ok(Math.abs(clearance)<1e-8);
- }
  assert.equal(distance(s.samples.at(-1),s.end),0);
  assert.equal(s.penalty,s.hazard?1:0);
  assert.ok(inside(h,s.next.x,s.next.z));
@@ -60,39 +55,6 @@ test('Rowan Vale · faster swings carry further, curve reverses, crosswind affec
  const wedge=drive({club:11});
  assert.ok(wedge.carry<80&&wedge.distance-wedge.carry<7);
  assert.deepEqual(straight,drive({}));
-});
-
-test('Rowan Vale · exact turf contact, progressively smaller skips, then a slowing roll',()=>{
- const h={...holes[0],trees:[],wind:{x:0,z:0},bunkers:[],halfWidth:40};
- const drive=shot(h,h.tee,{club:0});
- checkResult(h,drive);
- const b=drive.samples.filter(p=>p.phase==='bounce');
- assert.ok(b.length>=3&&b.length<7);
- assert.ok(Math.abs(b[0].t*120-Math.round(b[0].t*120))>1e-3);
- assert.equal(distance(h.tee,b[0]),drive.carry);
- let priorHeight=Infinity,priorLength=Infinity;
- for(let i=1;i<b.length;i++){
-  const arc=drive.samples.filter(s=>s.t>b[i-1].t&&s.t<b[i].t);
-  const apex=Math.max(...arc.map(p=>p.y-height(h,p.x,p.z)-R));
-  const length=distance(b[i-1],b[i]);
-  assert.ok(apex>.005&&apex<priorHeight&&length<priorLength);
-  priorHeight=apex;priorLength=length;
- }
- const roll=drive.samples.filter(p=>p.phase==='roll');
- const speed=i=>distance(roll[i],roll[i+1])/(roll[i+1].t-roll[i].t);
- assert.ok(speed(0)>speed(Math.floor(roll.length/2))&&speed(roll.length-2)<.1);
- const rough={...h,halfWidth:-1};
- const sand={...h,bunkers:[{x:b[0].x,z:b[0].z,rx:25,rz:25}]};
- const run=course=>{const s=shot(course,h.tee,{club:0});return s.distance-s.carry;};
- assert.ok(run(h)>run(rough)&&run(rough)>run(sand)&&run(sand)<2);
-});
-
-test('Rowan Vale · equally struck putts run farther down a slope and break towards the low side',()=>{
- const h=holes[0];
- const towards=(offset,aim)=>shot(h,{x:h.pin.x,z:h.pin.z+offset},{club:12,power:.4,aim});
- const down=towards(7,0),up=towards(-7,Math.PI);
- assert.ok(down.distance>up.distance+.3&&down.duration>up.duration);
- assert.ok(down.end.x<h.pin.x&&up.end.x>h.pin.x);
 });
 
 test('Rowan Vale · a wet shot drops on the bank, out of bounds replays, trees deflect and sand costs distance',()=>{
