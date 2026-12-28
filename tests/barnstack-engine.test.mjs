@@ -74,6 +74,46 @@ test('Barnstack · grazing contact rolls and turns unequal neighbours instead of
   assert.equal(s.score,0);
 });
 
+test('Barnstack · small drops can nudge a loose sheep and cow apart',()=>{
+  // With just two units of clearance, each drop has to move both neighbours.
+  // Check when it passes their centres, before floor bounces affect the result.
+  for(const [tier,seconds] of [[0,1.32],[1,1.42],[2,1.50]]){
+    const s=pile([8,9]);
+    const [left,right]=s.bodies;
+    left.x=WIDTH/2-1-RADII[8];
+    right.x=WIDTH/2+1+RADII[9];
+    right.y=HEIGHT-RADII[9];
+    s.current=tier;
+    assert.ok(drop(s,WIDTH/2));
+    step(s,seconds);
+    const small=s.bodies[2];
+    assert.ok(small.y>left.y && small.y>right.y,NAMES[tier]);
+    assert.ok(left.x+RADII[8]<small.x && right.x-RADII[9]>small.x);
+    step(s,2);
+    assert.ok(Math.abs(small.y+RADII[tier]-HEIGHT)<1);
+  }
+});
+
+test('Barnstack · a wall-braced row still stops even the smallest drops',()=>{
+  for(const tier of [0,1,2]){
+    const s=pile([7,8,6]);
+    // The pup, sheep and cat leave only ten units free across the whole barn.
+    for(const [i,b] of s.bodies.entries()){
+      b.x=[52,168,276][i];
+      b.y=HEIGHT-RADII[b.tier];
+    }
+    s.current=tier;
+    assert.ok(drop(s,106));
+    step(s,3);
+    const [pup,sheep,,small]=s.bodies;
+    assert.ok(s.sleeping);
+    assert.ok(small.y<pup.y && small.y<sheep.y);
+    for(const b of [pup,sheep]){
+      assert.ok(Math.hypot(small.x-b.x,small.y-b.y)>=RADII[tier]+RADII[b.tier]-.1);
+    }
+  }
+});
+
 test('Barnstack · triangular merge scores up to two cows making a farmer',()=>{
   assert.equal(NAMES.length,11);
   for(const [tier,points] of [3,6,10,15,21,28,36,45,55,66].entries()){

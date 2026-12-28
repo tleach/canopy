@@ -8,9 +8,10 @@ const TICK = 1 / 120, GRAVITY = 750, WAIT = .85;
 const SWEEP = 1750, STAR = 2700;
 const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
 const inside = (x,r) => clamp(x,r,WIDTH-r);
-// Giving mass a linear dependence on radius keeps large tiers heavy without
-// crushing tiny pieces between them. The scratch arrays live for one tick.
-const invMass = RADII.map(r=>1/r);
+// A little extra weight helps chicks, mice and bunnies part loose neighbours.
+// Larger animals keep their radius as mass. Contact sizes stay unchanged.
+const smallMass = [11.5,15.5,19];
+const invMass = RADII.map((r,tier)=>1/(smallMass[tier] ?? r));
 const oldX = [], oldY = [];
 
 function random(s){
