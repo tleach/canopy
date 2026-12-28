@@ -1,22 +1,24 @@
-# Canopy Games
+# anothergo.games
 
-An ad-free, single-install game library at https://canopy-solitaire.dewyturtle8.chatgpt.site. Anyone with the link can play. Canopy requests that search engines skip its pages, but the link can be passed on. No game account or server-side profile is needed. See [Privacy and credits](https://canopy-solitaire.dewyturtle8.chatgpt.site/privacy.html).
+An ad-free, single-install game library at https://anothergo.games. Anyone with the link can play. The site requests that search engines skip its pages, but the link can be passed on. No game account or server-side profile is needed. See [Privacy and credits](https://anothergo.games/privacy.html).
+
+Tap the house in any game to return to the library. To jump between featured games, tap the counter between the arrows.
 
 ## Automatic updates
 
 If you move from ChatGPT Sites to Cloudflare, install the new address separately and save your favourite games offline again. Keep the old icon for your previous games. Browser storage is tied to the address, so the new app cannot see your earlier progress.
 
-For updates at the same address, keep your existing Home Screen icon. If Settings still shows v8 or earlier, open Canopy online and choose Settings → Check for updates → Reload to update once. You can also close and reopen the app after the download finishes.
+For updates at the same address, keep your existing Home Screen icon. If Settings still shows v8 or earlier, open the library online and choose Settings → Check for updates → Reload to update once. You can also close and reopen the app after the download finishes.
 
-From v9, Canopy checks for a new release on launch, on returning to the app and when the device reconnects. A complete new version refreshes the library automatically without reloading open games. It waits until a search, download or open dialogue has finished. The manual check remains available in Settings. On iOS, checks run when the app is in use. The browser may suspend an app in the background.
+From v9, the app checks for a new release on launch, on returning to the app and when the device reconnects. A complete new version refreshes the library automatically without reloading open games. It waits until a search, download or open dialogue has finished. The manual check remains available in Settings. On iOS, checks run when the app is in use. The browser may suspend an app in the background.
 
 Updates refresh the catalogue and your chosen offline games. New games appear in Discover and can be saved individually. An interrupted update leaves the last complete version in place.
 
 ## Install on iPhone
 
-1. Open the Canopy link in Safari.
+1. Open [anothergo.games](https://anothergo.games/) in Safari.
 2. Tap Share → Add to Home Screen. Leave Open as Web App enabled if shown, then tap Add.
-3. Launch Canopy from that icon while connected. Safari and the Home Screen app may have separate storage.
+3. Launch the app from that icon while connected. Safari and the Home Screen app may have separate storage.
 4. Tap a game to play immediately. Tap Save offline on a featured game or the download arrow beside a title to keep it on this device. The Offline tab lists verified downloads.
 5. Before travelling, try closing the app and launching from the icon in Airplane Mode with Wi-Fi off.
 
@@ -24,7 +26,7 @@ Tap a saved game's checkmark to remove its download. This keeps local progress. 
 
 ## Game sounds
 
-All 25 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in Canopy to mute the collection. Snowdrop, Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
+All 25 games make short sound effects on the device, including offline. Audio begins after you interact with the game. Use **Settings → Game sounds** in the library to mute the collection. Snowdrop, Solitaire, Orchard Rush and Snooker also remember individual speaker preferences. If you previously played with sounds off, tap the speaker in that game to turn them on. On iPhone, check Silent Mode and media volume.
 
 ## Games
 
@@ -44,7 +46,7 @@ All 25 games make short sound effects on the device, including offline. Audio be
 - **Fern Hunt** generates word searches across twelve themes. Trace between the ends of a word in either direction, or tap both ends. Try 8×8 for horizontal and vertical words, 10×10 for diagonals and 12×12 for every direction. The clock pauses when you leave.
 - **Prism** gives you eight tries to find a hidden sequence of four gems. A gold dot means the right gem in the right place. A white ring means the right gem elsewhere. Choose Distinct or Repeats to start a new code.
 - **Gemsmith** lets you drag shapes onto a 10×10 board. You can also tap the shape and the square for its first gem. Place all three shapes to refill the tray. Clear rows and columns together and build streaks for bonuses. Undo returns the last shape.
-- **Flower Room** lets you mix 15 flowers, berries, grasses and foliage in a vase at your own pace. Choose from the three trays or tap anywhere on the picture to add a stem. A bouquet is complete after five taps. Choose Add more to keep arranging up to eight stems. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://canopy-solitaire.dewyturtle8.chatgpt.site/flowers.html) opens the activity. To use the offline copy, launch Canopy from the Home Screen, then select Flower Room in Offline.
+- **Flower Room** lets you mix 15 flowers, berries, grasses and foliage in a vase at your own pace. Choose from the three trays or tap anywhere on the picture to add a stem. A bouquet is complete after five taps. Choose Add more to keep arranging up to eight stems. Repeating the same tap works. The bouquet remains until you choose Make another. No score, timer, sudden sounds or wrong answers. The [direct link](https://anothergo.games/flowers.html) opens the activity. To use the offline copy, launch the app from the Home Screen, then select Flower Room in Offline.
 - **Catnap** has six sizes from 5×5 to 10×10, with separate progress and fresh puzzles generated offline. Place one cat per patch, row and column. Cats cannot touch, even at corners. Tap to add or remove a cross. Swipe to cross out several squares at once, leaving existing cats alone. Undo reverses a whole swipe. Double-tap to place or remove a cat. Each wrong placement outlines the square in red and costs one of three hearts. Lose all three and you can retry the same quilt with a blank board. Undo, Reset and reopening the game preserve the heart count. Crosses, hints and removing cats are free. The first new quilt in each size and every third quilt after it include a one-square patch. Saved quilts keep their original layout and start with three hearts on upgrade.
 - **Slipstream** lets you tap winding arrows to send them out of the maze. Hold an arrow to preview its route safely. A blocked arrow turns red and adds one strike. It leaves automatically as soon as the whole route clears, which can release another red arrow. Tapping the same red arrow again is safe. On the third strike or at zero time, restart the same level with a clean slate. Standard and the quicker Sprint save progress separately. The hourglass freezes time for ten seconds, three times per attempt. Undo restores the whole chain of arrows and any pipes, locks or layers it changed. Strikes and elapsed time stay as they are.
 - **Summit** combines equal numbers on a four-by-four board. Swipe or press an arrow key to slide. Reach eight camps on the way to 2048 and keep playing beyond it. Lift swaps two squares without adding a tile. Reaching a new high tile from 16 onward restores a spent Lift. Undo remembers up to 20 turns.

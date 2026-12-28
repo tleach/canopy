@@ -1,5 +1,5 @@
-@font-face{font-family:Canopy;src:url(./Canopy.woff2) format('woff2');font-weight:300 800;font-display:swap}
-:root{color-scheme:dark;--blush:#ffc6ad;--ink:#113d40;--cream:#fffaf0;--glass:#0b373cd9;--rim:#fff8df42;font:16px/1.35 Canopy,-apple-system,BlinkMacSystemFont,sans-serif;color:var(--cream)}
+@font-face{font-family:Outfit;src:url(./Outfit.woff2) format('woff2');font-weight:300 800;font-display:swap}
+:root{color-scheme:dark;--blush:#ffc6ad;--ink:#113d40;--cream:#fffaf0;--glass:#0b373cd9;--rim:#fff8df42;font:16px/1.35 Outfit,-apple-system,BlinkMacSystemFont,sans-serif;color:var(--cream)}
 *{box-sizing:border-box}
 body{margin:0;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#153d3f}
 button,a{display:flex;align-items:center;justify-content:center;gap:6px;border:none;padding:0;cursor:pointer;touch-action:manipulation;font:inherit;color:inherit;background:none;text-decoration:none}

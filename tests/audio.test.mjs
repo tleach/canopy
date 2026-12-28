@@ -241,7 +241,7 @@ test('Game audio · Snooker preserves local mute separately and resumes after a 
  assert.equal(button['aria-pressed'],'false');
  press();
  assert.equal(saved(),true);
- assert.match(nodes.state.textContent,/Canopy settings/);
+ assert.match(nodes.state.textContent,/library settings/);
  assert.equal(tones.length,2);
  store.set(key,'on');emit('storage',{key});
  assert.equal(button['aria-pressed'],'true');

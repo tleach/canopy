@@ -1,4 +1,4 @@
-@font-face{font-family:Outfit;src:url(./Canopy.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Outfit;src:url(./Outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--forest:#102d30;--ink:#213740;--cream:#fff3dc;--gold:#ffda8c;--line:#d5e9d738;--night:#0a2027;--paper:#fff4d9;--red:#a22e28;font:16px/1.33 Outfit,system-ui,sans-serif;background:var(--night);color:var(--cream)}
 *{box-sizing:border-box}
 body,h1,h2,h3,p{margin:0}

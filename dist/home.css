@@ -1,0 +1,36 @@
+/* One way back to the library. Each game keeps its header colours. */
+a.game-home {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 50%;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+body:not([data-game="snooker"]) a.game-home {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+a.game-home > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: block;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  pointer-events: none;
+}
+a.game-home:focus-visible {outline: 3px solid currentColor;outline-offset: 2px}
+a.game-home:active {filter: brightness(.85)}
+@media (max-height:510px), (max-width:350px) {
+  body:not([data-game="snooker"]) a.game-home {width: 36px;height: 36px}
+  a.game-home > svg {width: 20px;height: 20px}
+}

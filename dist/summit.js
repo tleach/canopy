@@ -93,7 +93,7 @@ function show(title,description,actions){
 function finish(){
   const actions=[];
   if(history.length)actions.push(['Undo last move',undo]);
-  actions.push(['New climb',restart],['Back to Canopy',()=>location.assign('./')]);
+  actions.push(['New climb',restart],['Back to games',()=>location.assign('./')]);
   info('Climb complete');
   show('No moves left','<p>Highest tile <strong>'+peak(game)+'</strong><br>Score <strong>'+fmt(game.score)+'</strong></p>',actions);
 }
@@ -141,7 +141,7 @@ async function commit(result){
   if(ended(game))finish();
   else if(old<2048 && peak(game)>=2048){
     show('Summit reached!','<p>You joined two 1024 tiles to reach 2048. Your score is <strong>'+fmt(game.score)+'</strong>.</p>',
-      [['Keep climbing'],['Back to Canopy',()=>location.assign('./')]]);
+      [['Keep climbing'],['Back to games',()=>location.assign('./')]]);
   }
   const next=queued;
   queued=null;

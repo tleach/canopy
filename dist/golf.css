@@ -1,4 +1,4 @@
-@font-face{font-family:Outfit;src:url(./Canopy.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Outfit;src:url(./Outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;font:16px/1.26 Outfit,-apple-system,system-ui,sans-serif;background:#082f31;color:#fafff5;--sun:#ffdf80;--mint:#9aefbd;--border:1px solid #e8ffef4d;--glass:linear-gradient(145deg,#102f2ff2,#072327ec);--top:max(10px,env(safe-area-inset-top));--bottom:max(15px,env(safe-area-inset-bottom));--left:max(12px,env(safe-area-inset-left));--right:max(12px,env(safe-area-inset-right))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}

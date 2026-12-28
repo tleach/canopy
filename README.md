@@ -1,8 +1,8 @@
-# Canopy Games
+# anothergo.games
 
-[Play Canopy](https://canopy-solitaire.dewyturtle8.chatgpt.site/) · [Published builds](https://github.com/tleach/canopy/branches/all) · [Backup runs](https://github.com/tleach/canopy/actions/workflows/published-backup.yml)
+[Play anothergo.games](https://anothergo.games/) · [Original Sites installation](https://canopy-solitaire.dewyturtle8.chatgpt.site/) · [Published builds](https://github.com/tleach/canopy/branches/all) · [Backup runs](https://github.com/tleach/canopy/actions/workflows/published-backup.yml)
 
-Canopy is a collection of 25 browser games. The app can save individual games for offline play. Player progress stays on the device.
+anothergo.games is a collection of 25 browser games. The app can save individual games for offline play. Player progress stays on the device.
 
 ## Development build
 
@@ -10,11 +10,11 @@ The latest development version is on `main`. [Snowdrop](dist/snowdrop.html) join
 
 Each development iteration is tested, committed locally and pushed to GitHub. The [development instructions](AGENTS.md) describe the workflow. See [the game guide](GAME-GUIDE.md) for installation, controls and offline updates. The [published snapshots](https://github.com/tleach/canopy/branches/all) track releases independently.
 
-The screenshots below show build 31 at a phone viewport.
+Build 35 introduces the anothergo.games name and icon. Tap the house in any game to return to the library.
 
 | Discover | Spider Solitaire | Kickabout | Pinewater Golf |
 | --- | --- | --- | --- |
-| ![Games library](docs/library.jpg) | ![Spider deal](docs/spider.jpg) | ![Aiming a kick](docs/kickabout.jpg) | ![Tee view](docs/pinewater.jpg) |
+| ![Games library](docs/library.jpg) | ![Spider deal](docs/spider.jpg) | ![Kickabout pitch](docs/kickabout.jpg) | ![Tee view](docs/pinewater.jpg) |
 
 - **Spider Solitaire** has one, two or four suits. Tap a card and its destination or drag a suited sequence. Hints, undo and game progress are available offline.
 - **Kickabout** uses a 23 × 34 m pitch and 8.2 m goals. Push from the player or gold kick pad towards your target. A longer swipe adds power.
@@ -65,7 +65,7 @@ node -e "const fs=require('node:fs'),crypto=require('node:crypto'),m=require('./
 
 ## Backup scope
 
-- The [GitHub workflow](.github/workflows/published-backup.yml) checks the public service worker hourly and can be run manually. Each new build it observes gets a separate `published/vN` branch. Look there for newer snapshots. Updates to the public site between checks may be missed.
+- The [GitHub workflow](.github/workflows/published-backup.yml) checks the original ChatGPT Sites service worker hourly and can be run manually. Each new build it observes gets a separate `published/vN` branch. Look there for newer snapshots. Updates to the public site between checks may be missed.
 - The snapshot uses the site's service worker inventory. It checks local references, removes the hosting provider's request-specific HTML script, checks JavaScript syntax and verifies the files after pushing. The process stops for inspection if the expected format changes.
 - [The release index](.canopy/releases.json) records original source revisions and deployment archive checksums. These are identifiers for recovery. A revision listed in the index does not establish that its Git objects are present here.
 - The public file snapshots and the source history have separate recovery paths. For tests or an earlier revision, use the source tags above. For a portable copy of a live build, use its published branch.

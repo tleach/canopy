@@ -78,6 +78,35 @@ async function library({ update, version=build, onSave, path = './', online = tr
   return {ids, classes, events, click, visible, location, calls, navigator, document, reloads:()=>reloads, activate:n=>{version=n;events.controllerchange();}};
 }
 
+test('the library, installed app, credits and every game share the anothergo.games identity', () => {
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.name,'anothergo.games');
+  assert.equal(manifest.short_name,manifest.name);
+  for (const key of ['id','scope','start_url']) assert.equal(manifest[key],'./');
+  for (const id of ['index','privacy',...all]) {
+    const html = read(id+'.html');
+    assert.doesNotMatch(html,/canopy/i,id);
+    assert.match(html,/<title>[^<]*anothergo\.games<\/title>/,id);
+    assert.match(html,/name="apple-mobile-web-app-title" content="anothergo\.games"/,id);
+    assert.match(html,/rel="apple-touch-icon" href="\.\/icon-180\.png"/,id);
+  }
+});
+
+test('every game and the privacy page have one labelled home glyph leading to the library', () => {
+  const icons = new Set();
+  for (const id of ['privacy',...all]) {
+    const html = read(id+'.html');
+    assert.match(html,/href="\.\/home\.css"/,id);
+    const buttons = html.match(/<a [^>]*\bgame-home\b[^>]*>[\s\S]*?<\/a>/g) || [];
+    assert.equal(buttons.length,1,id);
+    assert.match(buttons[0],/href="\.\/"/,id);
+    assert.match(buttons[0],/aria-label="Back to games"/,id);
+    assert.match(buttons[0],/>\s*<svg [^>]*aria-hidden="true".*<\/svg>\s*<\/a>/,id);
+    icons.add(buttons[0].match(/<svg .*<\/svg>/)[0]);
+  }
+  assert.equal(icons.size,1);
+});
+
 test('category buttons, search by game type, empty results and reset', async () => {
   const {ids,classes,visible} = await library();
   assert.deepEqual(visible(), all);
@@ -152,6 +181,23 @@ test('categories and theme search include the new games and procedural modes',as
     ids.query.oninput();
     assert.deepEqual(visible(),expected,query);
   }
+});
+
+test('the feature counter opens a game picker and waits for dismissal before updating', async () => {
+  const {ids,activate,reloads} = await library();
+  assert.equal(ids.position.textContent,'1 / '+featured.length);
+  ids.position.onclick();
+  assert.ok(ids.picker.open);
+  ids.pages.onclick({target:ids.pages.control('slide','1')});
+  assert.equal(ids.picker.open,false);
+  assert.equal(ids.position.textContent,'2 / '+featured.length);
+  assert.ok(ids.slide.control('play',featured[1]));
+  ids.position.onclick();
+  activate(build+1);
+  await settle();
+  assert.equal(reloads(),0);
+  ids.closePicker.onclick();
+  assert.equal(reloads(),1);
 });
 
 test('featured game, wraparound, page buttons and horizontal swipe update the launch link', async () => {

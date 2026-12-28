@@ -199,7 +199,7 @@ function panel(title,content,action){
 function finish(){
  cancel();
  panel('Grove illuminated','<p>You scored <strong>'+game.score+' points</strong> in '+game.moves+' moves and caught '+game.moons+' moons. Your best in '+modes[data.mode]+' is '+data.best[data.mode]+'.</p>','Play again');
- $('sheet').insertAdjacentHTML('beforeend','<button id="other">Change mode</button><a href="./">Back to Canopy</a>');
+ $('sheet').insertAdjacentHTML('beforeend','<button id="other">Change mode</button><a href="./">Back to games</a>');
  $('ok').onclick=()=>load(data.mode,true);
  $('other').onclick=()=>modal.close();
 }

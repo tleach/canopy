@@ -1,13 +1,13 @@
 {
-  "name": "Canopy Games",
-  "short_name": "Canopy",
+  "name": "anothergo.games",
+  "short_name": "anothergo.games",
   "description": "A collection of ad-free games to play online or save for later.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#12151c",
-  "theme_color": "#12151c",
+  "background_color": "#14121e",
+  "theme_color": "#14121e",
   "lang": "en",
   "icons": [
     {

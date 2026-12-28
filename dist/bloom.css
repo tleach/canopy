@@ -1,10 +1,10 @@
-@font-face{font-family:Canopy;src:url(./Canopy.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Outfit;src:url(./Outfit.woff2) format("woff2");font-weight:300 800;font-display:swap}
 *{box-sizing:border-box}
 :root{
   color-scheme:dark;--cream:#fff8ee;--ink:#221937;--blush:#ffc4ba;--edge:#ecdffa45;
   --mint:#98edc8;--gold:#ffce80;--lilac:#ddd2ff;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
   --gap:clamp(4px,.95dvh,9px);--play: min(94vw,410px);--key-height:clamp(42px,6.85dvh,64px);
-  font:16px/1.2 Canopy,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  font:16px/1.2 Outfit,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
 }
 html,body{height:100%;margin:0;overscroll-behavior:none;color:var(--cream);background:#20183c}
 body{
@@ -29,11 +29,10 @@ main{
 header{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 clamp(10px,3vw,40px);flex:none;height:clamp(68px,11.8dvh,122px)}
 h1{font:400 clamp(35px,5dvh,52px)/1 Georgia,"Times New Roman",serif;letter-spacing:-.046em;display:flex;align-items:center;gap:.22em;margin:0;text-shadow:0 2px 6px #23133262}
 h1 svg{height:.88em;width:.88em;filter:drop-shadow(0 1px 5px #47264361)}
-#home,.tools,#modes,#modes button,#legend,#actions,#chances,#reveal,#clue{display:flex;align-items:center}
-#home{justify-self:start;gap:8px;min-height:44px;font-size:1.08rem;font-weight:500; text-shadow:0 1px 4px #171339}
-#home svg{width:1.16em;height:1.16em}
+.tools,#modes,#modes button,#legend,#actions,#chances,#reveal,#clue{display:flex;align-items:center}
+#home{justify-self:start}
 .tools{gap:12px;justify-self:end}
-.tools button,#close{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:#31234d85;font-size:18px}
+.tools button,#close,header a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:#31234d85;font-size:18px}
 #modes{flex:none;padding:4px;gap:3px;border-radius:40px;background:#1f173add;border:1px solid var(--edge);box-shadow:0 6px 16px #21103628}
 #modes button{min-width:126px;justify-content:center;gap:.48em;padding:0 16px;height:40px;border-radius:32px;font-size:1rem;font-weight:500;color:#e3daf5}
 #modes [aria-pressed=true],.primary{background:linear-gradient(110deg,#ffd1b6,#ffadc3);color:var(--ink);box-shadow:inset 0 1px #fff7dc66,0 2px 5px #1f16382b;font-weight:600}
@@ -113,7 +112,6 @@ dialog .primary{width:100%;margin-top:8px}
   main{padding-bottom:max(16px,var(--safe-b))}
   body{background-position:center,center,60% center}
   header{height:clamp(58px,10.4dvh,90px);padding:0 5px}
-  #home{font-size:.96rem;gap:4px}
   .tools{gap:6px}
   .tools button{width:clamp(34px,9.6vw,43px);height:clamp(34px,9.6vw,43px);font-size:16px}
   h1{font-size:clamp(24px,7.4vw,36px);gap:.12em}
@@ -129,7 +127,7 @@ dialog .primary{width:100%;margin-top:8px}
 }
 @media(max-width:364px){
   h1 svg{display:none}
-  #home,.keyrow button#submit{font-size:.82rem}
+  .keyrow button#submit{font-size:.82rem}
   .tools{gap:4px}
   #reveal,#clue{padding:0 9px;min-height:39px}
   #chances{gap:4px}

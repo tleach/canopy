@@ -80,7 +80,7 @@ export async function checkOffline(report,game){
  try{
   const verified=await libraryStatus();
   if(verified?.ready&&verified.games?.includes(game))send('Ready offline',true);
-  else if(verified?.ready)send('To play offline, save Solitaire in the Canopy library.');
+  else if(verified?.ready)send('To play offline, save Solitaire in the game library.');
   else send('Offline copy incomplete. Reconnect and reload the game.');
  }catch{send('Offline access unavailable. Open the full site in Safari while online and check again.')}
 }

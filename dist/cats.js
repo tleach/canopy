@@ -295,7 +295,7 @@ function outOfHearts(){
    Object.assign(quilt,attempt(n));
    save();render('Same quilt, fresh start.');focus(0);
   }],
-  ['Back to Canopy',()=>location.assign('./')]
+  ['Back to games',()=>location.assign('./')]
  ]);
 }
 modal.oncancel=e=>{if(!quilt.hearts)e.preventDefault();};

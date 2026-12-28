@@ -180,7 +180,7 @@ function celebrate(){
   const hints=game.hints===0?'without a hint':'with '+game.hints+(game.hints===1?' hint':' hints');
   show('Puzzle complete!','<p>You solved the '+modes[game.difficulty].toLowerCase()+' puzzle '+hints+'.</p>'+
     '<button class="action primary" id="next">Next puzzle</button>'+
-    '<button class="action" id="change">Change difficulty</button><a href="./" class="action">Back to Canopy</a>');
+    '<button class="action" id="change">Change difficulty</button><a href="./" class="action">Back to games</a>');
   $('next').onclick=()=>begin(game.difficulty);
   $('change').onclick=choose;
 }

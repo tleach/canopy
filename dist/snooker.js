@@ -92,8 +92,8 @@ const soundAllowed=()=>globalThis.canopySound?.enabled()!==false;
 function soundButton(){
  const button=$('sound');
  button.setAttribute('aria-pressed',String(soundAllowed()&&sound));
- button.setAttribute('aria-label',soundAllowed()?'Table sounds':'Table sounds muted in Canopy settings');
- button.title=!soundAllowed()?'Muted in Canopy settings':sound?'Mute table sounds':'Enable table sounds';
+ button.setAttribute('aria-label',soundAllowed()?'Table sounds':'Table sounds muted in library settings');
+ button.title=!soundAllowed()?'Muted in library settings':sound?'Mute table sounds':'Enable table sounds';
 }
 globalThis.canopySound?.onChange(soundButton);
 let impactContext,lastSound;
@@ -118,7 +118,7 @@ function impact(kind,speed){
  }
 }
 $('sound').onclick=()=>{
- if(!soundAllowed())return notice('Sound off in Canopy settings');
+ if(!soundAllowed())return notice('Sound off in library settings');
  sound=!sound;impact('ball',1);
  soundButton();save();
 };
@@ -609,12 +609,12 @@ function result(){
    '<br><span>'+rival.rank+' · Best break '+frame.bestBreak+'</span></div></div>'+last+
    (next?'<button id="nextRival" class="primary">Challenge '+next.name+' · '+next.rank+'</button>':'')+
    '<button id="rematch" class="'+(next?'':'primary')+'">Play '+rival.name+' again</button>'+
-   '<button id="again">New frame</button><a href="./">Back to Canopy</a>');
+   '<button id="again">New frame</button><a href="./">Back to games</a>');
   if(next)$('nextRival').onclick=()=>startFrame(frame.reds,2,next);
   $('rematch').onclick=()=>startFrame(frame.reds,2,rival);
  }else{
   panel(frame.players===2?'Player '+(s[0]>s[1]?1:2)+' wins':'Frame complete',
-   last+'<p>'+(frame.players===2?s[0]+' – '+s[1]:s[0]+' points · '+s[1]+' foul points')+'</p><p>Best break <strong>'+frame.bestBreak+'</strong></p><button class="primary" id="again">New frame</button><a href="./">Back to Canopy</a>');
+   last+'<p>'+(frame.players===2?s[0]+' – '+s[1]:s[0]+' points · '+s[1]+' foul points')+'</p><p>Best break <strong>'+frame.bestBreak+'</strong></p><button class="primary" id="again">New frame</button><a href="./">Back to games</a>');
  }
  $('again').onclick=()=>optionsPanel();
 }

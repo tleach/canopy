@@ -7,14 +7,15 @@
   <meta name="theme-color" content="#092a2b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-title" content="anothergo.games">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Kickabout · Canopy</title>
+  <title>Kickabout · anothergo.games</title>
   <meta name="description" content="Play football against Pip. Dribble past your rival, draw the keeper out and find the far corner.">
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./kickabout.css">
+  <link rel="stylesheet" href="./home.css">
   <script type="module" src="./entry.js"></script>
   <script type="module" src="./kickabout.js"></script>
 </head>
@@ -26,7 +27,7 @@
   <canvas id="pitch" tabindex="-1" aria-label="Football pitch. Move with the joystick and push from the blue player towards your target to shoot."></canvas>
   <header id="header">
     <div id="bar">
-      <a class="circle" id="back" href="./" aria-label="Back to Canopy"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></a>
+      <a href="./" id="back" class="circle game-home" aria-label="Back to games" title="Back to games"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5V19a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2Z"/></svg></a>
       <h1>Kick<span>about</span></h1>
       <button class="circle" id="pause" aria-label="Pause and options"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
     </div>

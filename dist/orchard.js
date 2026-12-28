@@ -456,8 +456,8 @@ function finish(){
   (success?'<div class="award">'+stars(rating(game,stage))+'</div>':'')+
   '<div class="points">'+format(game.score)+' points</div>'+recap+
   '<p class="subtitle">'+game.turns+' moves · Best here '+(best?format(best.score):'—')+'</p>'+
-  achievements(stage,game),[primary,secondary,[data.daily?'Back to Canopy':'Orchard map',data.daily?()=>location.assign('./'):()=>mapPage()],
-  ...data.daily?[]:[['Back to Canopy',()=>location.assign('./')]]],success);
+  achievements(stage,game),[primary,secondary,[data.daily?'Back to games':'Orchard map',data.daily?()=>location.assign('./'):()=>mapPage()],
+  ...data.daily?[]:[['Back to games',()=>location.assign('./')]]],success);
 }
 modal.oncancel=e=>{if(ended())e.preventDefault();};
 function resume(){if(ended())finish();}
@@ -548,7 +548,7 @@ $('restart').onclick=()=>{
   [['Restart level',again],['Keep playing',resume]]);
 };
 $('sound').onclick=()=>{
- if(globalThis.canopySound?.enabled()===false){message('Turn on Game sounds in Canopy settings.',3500);return;}
+ if(globalThis.canopySound?.enabled()===false){message('Turn on Game sounds in library settings.',3500);return;}
  data.sound=!data.sound;startAudio();chime([523,659,784]);stats();save();
  message(data.sound?'Sound on':'Sound off',1250);
 };

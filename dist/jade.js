@@ -117,7 +117,7 @@ function render(text=''){
    text||(chosen>=0?'Find the matching bright tile.':'Tap two matching bright tiles.');
   if(!saved)$('message').textContent+=' Progress may not be saved.';
   if(done)show('Table cleared!',layout.name+' · '+layout.tiles.length/2+' pairs matched.',
-    [['Play again',()=>start(level)],['Choose difficulty',newGame],['Back to Canopy',()=>location.assign('./')]]);
+    [['Play again',()=>start(level)],['Choose difficulty',newGame],['Back to games',()=>location.assign('./')]]);
   if(stuck)show('No free pairs','Shuffle the remaining tiles for a fresh solution, or undo a move.',
     [['Shuffle',shuffle],...(history.length?[['Undo',undo]]:[]),['View table']]);
 }

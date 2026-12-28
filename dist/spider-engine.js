@@ -13,7 +13,7 @@ export function deal(suitCount=1,seed=Math.floor(Math.random()*2**32)){
  const stock=Array.from({length:104},(_,id)=>({
   id,rank:id%13+1,suit:suitFor(id,suitCount),up:false
  }));
- // Seeded Fisher-Yates uses the same generator as Canopy's Klondike.
+ // Seeded Fisher-Yates uses the same generator as Klondike.
  let x=seed;
  for(let i=stock.length-1;i>0;i--){
   x=(x+0x6d2b79f5)>>>0;

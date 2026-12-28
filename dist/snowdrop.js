@@ -31,7 +31,7 @@ function updateSound(){
   $('sound').setAttribute('aria-pressed',String(!muted && sound?.enabled()!==false));
 }
 $('sound').onclick=()=>{
-  if(sound?.enabled()===false) return notify('Turn on Game sounds in Canopy settings.');
+  if(sound?.enabled()===false) return notify('Turn on Game sounds in library settings.');
   muted=!muted;
   save();updateSound();play('tick');
 };

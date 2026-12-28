@@ -248,7 +248,7 @@ function finish(){
  show('<h2 id="modalName">'+title+'</h2><p>You found all '+board.words.length+' words '+(game.hints?'with '+game.hints+' hint'+(game.hints===1?'':'s'):'without asking for a hint')+'.</p><p>'+score+'</p>'+
    '<button class="pill" id="next">'+(ended?'Choose a puzzle':'Next puzzle')+'</button>'+
    (ended||run?'<button class="campaignEndless" data-action="endless">'+(run?'Change difficulty':'∞ &nbsp; Endless play')+'</button>':'')+
-   '<button class="pill alt" id="replay">Play again</button><a href="./" class="pill alt" style="text-align:center">Back to Canopy</a>',true);
+   '<button class="pill alt" id="replay">Play again</button><a href="./" class="pill alt" style="text-align:center">Back to games</a>',true);
  $('next').onclick=()=>{
   if(ended)chooseLevel();
   else if(run)nextEndless();

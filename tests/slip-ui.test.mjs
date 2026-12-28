@@ -322,7 +322,7 @@ test('Slipstream · invalid or truncated saves cannot skip blocked arrows',()=>{
   }
 });
 
-test('Slipstream · Sprint expires without input. Retry resets the clock and cancel returns to Canopy',()=>{
+test('Slipstream · Sprint expires without input. Retry resets the clock and cancel returns to the library',()=>{
   let ui=start();
   ui.press('rush');
   assert.equal(ui.nodes.timeBar.style.transform,'scaleX(1)');

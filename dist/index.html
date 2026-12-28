@@ -4,24 +4,24 @@
   <meta charset="utf-8">
   <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12151c">
+  <meta name="theme-color" content="#14121e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Canopy">
+  <meta name="apple-mobile-web-app-title" content="anothergo.games">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Play Snowdrop, Spider Solitaire, Pinewater Golf, Kickabout, Rally, Alibi, Crown, Gemsmith and more in Canopy. Discover ad-free games and save your favourites to play offline.">
-  <title>Canopy Games</title>
+  <meta name="description" content="Play Snowdrop, Spider Solitaire, Pinewater Golf, Kickabout, Rally, Alibi, Crown, Gemsmith and more at anothergo.games. Discover ad-free games and save your favourites to play offline.">
+  <title>anothergo.games</title>
   <link rel="icon" href="./tile.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./library.css">
-  <link rel="preload" href="./Canopy.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./Outfit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./snowdrop-cover.webp" as="image">
   <script type="module" src="./library.js"></script>
 </head>
 <body>
   <header>
-    <a class="brand" href="./" aria-label="Canopy home"><img src="./tile.svg" alt="">Canopy</a>
+    <a class="brand" href="./" aria-label="anothergo.games home"><img src="./tile.svg" alt="" width="46" height="46"><span>another<b>go</b><em>.games</em></span></a>
     <nav aria-label="Library">
       <button id="discover" aria-pressed="true"><i data-icon="compass"></i>Discover</button>
       <button id="offline" aria-pressed="false"><i data-icon="download"></i>Offline<span id="count" hidden></span></button>
@@ -37,14 +37,18 @@
     <section id="featured" aria-label="Featured games" aria-roledescription="carousel">
       <div id="slide" aria-live="polite"></div>
       <div class="sliderControls">
-        <div id="pages"></div>
         <button id="prev" class="circle" aria-label="Previous featured game"><i data-icon="left"></i></button>
+        <button id="position" aria-haspopup="dialog" aria-label="Choose featured game"></button>
         <button id="next" class="circle" aria-label="Next featured game"><i data-icon="right"></i></button>
       </div>
     </section>
+    <dialog id="picker" aria-labelledby="pickerHeading">
+      <div class="pickerHead"><h2 id="pickerHeading">Featured games</h2><button class="circle" id="closePicker" aria-label="Close"><i data-icon="close"></i></button></div>
+      <div id="pages"></div>
+    </dialog>
     <section id="library" aria-labelledby="heading">
       <div class="sectionBar">
-        <h2 id="heading">All games</h2>
+        <div class="sectionTitle"><h2 id="heading">All games</h2><span id="gameTotal"></span></div>
         <div id="filters" role="group" aria-label="Category"></div>
       </div>
       <div id="cards"></div>
@@ -53,7 +57,7 @@
         <button id="reset" class="action"></button>
       </div>
     </section>
-    <noscript>Enable JavaScript to play Canopy games.</noscript>
+    <noscript>Enable JavaScript to play these games.</noscript>
     <footer><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a></footer>
   </main>
   <div id="toast" role="status" hidden></div>

@@ -1,7 +1,7 @@
 import {deal,apply,legal,finish,hints,won} from './engine.js';
 import {checkOffline,checkForUpdate} from './offline.js';
 
-const build=34;
+const build=35;
 const $ = id=>document.getElementById(id);
 const table=$('board'), panel=$('modal'), sheet=$('sheet'), main=document.querySelector('main');
 const symbols={
@@ -171,8 +171,8 @@ function updateButtons(){
  const audible=soundAllowed()&&prefs.sound;
  $('sound').innerHTML=icon(audible?'sound':'mute');
  $('sound').setAttribute('aria-pressed',audible);
- $('sound').title=!soundAllowed()?'Muted in Canopy settings':audible?'Mute sound':'Enable sound';
- $('sound').setAttribute('aria-label',soundAllowed()?'Card sounds':'Card sounds muted in Canopy settings');
+ $('sound').title=!soundAllowed()?'Muted in library settings':audible?'Mute sound':'Enable sound';
+ $('sound').setAttribute('aria-label',soundAllowed()?'Card sounds':'Card sounds muted in library settings');
  document.body.classList.toggle('plain',prefs.plain);
 }
 function paint(anim=false,fresh=false){
@@ -389,11 +389,11 @@ function soundSetting(){
  if(!checkbox)return;
  checkbox.checked=soundAllowed()&&prefs.sound;
  checkbox.disabled=!soundAllowed();
- $('soundLabel').textContent=soundAllowed()?'Sound effects':'Muted in Canopy settings';
+ $('soundLabel').textContent=soundAllowed()?'Sound effects':'Muted in library settings';
 }
 globalThis.canopySound?.onChange(()=>{updateButtons();soundSetting();});
 $('sound').onclick=()=>{
- if(!soundAllowed())return status('Turn on game sounds in Canopy settings.');
+ if(!soundAllowed())return status('Turn on game sounds in library settings.');
  prefs.sound=!prefs.sound;updateButtons();save();if(prefs.sound)chime('hint');
 };
 document.addEventListener('keydown',e=>{
@@ -439,7 +439,7 @@ function openSheet(type){
    '<'+testTag+' id="testPulse">Test haptics</'+testTag+'><p class="muted" id="pulseNote" role="status" hidden></p>'+
    link('help','How to play','help')+link('stats','Statistics','stats')+
    '<button class="row link" id="install"><span>Install &amp; play offline</span>'+icon('info')+'</button>'+
-   '<div class="row"><span>Canopy v'+build+'</span><button id="update">Check for updates</button></div>'+
+   '<div class="row"><span>Version '+build+'</span><button id="update">Check for updates</button></div>'+
    '<p class="muted" id="updateNote" role="status" hidden></p><p class="muted" id="ready"></p>';
   $('ready').textContent=offline;
   $('update').onclick=refreshGame;
@@ -471,7 +471,7 @@ function openSheet(type){
    sheet.innerHTML='<h2 id="modalName">Statistics</h2>'+row('Games started',record.played)+row('Games won',record.wins)+row('Fastest win',record.best?fmt(record.best):'—')+row('Fewest moves',record.fewest||'—')+row('Current deal','Draw '+state.draw)+
     '<p class="muted">Saved on this device. A game starts on the first move.</p>';
   }else if(type==='install'){
-   sheet.innerHTML='<h2 id="modalName">Play offline</h2><p><strong id="ready"></strong></p><ol><li>Tap Canopy above the table to open the game library.</li><li>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown.</li><li>Open Canopy from that icon while online and tap the download button beside Solitaire.</li></ol><p class="muted">Games in the Offline tab are ready to play without a connection. Safari and the Home Screen app can have separate saves.</p><button id="verify" class="pill">Check again</button>';
+   sheet.innerHTML='<h2 id="modalName">Play offline</h2><p><strong id="ready"></strong></p><ol><li>Tap the home icon to open the game library.</li><li>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown.</li><li>Open the app from that icon while online and tap the download button beside Solitaire.</li></ol><p class="muted">Games in the Offline tab are ready to play without a connection. Safari and the Home Screen app can have separate saves.</p><button id="verify" class="pill">Check again</button>';
    $('ready').textContent=offline;
    $('verify').onclick=()=>checkOffline(reportOffline,'solitaire');
   }else{

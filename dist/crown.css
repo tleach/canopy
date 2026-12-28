@@ -1,4 +1,4 @@
-@font-face{font-family:Outfit;src:url(./Canopy.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Outfit;src:url(./Outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--gold:#ffda8f;--frost:#bdd5ec;--edge:#acd7ff38;--glass:#0b1c38bb;font:16px/1.35 Outfit,system-ui,sans-serif;color:#f6fbff;background:#08152b}
 *{box-sizing:border-box}
 body,h1,h2,p{margin:0}

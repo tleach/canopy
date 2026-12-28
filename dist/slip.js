@@ -540,7 +540,7 @@ function show(kind){
  $('settings').hidden=!settings;
  $('accept').textContent=help?'Got it':settings?'Resume':'Restart level';
  $('cancel').hidden=help||settings;
- $('cancel').textContent=failed?'Back to Canopy':'Keep playing';
+ $('cancel').textContent=failed?'Back to games':'Keep playing';
  $('accept').onclick=()=>{modal.close();if(help||settings)startTimer();else load(data.mode,game.level);};
  $('cancel').onclick=()=>{if(failed)location.assign('./');else{modal.close();startTimer();}};
  if(!modal.open)modal.showModal();

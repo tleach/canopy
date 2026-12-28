@@ -22,7 +22,7 @@ const additions = {
 const games = ['solitaire','bloom','tide','wind',...Object.keys(additions)];
 const cover = id => id==='spider' ? 'spider-cover.svg' : id+'-cover.webp';
 const shell = [
-  'index.html','library.css','library.js','offline.js','entry.js','Canopy.woff2',
+  'index.html','library.css','library.js','offline.js','entry.js','Outfit.woff2','home.css',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'manifest.webmanifest','tile.svg','icon-180.png','icon-192.png','icon-512.png',
   ...games.map(cover)
@@ -150,7 +150,7 @@ for (const path of ['/', '/my-games/canopy/']) {
       assert.equal(result.redirected,false);
       assert.equal(result.headers.get('content-security-policy'),"default-src 'self'");
       assert.equal(result.headers.has('content-encoding'),false);
-      assert.match(await result.text(),/Canopy Games/);
+      assert.match(await result.text(),/anothergo\.games/);
     }
     await checkOfflineFiles(sw,shell);
   });

@@ -1,11 +1,12 @@
 // Increase all build numbers together when shipping changes.
-const build=34;
+const build=35;
 const scope = new URL(self.registration.scope);
+// The cache namespace is shared with earlier installs to preserve downloaded games.
 const prefix = 'canopy-solitaire:' + scope.href + ':';
 const version = prefix + build;
 const index = 'index.html';
 const shell = [
-  index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Canopy.woff2',
+  index,'library.js','library.css','offline.js','entry.js','manifest.webmanifest','Outfit.woff2','home.css',
   'privacy.html','privacy.css','Outfit-OFL.txt','Three-LICENSE.txt','Wordnik-LICENSE.txt',
   'tile.svg','icon-180.png','icon-192.png','icon-512.png',
   'snowdrop-cover.webp','spider-cover.svg','golf-cover.webp','kickabout-cover.webp','rally-cover.webp','alibi-cover.webp','crown-cover.webp','marbles-cover.webp','fern-cover.webp','prism-cover.webp','gems-cover.webp',
@@ -63,7 +64,7 @@ async function download(file, path = file) {
   if (file.endsWith('.html')) {
     const html = new TextDecoder().decode(bytes);
     const marker=file===index ? 'id="featured"' : file==='privacy.html' ? 'id="privacy"' : 'data-game="'+file.split('.')[0]+'"';
-    valid = type.includes('text/html') && html.includes(marker) && html.includes('Canopy');
+    valid = type.includes('text/html') && html.includes(marker) && html.includes('content="anothergo.games"');
   } else if (type.includes('text/html')) {
     valid = false;
   } else if (file.endsWith('.js')) {
@@ -74,7 +75,7 @@ async function download(file, path = file) {
   } else if (file.endsWith('.css')) {
     valid = valid && type.includes('text/css') && !head.startsWith('<');
   } else if (file.endsWith('.webmanifest')) {
-    valid = JSON.parse(new TextDecoder().decode(bytes)).name === 'Canopy Games';
+    valid = JSON.parse(new TextDecoder().decode(bytes)).name === 'anothergo.games';
   } else if (file.endsWith('.woff2')) {
     valid = head.startsWith('wOF2');
   } else if (file.endsWith('.svg')) {

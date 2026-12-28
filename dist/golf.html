@@ -6,13 +6,14 @@
 <meta name="theme-color" content="#082f31">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Canopy">
-<title>Pinewater Golf · Canopy</title>
+<meta name="apple-mobile-web-app-title" content="anothergo.games">
+<title>Pinewater Golf · anothergo.games</title>
 <meta name="description" content="Play 18 holes of 3D golf in the mountains at Rowan Vale. Swipe to swing, shape your shots and read the greens.">
 <link rel="icon" href="./tile.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./golf.css">
+<link rel="stylesheet" href="./home.css">
 <script type="module" src="./entry.js"></script>
 <script type="module" src="./golf.js"></script>
 </head>
@@ -21,7 +22,7 @@
  <canvas id="links" aria-label="Golf course. Drag sideways to aim. Swipe upwards to swing." tabindex="0"></canvas>
  <canvas id="gesture" aria-hidden="true"></canvas>
  <header>
-  <a class="circle" aria-label="Back to Canopy" href="./"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a href="./" class="circle game-home" aria-label="Back to games" title="Back to games"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5V19a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2Z"/></svg></a>
   <button id="card" aria-label="View scorecard">
    <strong id="number">01</strong>
    <span><b id="name">The Avenue</b><small id="par">Par 4</small></span>
@@ -74,6 +75,6 @@
   <button class="primary" id="restart">New round</button>
  </section>
  <section id="confirm" hidden><p>Start again at the first tee? This will clear your current round.</p><button class="primary" id="clear">Start new round</button></section>
- <section id="noGPU" hidden><p>Pinewater needs WebGL 2 for the course. Try reopening it in a browser with hardware acceleration.</p><a class="primary" href="./">Back to Canopy</a></section>
+ <section id="noGPU" hidden><p>Pinewater needs WebGL 2 for the course. Try reopening it in a browser with hardware acceleration.</p><a class="primary" href="./">Back to games</a></section>
 </dialog>
 </body></html>

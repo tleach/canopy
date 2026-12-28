@@ -1,5 +1,5 @@
 import {libraryStatus, changeOffline, checkForUpdate} from './offline.js';
-const build=34;
+const build=35;
 const games = [
   {id:'snowdrop', name:'Snowdrop', category:'Arcade', type:'Merge', tags:'snow drop winter animals plush berries acorn robin fox puppy sheep pig Christmas physics', copy:'Drop matching pairs to make Santa. Keep the pile below the rim.'},
   {id:'spider', name:'Spider Solitaire', category:'Cards', type:'Spider', tags:'patience two decks one two four suit suits 1 2 4 spades', copy:'Build eight runs from king to ace. Choose one, two or four suits.'},
@@ -78,12 +78,24 @@ function feature(){
  const g=slides[slide];
  $('slide').dataset.game=g.id;
  $('slide').innerHTML=art(g.id)+'<div class="featureText"><p class="eyebrow">'+icon('spark')+'Featured game</p><h1>'+g.name+'</h1><p class="tagline">'+g.copy+'</p><div class="buttons"><a class="action" href="./'+g.id+'.html" data-play="'+g.id+'">'+icon('play')+playLabel(g)+'</a>'+download(g,false)+'</div></div>';
- $('pages').innerHTML=slides.map((it,i)=>'<button aria-label="Show '+it.name+'" aria-pressed="'+(slide===i)+'" data-slide="'+i+'"></button>').join('');
+ $('position').textContent=(slide+1)+' / '+slides.length;
+ $('position').setAttribute('aria-label','Choose featured game, '+(slide+1)+' of '+slides.length);
+ $('pages').innerHTML=slides.map((it,i)=>'<button aria-label="Show '+it.name+'" aria-pressed="'+(slide===i)+'" data-slide="'+i+'">'+it.name+'</button>').join('');
 }
 function turn(step){ slide=(slides.length+slide+step)%slides.length;feature(); }
 $('prev').onclick=()=>turn(-1);
 $('next').onclick=()=>turn(1);
-$('pages').onclick=e=>{if(e.target.dataset.slide){slide=Number(e.target.dataset.slide);feature();}};
+$('position').onclick=()=>$('picker').showModal();
+$('closePicker').onclick=()=>$('picker').close();
+$('picker').onclick=e=>{if(e.target===$('picker'))$('picker').close();};
+$('picker').addEventListener('close',applyUpdate);
+$('pages').onclick=e=>{
+ if(e.target.dataset.slide){
+  $('picker').close();
+  slide=Number(e.target.dataset.slide);
+  feature();
+ }
+};
 let origin;
 $('featured').addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null;},{passive:true});
 $('featured').addEventListener('touchend',e=>{
@@ -112,11 +124,13 @@ function show(){
   return terms.every(term=>text.includes(term));
  });
  $('cards').innerHTML=active.map(g=>'<article><a href="./'+g.id+'.html" data-play="'+g.id+'"><span class="cover">'+art(g.id,true)+'<span class="start">'+icon('play')+'</span></span><h3>'+g.name+'</h3><span class="type">'+(!navigator.onLine&&!saved.has(g.id)?'Online only':g.category+' <span>·</span> '+g.type)+'</span></a>'+download(g,true)+'</article>').join('');
+ $('gameTotal').textContent=active.length;
+ $('gameTotal').hidden=!active.length;
  $('empty').hidden=active.length>0;
  if(active.length)return;
  $('emptySign').innerHTML=icon(q?'search':!checked?'loading':'download');
  $('reason').textContent=q?'No matches':!checked?'Checking downloads…':problem?'Offline storage unavailable':'No saved games yet';
- $('advice').textContent=q?'Try a game name or category.':!checked?'':problem?'Open Canopy in Safari while online and check again.':'Tap the download button beside a game to play it without an internet connection.';
+ $('advice').textContent=q?'Try a game name or category.':!checked?'':problem?'Open anothergo.games in Safari while online and check again.':'Tap the download button beside a game to play it without an internet connection.';
  $('reset').hidden=!checked&&!q;
  $('reset').textContent=q?'Clear search':problem?'Check again':'Discover games';
 }
@@ -148,7 +162,7 @@ $('openSearch').onclick=search;
 $('cancel').onclick=()=>navigate(offlineTab);
 $('query').oninput=show;
 document.addEventListener('keydown',e=>{
- if($('modal').open)return;
+ if($('modal').open||$('picker').open)return;
  if(e.key==='/'&&document.activeElement!==$('query')){e.preventDefault();search();}
  if(e.key==='Escape'){navigate(offlineTab);$('query').blur();}
 });
@@ -157,7 +171,7 @@ document.addEventListener('keydown',e=>{
 let readyBuild=0,reloading=false,leaving=false;
 const reloadKey='canopy.library.reload';
 function applyUpdate(){
- if(readyBuild<=build||reloading||leaving||document.hidden||pending.size||$('modal').open||
+ if(readyBuild<=build||reloading||leaving||document.hidden||pending.size||$('modal').open||$('picker').open||
     $('query').value||document.activeElement===$('query')||document.body.classList.contains('searching'))return;
  // Avoid an automatic refresh loop if a host serves stale HTML after activation.
  try{
@@ -228,7 +242,7 @@ function setupSound(){
  try{enabled=localStorage.getItem('canopy.sound')!=='off';}catch{}
  function paint(){
   toggle.setAttribute('aria-checked',String(enabled));
-  note.textContent=enabled?'Solitaire, Snooker and Orchard Rush also have their own sound controls.':'All games are muted on this device.';
+  note.textContent=enabled?'Some games also have their own sound controls.':'All games are muted on this device.';
  }
  paint();
  toggle.onclick=()=>{
@@ -240,7 +254,7 @@ function setupSound(){
 }
 window.addEventListener('storage',e=>{if(!e.key||e.key==='canopy.sound')setupSound();});
 $('settings').onclick=()=>{
- modal('<h2 id="dialogName">Settings</h2><button role="switch" id="gameSound" aria-describedby="soundNote">'+icon('speaker')+' Game sounds<span aria-hidden="true"></span></button><p id="soundNote" role="status"></p><h3>'+icon('share')+' Add Canopy to your iPhone</h3><p>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Open Canopy from that icon while online.</p><h3>'+icon('download')+' Offline play</h3><p>Tap the download icon on a game to save it. Check the Offline tab before you disconnect. To remove a download, tap its checkmark.</p><p>Progress and downloads stay on this device. Safari and the Home Screen app can have separate saves. Clearing site data or running low on storage can remove them.</p><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a><h3>Automatic updates</h3><p>Canopy checks when you open the library or reconnect. Updates include your saved games and take effect in the library without interrupting play.</p><div class="version"><span>Canopy v'+build+'</span><button class="action" id="update">Check for updates</button></div><p id="result" role="status" hidden></p>');
+ modal('<h2 id="dialogName">Settings</h2><button role="switch" id="gameSound" aria-describedby="soundNote">'+icon('speaker')+' Game sounds<span aria-hidden="true"></span></button><p id="soundNote" role="status"></p><h3>'+icon('share')+' Add to your iPhone</h3><p>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Open the app from that icon while online.</p><h3>'+icon('download')+' Offline play</h3><p>Tap the download icon on a game to save it. Check the Offline tab before you disconnect. To remove a download, tap its checkmark.</p><p>Progress and downloads stay on this device. Safari and the Home Screen app can have separate saves. Clearing site data or running low on storage can remove them.</p><a class="privacyLink" href="./privacy.html">Privacy &amp; credits</a><h3>Automatic updates</h3><p>The app checks when you open the library or reconnect. Updates include your saved games and take effect in the library without interrupting play.</p><div class="version"><span>Version '+build+'</span><button class="action" id="update">Check for updates</button></div><p id="result" role="status" hidden></p>');
  setupSound();
  const button=$('update'),result=$('result');
  button.onclick=async()=>{
@@ -251,7 +265,7 @@ $('settings').onclick=()=>{
     button.textContent='Reload to update';button.onclick=()=>location.reload();
     result.textContent='A new version is ready.';
    }else{
-    button.textContent='Check for updates';result.textContent='Canopy is up to date.';sync();
+    button.textContent='Check for updates';result.textContent='You’re up to date.';sync();
    }
   }catch{button.textContent='Try again';result.textContent='Couldn’t check for updates. Please reconnect and try again.';}
   button.disabled=false;result.hidden=false;
